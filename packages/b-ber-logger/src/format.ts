@@ -144,13 +144,18 @@ export class Formatter {
     add(`Build End: ${data.formattedEndDate}`)
     add(`Elapsed: ${data.sequenceEnd}`)
 
+    // The config the build resolved, every key: defaults ← config.yml ← its
+    // section ← --config ← flags. A list is printed as JSON
     heading('Configuration')
     const config = (value: unknown, depth = 0) => {
       for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
-        if (typeof v === 'string') add(`${k}: ${v}`, depth)
         if (isPlainObject(v)) {
           add(k, depth)
           config(v, depth + 1)
+        } else if (Array.isArray(v)) {
+          add(`${k}: ${JSON.stringify(v)}`, depth)
+        } else if (v !== undefined) {
+          add(`${k}: ${v}`, depth)
         }
       }
     }
