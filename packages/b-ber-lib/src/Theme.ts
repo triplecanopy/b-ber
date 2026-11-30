@@ -6,7 +6,7 @@ import log from '@canopycanopycanopy/b-ber-logger'
 import fs from 'fs-extra'
 import uniq from 'lodash/uniq'
 import state, { type ThemeModule } from './State'
-import { builtInThemes } from './themes'
+import { builtInThemes, THEMES_DIRECTORY } from './themes'
 import { safeWrite } from './utils'
 import YamlAdaptor from './YamlAdaptor'
 
@@ -31,7 +31,7 @@ const getVendorThemes = (): string[] => {
 
 // gets themes from the project/themes dir
 const getUserThemes = (): string[] => {
-  const dir = path.resolve(state.config.themes_directory as string)
+  const dir = path.resolve(THEMES_DIRECTORY)
 
   if (!fs.existsSync(dir)) {
     log.warn(`Themes directory [${path.basename(dir)}] does not exist`)

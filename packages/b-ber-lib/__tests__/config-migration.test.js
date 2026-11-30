@@ -287,6 +287,28 @@ describe('migrateConfig', () => {
     })
   })
 
+  describe('themes_directory', () => {
+    it('warns to rename another directory to themes/', () => {
+      // tc-bber-theme keeps its theme in ./my-themes
+      expect(migrate({ themes_directory: './my-themes' })).toEqual({
+        config: {},
+        warnings: [
+          '`themes_directory` is no longer used: a project\'s themes are in `themes/`. Rename "./my-themes" to `themes`, and remove the key',
+        ],
+      })
+    })
+
+    it.each(['./themes', 'themes', 'themes/'])(
+      'is dropped silently when it is %s',
+      (value) => {
+        expect(migrate({ themes_directory: value })).toEqual({
+          config: {},
+          warnings: [],
+        })
+      }
+    )
+  })
+
   describe('the removed keys', () => {
     it('share one warning, and are dropped', () => {
       expect(

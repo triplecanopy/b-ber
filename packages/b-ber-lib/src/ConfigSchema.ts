@@ -150,7 +150,6 @@ const any = (value: unknown): AnyField => ({ kind: 'any', default: value })
 export const projectFields = {
   src: string('_project', 'The source directory'),
   theme: string('b-ber-theme-serif', 'The theme'),
-  themes_directory: string('./themes'),
 }
 
 // The keys valid at the top level and in any target's section

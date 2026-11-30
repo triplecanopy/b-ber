@@ -61,7 +61,6 @@ describe('templates.Project', () => {
       [
         'src: _project',
         'theme: b-ber-theme-serif',
-        'themes_directory: ./themes',
         'dist: project',
         'noindex: false',
         'footnotes:',

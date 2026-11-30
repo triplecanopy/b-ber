@@ -19,7 +19,7 @@ import {
 } from './ConfigSchema'
 import Spine from './Spine'
 import type { BuildSettings, MediaEntry, ThemeModule } from './State'
-import { builtInThemes } from './themes'
+import { builtInThemes, THEMES_DIRECTORY } from './themes'
 import Yaml, { type MetadataEntry } from './Yaml'
 
 export type Metadata = Yaml<MetadataEntry[]>
@@ -99,7 +99,7 @@ export function readAudioVideo(src: string): {
 // themes directory or node_modules, falling back to b-ber-theme-serif
 export function readTheme(config: Config): ThemeModule {
   const themes = builtInThemes()
-  const userThemesPath = path.resolve(config.themes_directory)
+  const userThemesPath = path.resolve(THEMES_DIRECTORY)
 
   fs.ensureDirSync(userThemesPath)
 

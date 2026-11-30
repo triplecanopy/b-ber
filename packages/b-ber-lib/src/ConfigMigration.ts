@@ -185,6 +185,7 @@ const MIGRATIONS: [
   ['bucket_url', rename(['deploy', 'bucket'])],
   ['ibooks_specified_fonts', specifiedFonts],
   ['autoprefixer_options', autoprefixerOptions],
+  ['themes_directory', themesDirectory],
 ]
 
 // The old keys a `<target>:` section may hold: the shared ones
@@ -251,6 +252,15 @@ function autoprefixerOptions(m: Migration, old: string, value: unknown): void {
   if (isEqual(value, inert)) return
   m.warnings.push(
     `\`${old}\` is no longer used: the stylesheets are prefixed for the browsers in the project's browserslist config (\`.browserslistrc\`, or \`browserslist\` in package.json), or b-ber's when there is none. Remove it`
+  )
+}
+
+// `themes_directory`: a project's themes are in `themes/` (TASK-183). One
+// GitLab project used another directory
+function themesDirectory(m: Migration, old: string, value: unknown): void {
+  if (typeof value === 'string' && /^(\.\/)?themes\/?$/.test(value)) return
+  m.warnings.push(
+    `\`${old}\` is no longer used: a project's themes are in \`themes/\`. Rename ${show(value)} to \`themes\`, and remove the key`
   )
 }
 

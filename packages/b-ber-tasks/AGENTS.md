@@ -149,7 +149,7 @@ and show at `--verbose`.
 The task reads the theme from the context, `ctx.project.theme`, which
 `loadProject` reads from `config.theme` (`readTheme` in b-ber-lib's
 `Project.ts`). Built-in names map to the two theme packages. Any other name is
-`require`d, from the project's `themes/` directory (`config.themes_directory`)
+`require`d, from the project's `themes/` directory (fixed since TASK-183)
 or `node_modules`. If that fails, b-ber warns and falls back to
 b-ber-theme-serif. A theme module exports `{ name, entry, fonts, images,
 npmPackage }`; this task uses only `name` and `entry`.
