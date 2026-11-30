@@ -49,10 +49,10 @@ const setup = async (target, options = {}) => {
 beforeEach(() => {
   builds = []
   build.mockImplementation((ctx) => {
-    const { base_url, base_path, remote_url, reader_url } = ctx.config
+    const { web, reader, base_path, remote_url } = ctx.config
     builds.push({
       build: ctx.target.name,
-      config: { base_url, base_path, remote_url, reader_url },
+      config: { web: web.url, reader: reader.url, base_path, remote_url },
     })
     return Promise.resolve()
   })
@@ -95,10 +95,10 @@ describe('task: serve', () => {
     expect(builds[0]).toEqual({
       build: 'web',
       config: {
-        base_url: '/',
+        web: '/',
+        reader: URLS.local,
         base_path: '/',
         remote_url: URLS.local,
-        reader_url: URLS.local,
       },
     })
   })

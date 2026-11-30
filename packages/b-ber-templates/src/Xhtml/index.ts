@@ -6,7 +6,7 @@ class Xhtml {
     // TODO
     // @issue: https://github.com/triplecanopy/b-ber/issues/232
 
-    const prefix = state.config.private ? 'no' : ''
+    const prefix = state.config.noindex ? 'no' : ''
     const robots = `<meta name="robots" content="${prefix}index,${prefix}follow"/>`
 
     return new File({

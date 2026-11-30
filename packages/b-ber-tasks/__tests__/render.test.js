@@ -159,10 +159,10 @@ describe('task: render', () => {
 
   // Five published books number their notes across the book. The numbering
   // is made once per render task and passed to every document
-  test('numbers footnotes across the book under group_footnotes: false', async () => {
+  test('numbers footnotes across the book under footnotes.numbering: book', async () => {
     project = await createProject({
       toc: ['one', 'two'],
-      config: { group_footnotes: false },
+      config: { footnotes: { numbering: 'book' } },
       markdown: { one: 'A^[a] b^[b].\n', two: 'C^[c] d^[d].\n' },
     })
 

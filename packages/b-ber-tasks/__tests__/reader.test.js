@@ -107,6 +107,15 @@ describe('task: reader', () => {
     }
   })
 
+  // reader-react's `uiOptions` prop, as the reader build writes it from
+  // `reader.controls`, all on
+  const UI_OPTIONS = {
+    navigation: {
+      header_icons: { info: true, home: true, downloads: true, toc: true },
+      footer_icons: { chapter: true, page: true },
+    },
+  }
+
   test('writes api/books.json from the metadata and config', async () => {
     await setup()
     await run()
@@ -122,7 +131,7 @@ describe('task: reader', () => {
         cover: `${url}/OPS/images/cover.jpg`,
         id: 'book-id',
         downloads: [],
-        ui_options: state.config.ui_options,
+        ui_options: UI_OPTIONS,
         layout: 'columns',
       },
     ])
@@ -164,7 +173,7 @@ describe('task: reader', () => {
       downloads: [],
       basePath: '/',
       loadRemoteLibrary: false,
-      uiOptions: state.config.ui_options,
+      uiOptions: UI_OPTIONS,
       cache: true,
       layout: 'columns',
     })
@@ -190,10 +199,10 @@ describe('task: reader', () => {
     )
   })
 
-  test('uses the configured reader_url and remote_url', async () => {
+  test('uses the configured reader.url and remote_url', async () => {
     await setup({
       config: {
-        reader_url: 'https://reader.example.com',
+        reader: { url: 'https://reader.example.com' },
         remote_url: 'https://books.example.com/',
       },
     })
@@ -210,12 +219,35 @@ describe('task: reader', () => {
     expect(book.url).toBe('https://books.example.com/epub/book-id')
   })
 
-  test('warns about config terms that are not set', async () => {
-    await setup()
-    delete state.config.layout
+  test("writes reader.controls, layout and downloads as reader-react's props", async () => {
+    const downloads = [{ url: 'https://x/a.epub', label: 'EPUB' }]
+    await setup({
+      config: {
+        reader: {
+          layout: 'scroll',
+          downloads,
+          controls: { home: false, chapter: false },
+        },
+      },
+    })
     await run()
 
-    expect(log.warn).toHaveBeenCalledWith('Invalid property for config: layout')
+    const uiOptions = {
+      navigation: {
+        header_icons: { info: true, home: false, downloads: true, toc: true },
+        footer_icons: { chapter: false, page: true },
+      },
+    }
+    const [, json] = (await readIndex()).match(/__SERVER_DATA__ = (\{.*\})/)
+    expect(JSON.parse(json)).toMatchObject({
+      uiOptions,
+      downloads,
+      layout: 'scroll',
+    })
+    const [book] = await fs.readJson(
+      path.join(project.dist, 'api', 'books.json')
+    )
+    expect(book).toMatchObject({ ui_options: uiOptions, downloads })
   })
 
   // One hash for the build: books.json, the manifest and the server data

@@ -11,7 +11,9 @@ import { dist } from '../context'
 type Asset = File | string
 
 const getRemoteAssets = (ctx: BuildContext, type: string) =>
-  Promise.resolve(ctx.config[`remote_${type}`] || [])
+  Promise.resolve(
+    (ctx.config as Record<string, unknown>)[`remote_${type}`] || []
+  )
 
 const getAssets = (ctx: BuildContext, type: string) =>
   Promise.all([

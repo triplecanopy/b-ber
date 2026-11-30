@@ -16,7 +16,7 @@
 
 import os from 'node:os'
 import path from 'node:path'
-import { getTarget, Spine } from '@canopycanopycanopy/b-ber-lib'
+import { getTarget, mergeConfig, Spine } from '@canopycanopycanopy/b-ber-lib'
 import state from '@canopycanopycanopy/b-ber-lib/State'
 import fs from 'fs-extra'
 
@@ -64,7 +64,8 @@ export async function createProject({
     )
   )
 
-  state.config = { ...saved.config, src, dist: distBase, ...config }
+  // Merged, so that a test can set one key of a group (`reader: { layout }`)
+  state.config = mergeConfig({ ...saved.config, src, dist: distBase }, config)
   state.build = build
   state.metadata = { json: () => metadata }
 

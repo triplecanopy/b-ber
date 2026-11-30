@@ -1,6 +1,10 @@
 import crypto from 'node:crypto'
 import path from 'node:path'
-import { State as state, YamlAdaptor } from '@canopycanopycanopy/b-ber-lib'
+import {
+  mergeConfig,
+  State as state,
+  YamlAdaptor,
+} from '@canopycanopycanopy/b-ber-lib'
 import applicationJs from './application.js'
 import gitignoreTxt from './gitignore'
 import metadataYml from './metadata.yml'
@@ -38,7 +42,11 @@ class Project {
     return {
       relativePath: Project.relativePath(src, '..', 'config.yml'),
       absolutePath: Project.absolutePath(src, '..', 'config.yml'),
-      content: YamlAdaptor.dump({ ...state.config, ...config }),
+      // Through JSON, which leaves out the keys with no value (deploy's
+      // bucket), which YAML cannot write
+      content: YamlAdaptor.dump(
+        JSON.parse(JSON.stringify(mergeConfig(state.config, config)))
+      ),
     }
   }
 

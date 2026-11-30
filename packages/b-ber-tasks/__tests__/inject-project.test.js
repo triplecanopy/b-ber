@@ -88,7 +88,7 @@ describe('task: inject', () => {
   })
 
   test('marks the pages noindex when the project is private', async () => {
-    await setup({ text: { 'one.xhtml': '' }, config: { private: true } })
+    await setup({ text: { 'one.xhtml': '' }, config: { noindex: true } })
 
     await inject(project.ctx)
 

@@ -9,13 +9,8 @@
 // scaffolding: it goes when nothing imports `State` (TASK-173).
 
 import { AsyncLocalStorage } from 'node:async_hooks'
-import type { ConfigOptions } from './Config'
-import {
-  type Project,
-  randomHash,
-  readBuildSettings,
-  resolveConfig,
-} from './Project'
+import { type Config, resolveConfig } from './ConfigSchema'
+import { type Project, randomHash, readBuildSettings } from './Project'
 import type { BuildSettings } from './State'
 import { getTarget, type Target } from './Target'
 
@@ -23,7 +18,9 @@ export interface BuildContext {
   project: Project
   // What the build produces, and what that format supports
   target: Target
-  config: ConfigOptions
+  // The resolved config: defaults ← config.yml ← its section for this
+  // target ← --config ← flags
+  config: Config
   settings: BuildSettings
   // Names the production stylesheet; one per build, as `State.reset` made it
   hash: string
@@ -41,7 +38,11 @@ export function createBuildContext(
     project,
     target: getTarget(target),
     config,
-    settings: readBuildSettings(config, target),
+    settings: readBuildSettings(
+      config,
+      target,
+      (project.config as Record<string, unknown>)[target]
+    ),
     hash: randomHash(),
     sequence: [],
   }

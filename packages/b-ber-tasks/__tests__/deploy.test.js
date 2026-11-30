@@ -64,7 +64,7 @@ beforeEach(async () => {
   process.chdir(root)
   await fs.writeFile(
     'config.yml',
-    YamlAdaptor.dump({ bucket_url: 's3://bucket/book' })
+    YamlAdaptor.dump({ deploy: { bucket: 's3://bucket/book' } })
   )
   process.env = {
     ...env,
@@ -178,14 +178,30 @@ describe('task: deploy', () => {
     expect(commands).toEqual([])
   })
 
-  test('rejects, through log.error, without bucket_url in config.yml', async () => {
+  test('rejects, through log.error, without deploy.bucket in config.yml', async () => {
     await fs.writeFile('config.yml', YamlAdaptor.dump({ src: '_project' }))
     const { deploy } = load()
 
     await expect(deploy({ yes: true })).rejects.toThrow(
-      '[bucketURL] must be set in config.yml'
+      '[deploy.bucket] must be set in config.yml'
     )
     expect(commands).toEqual([])
+  })
+
+  test("reads the old bucket_url, with the migration's warning", async () => {
+    await fs.writeFile(
+      'config.yml',
+      YamlAdaptor.dump({ bucket_url: 's3://bucket/old' })
+    )
+    const { deploy, log } = load()
+
+    await deploy({ yes: true })
+
+    expect(upload()).toContain('aws s3 cp')
+    expect(upload()).toContain('s3://bucket/old')
+    expect(log.warn).toHaveBeenCalledWith(
+      'config.yml: `bucket_url` is now `deploy.bucket`. Replace it with `deploy.bucket: "s3://bucket/old"`'
+    )
   })
 
   // Defect: the task exits the process itself, with status 0, when the aws

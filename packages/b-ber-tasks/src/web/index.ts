@@ -107,7 +107,7 @@ function initialize(
     toc,
     DIST_PATH,
     OPS_PATH: path.join(DIST_PATH, 'OPS'),
-    BASE_URL: Url.addTrailingSlash(ctx.config.base_url as string),
+    BASE_URL: Url.addTrailingSlash(ctx.config.web.url),
     ASSETS_TO_UNLINK: [
       path.join(DIST_PATH, 'mimetype'),
       path.join(DIST_PATH, 'META-INF'),
@@ -421,7 +421,7 @@ function createIndexHTML(w: WebBuild) {
   const webWorkerScript = getWebWorkerScript(w)
   const headerElement = getHeaderElement(w)
   const styleBlock = getStyleBlock()
-  const robotsMeta = Template.robots(w.ctx.config.private)
+  const robotsMeta = Template.robots(w.ctx.config.noindex)
 
   // TODO: should get dynamic page template here to ensure asset hash on production build
   // @issue: https://github.com/triplecanopy/b-ber/issues/232

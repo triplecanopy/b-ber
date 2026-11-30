@@ -27,7 +27,7 @@ appropriate task from `b-ber-tasks`, in a build context.
 | `src/commands/opf.ts`       | `bber opf` — generates the OPF package document                   |
 | `src/lib/arguments.ts`      | yargs checks that reject words no command, format or positional takes |
 | `src/lib/context.ts`        | `inBuildContext`: runs one build task in a context, for `bber opf` and `bber cover` |
-| `src/lib/config-options.ts` | Shared yargs option definitions and config-file parser            |
+| `src/lib/config-options.ts` | The config flags (`withConfigFlags`, from b-ber-lib's schema), the `--config` file parser, and `configOverrides` |
 | `src/lib/exit.ts`           | The one place a failure becomes exit status 1; the yargs `fail` handler |
 | `src/lib/logger-options.ts` | Reads the logger's flags, and takes them out of what yargs parses |
 | `__tests__/commands/`       | Jest unit tests for each command                                  |
@@ -136,9 +136,9 @@ Additional standards for this package:
 
 - **`bber build` reads the project with `loadProject` and runs each target in
   its own `BuildContext` (`runBuild`)** (TASK-163). The `--config` file and the
-  flags are validated against `config.yml` (`readConfig`), each warned about or
-  announced once, and passed to `loadProject` as overrides, so they apply
-  before anything reads the project. The handler no longer resets `State` or
+  flags are migrated and checked against b-ber-lib's config schema
+  (`configOverrides`), each value announced once, and passed to `loadProject`
+  as overrides, so they apply before anything reads the project. The handler no longer resets `State` or
   sets `state.build`. Each target's build is b-ber-tasks' `build(ctx)`
   (TASK-165).
 - **A command that runs one build task on its own** (`bber opf`, `bber
@@ -151,9 +151,11 @@ Additional standards for this package:
   or catch an error to print it: let it reach the wrapper. A failure the CLI
   finds itself (`parseConfigFile`) is `throw log.error(...)`, as everywhere
   else.
-- Config overrides passed via `--config` or CLI flags are validated against
-  the keys of `config.yml` over the defaults before being applied; unknown or blacklisted keys are
-  warned and discarded — preserve this pattern in new commands.
-- The `blacklistedConfigOptions` set in `src/lib/config-options.ts` must be
-  kept in sync with any config keys that cannot be safely overridden at
-  runtime.
+- **The config flags come from b-ber-lib's schema** (`ConfigSchema.ts`,
+  TASK-180): every key with a description is a flag named by its path
+  (`--reader.url`), which yargs parses into `{ reader: { url } }`. Do not
+  declare a config flag here. A command that takes config overrides passes
+  what yargs parsed, less its own arguments, to `configOverrides`, which
+  migrates old keys (`--base_url` → `web.url`) and checks them as config.yml
+  is checked: an unknown key is a warning, a wrong value fails the command.
+  `--no-compile` is `build`'s own flag, not a config key.

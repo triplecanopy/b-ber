@@ -4,8 +4,8 @@ import Xhtml from '../src/Xhtml'
 
 jest.mock('@canopycanopycanopy/b-ber-lib/State', () => {
   // eslint-disable-next-line global-require
-  const Config = require('@canopycanopycanopy/b-ber-lib/Config').default
-  const config = new Config()
+  const { configDefaults } = require('../../b-ber-lib/src/ConfigSchema')
+  const config = configDefaults()
   return { config }
 })
 
@@ -13,10 +13,10 @@ afterAll(() => fs.remove('_project'))
 
 describe('templates.Xhtml', () => {
   it('creates a head element', () => {
-    state.config.private = true
+    state.config.noindex = true
     expect(Xhtml.head().contents.toString()).toMatchSnapshot()
 
-    state.config.private = false
+    state.config.noindex = false
     expect(Xhtml.head().contents.toString()).toMatchSnapshot()
   })
 

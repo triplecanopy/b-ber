@@ -1,11 +1,7 @@
 import os from 'node:os'
 import path from 'node:path'
 import fs from 'fs-extra'
-import {
-  blacklistedConfigOptions,
-  parseConfigFile,
-  withConfigOptions,
-} from '../../src/lib/config-options'
+import { parseConfigFile, withConfigFlags } from '../../src/lib/config-options'
 
 jest.mock('@canopycanopycanopy/b-ber-logger', () => ({
   error: jest.fn(),
@@ -20,23 +16,38 @@ const mockYargs = () => ({
   usage: jest.fn().mockReturnThis(),
 })
 
-describe('withConfigOptions', () => {
-  it('adds all expected options to yargs', () => {
+describe('withConfigFlags', () => {
+  it("adds a flag for each of the schema's flags, and --config", () => {
     const yargs = mockYargs()
-    const result = withConfigOptions(yargs)
+    const result = withConfigFlags(yargs)
     expect(result).toBe(yargs)
-    expect(yargs.option).toHaveBeenCalledWith('env', expect.any(Object))
-    expect(yargs.option).toHaveBeenCalledWith('theme', expect.any(Object))
-    expect(yargs.option).toHaveBeenCalledWith('src', expect.any(Object))
-    expect(yargs.option).toHaveBeenCalledWith('config', expect.any(Object))
+    const names = yargs.option.mock.calls.map(([name]) => name)
+    expect(names).toEqual([
+      'src',
+      'theme',
+      'dist',
+      'noindex',
+      'footnotes.numbering',
+      'reader.url',
+      'reader.layout',
+      'web.url',
+      'deploy.bucket',
+      'config',
+    ])
   })
-})
 
-describe('blacklistedConfigOptions', () => {
-  it('is a Set containing ibooks_specified_fonts', () => {
-    expect(blacklistedConfigOptions).toBeInstanceOf(Set)
-    expect(blacklistedConfigOptions.has('ibooks_specified_fonts')).toBe(true) // eslint-disable-line camelcase
-    expect(blacklistedConfigOptions.has('downloads')).toBe(true)
+  it('gives an enum its choices, which yargs checks', () => {
+    const yargs = mockYargs()
+    withConfigFlags(yargs)
+    expect(yargs.option).toHaveBeenCalledWith('reader.layout', {
+      describe: expect.any(String),
+      type: 'string',
+      choices: ['columns', 'scroll'],
+    })
+    expect(yargs.option).toHaveBeenCalledWith('noindex', {
+      describe: expect.any(String),
+      type: 'boolean',
+    })
   })
 })
 

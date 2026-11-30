@@ -49,7 +49,7 @@ const documentInput = (
     audio: ctx.project.audio,
     video: ctx.project.video,
     media: ctx.project.media,
-    groupFootnotes: Boolean(ctx.config.group_footnotes),
+    groupFootnotes: ctx.config.footnotes.numbering === 'document',
     figuresBefore: ctx.settings.figures.length,
     footnotesBefore: ctx.settings.footnotes.length,
     footnotes,

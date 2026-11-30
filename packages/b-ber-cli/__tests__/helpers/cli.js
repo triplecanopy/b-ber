@@ -13,15 +13,15 @@
 const flushPromises = () => new Promise((resolve) => setTimeout(resolve, 0))
 
 // A stand-in for b-ber-lib's State singleton. `config` is the real
-// b-ber-lib Config defaults, so `state.has('config.<key>')` answers as it does
-// in a project with no config.yml. Loaded by relative path because the
-// package's own jest config has no mapping for `b-ber-lib/Config`.
+// b-ber-lib config defaults, so `state.has('config.<key>')` answers as it
+// does in a project with no config.yml. Loaded by relative path because the
+// package's own jest config maps only b-ber-lib's entry point.
 const createMockState = () => {
-  const { default: Config } = require('../../../b-ber-lib/src/Config')
+  const { configDefaults } = require('../../../b-ber-lib/src/ConfigSchema')
   const state = {
     version: '0.0.0-test',
     srcDir: '_project',
-    config: new Config(),
+    config: configDefaults(),
     has: jest.fn(
       (key) =>
         key.startsWith('config.') &&
@@ -33,25 +33,30 @@ const createMockState = () => {
   return state
 }
 
-// b-ber-lib's build API, for tests that mock State. The project is
-// config.yml's defaults, and runBuild runs each target in turn, stopping at a
-// failure, as the real one does. b-ber-lib's own tests cover the contexts.
+// b-ber-lib's build API, for tests that mock State. The project has no
+// config.yml, so it builds with the defaults, and runBuild runs each target in
+// turn, stopping at a failure, as the real one does. The config schema and
+// its checks are the real ones. b-ber-lib's own tests cover the contexts.
 const createMockBuildApi = () => {
-  const { default: Config } = require('../../../b-ber-lib/src/Config')
-  const { mergeConfig } = jest.requireActual('../../../b-ber-lib/src/Project')
+  const schema = jest.requireActual('../../../b-ber-lib/src/ConfigSchema')
+  const { parseConfig } = jest.requireActual('../../../b-ber-lib/src/Project')
   const { getTarget } = jest.requireActual('../../../b-ber-lib/src/Target')
   return {
-    mergeConfig,
-    readConfig: jest.fn(() => new Config()),
+    configEntries: schema.configEntries,
+    configFlags: schema.configFlags,
+    mergeConfig: schema.mergeConfig,
+    resolveConfig: schema.resolveConfig,
+    parseConfig,
+    readConfig: jest.fn(() => ({})),
     loadProject: jest.fn((root, overrides) => ({
       root,
-      config: new Config(),
+      config: {},
       overrides,
     })),
     createBuildContext: jest.fn((project, target) => ({
       project,
       target: getTarget(target),
-      config: project.config,
+      config: schema.resolveConfig(project.config, target, project.overrides),
       settings: {
         spine: { flattened: [] },
         toc: [],

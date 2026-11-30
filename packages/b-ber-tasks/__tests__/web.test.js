@@ -71,7 +71,7 @@ const setup = async ({ toc = ['one', 'two'], pages, ...options } = {}) => {
     build: 'web',
     toc,
     metadata: METADATA,
-    config: { base_url: 'https://example.com/book' },
+    config: { web: { url: 'https://example.com/book' } },
     ...options,
   })
   await writeEpubBuild(
@@ -281,7 +281,7 @@ describe('task: web', () => {
   })
 
   test('marks a private project noindex', async () => {
-    await setup({ config: { base_url: BASE_URL, private: true } })
+    await setup({ config: { web: { url: BASE_URL }, noindex: true } })
     await web(project.ctx, {
       spine: state.spine,
       loi: state.loi,

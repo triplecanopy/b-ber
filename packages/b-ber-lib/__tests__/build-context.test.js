@@ -11,7 +11,7 @@ import {
   currentBuildContext,
   runBuild,
 } from '../src/BuildContext'
-import { loadProject, mergeConfig, resolveConfig } from '../src/Project'
+import { loadProject } from '../src/Project'
 
 jest.mock('@canopycanopycanopy/b-ber-logger')
 
@@ -39,53 +39,6 @@ beforeEach(async () => {
 afterEach(async () => {
   process.chdir(cwd)
   await fs.remove(root)
-})
-
-describe('mergeConfig', () => {
-  it('merges objects key by key and replaces everything else', () => {
-    const base = {
-      a: 1,
-      list: ['x', 'y', 'z'],
-      nested: { keep: true, change: 1 },
-    }
-    expect(
-      mergeConfig(base, { list: ['only'], nested: { change: 2 } })
-    ).toEqual({
-      a: 1,
-      list: ['only'],
-      nested: { keep: true, change: 2 },
-    })
-  })
-
-  it('does not pad a shorter array with the base entries', () => {
-    // lodash's defaultsDeep and merge do (TASK-162, audit bug 3)
-    expect(mergeConfig({ l: ['a', 'b', 'c'] }, { l: ['z'] }).l).toEqual(['z'])
-  })
-
-  it('leaves a key alone when the override is undefined', () => {
-    expect(mergeConfig({ a: 1 }, { a: undefined })).toEqual({ a: 1 })
-  })
-
-  it('does not change its arguments', () => {
-    const base = { nested: { a: 1 } }
-    mergeConfig(base, { nested: { a: 2 } })
-    expect(base).toEqual({ nested: { a: 1 } })
-  })
-})
-
-describe('resolveConfig', () => {
-  const config = { private: false, theme: 'x', epub: { private: true } }
-
-  it("applies the target's own section over config.yml", () => {
-    expect(resolveConfig(config, 'epub').private).toBe(true)
-    expect(resolveConfig(config, 'web').private).toBe(false)
-  })
-
-  it('applies the overrides last, over the section', () => {
-    expect(resolveConfig(config, 'epub', { private: false }).private).toBe(
-      false
-    )
-  })
 })
 
 describe('loadProject', () => {
@@ -148,7 +101,7 @@ describe('State inside a BuildContext', () => {
   let state
 
   beforeEach(() =>
-    writeProject(root, { config: { private: false, epub: { private: true } } })
+    writeProject(root, { config: { noindex: false, epub: { noindex: true } } })
   )
 
   // A fresh State per test. State and BuildContext must share one
@@ -175,7 +128,7 @@ describe('State inside a BuildContext', () => {
     await api.runInBuildContext(context, async () => {
       expect(state.build).toBe('epub')
       // The `epub:` section applies: ignored since 2019 until TASK-163
-      expect(state.config.private).toBe(true)
+      expect(state.config.noindex).toBe(true)
       expect(state.distDir).toBe('project-epub')
       expect(state.dist.text('a.xhtml')).toBe(
         path.join('project-epub', 'OPS', 'text', 'a.xhtml')
@@ -223,7 +176,7 @@ describe('State inside a BuildContext', () => {
         await nextTurn()
         seen[target].push([
           state.build,
-          state.config.private,
+          state.config.noindex,
           state.figures.length,
         ])
       }
@@ -256,10 +209,10 @@ describe('State inside a BuildContext', () => {
     const { hash } = context
 
     await api.runInBuildContext(context, async () => {
-      state.update('config.private', false)
+      state.update('config.noindex', false)
       state.reset()
       expect(state.build).toBe('epub')
-      expect(state.config.private).toBe(true)
+      expect(state.config.noindex).toBe(true)
     })
     expect(context.hash).not.toBe(hash)
   })

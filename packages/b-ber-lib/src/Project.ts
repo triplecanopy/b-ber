@@ -10,7 +10,13 @@ import path from 'node:path'
 import log from '@canopycanopycanopy/b-ber-logger'
 import fs from 'fs-extra'
 import mime from 'mime-types'
-import Config, { type ConfigOptions } from './Config'
+import { migrateConfig } from './ConfigMigration'
+import {
+  type Config,
+  type ConfigFile,
+  checkConfig,
+  resolveConfig,
+} from './ConfigSchema'
 import Spine from './Spine'
 import type { BuildSettings, MediaEntry, ThemeModule } from './State'
 import { builtInThemes } from './themes'
@@ -25,51 +31,35 @@ export const randomHash = (): string => crypto.randomBytes(20).toString('hex')
 export const emptyMetadata = (): Metadata =>
   ({ json: () => [{}] }) as unknown as Metadata
 
-const isPlainObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' &&
-  value !== null &&
-  !Array.isArray(value) &&
-  Object.getPrototypeOf(value) === Object.prototype
+// Migrates and checks a config file's contents, reports what it finds, and
+// returns what is valid. `source` names the file in the messages. A key in
+// the wrong place, or one b-ber does not know, is a warning and is left out;
+// a value of the wrong kind stops the build
+export function parseConfig(raw: unknown, source: string): ConfigFile {
+  const { config: migrated, warnings } = migrateConfig(raw)
+  const { config, issues } = checkConfig(migrated)
 
-// Layers `override` onto `base`. Objects merge key by key; anything else,
-// arrays included, replaces. lodash's `merge` and `defaultsDeep` merge arrays
-// by index, so a short list would be padded with the base's entries
-// (TASK-162, audit bug 3). An `undefined` in `override` leaves `base` as it is.
-export function mergeConfig<T extends Record<string, unknown>>(
-  base: T,
-  override: Record<string, unknown> = {}
-): T {
-  const result: Record<string, unknown> = { ...base }
-  for (const [key, value] of Object.entries(override)) {
-    if (value === undefined) continue
-    result[key] =
-      isPlainObject(value) && isPlainObject(result[key])
-        ? mergeConfig(result[key] as Record<string, unknown>, value)
-        : value
+  for (const warning of warnings) log.warn(`${source}: ${warning}`)
+  const errors: string[] = []
+  for (const { level, message } of issues) {
+    if (level === 'warning') log.warn(`${source}: ${message}`)
+    else errors.push(`${source}: ${message}`)
   }
-  return result as T
+  if (errors.length) throw log.error(errors.join('\n'))
+
+  return config
 }
 
-// config.yml over the defaults, without any override. A project with no
-// config.yml gets the defaults
-export function readConfig(root: string = process.cwd()): ConfigOptions {
+// config.yml, checked, without the defaults or any override. A project with
+// no config.yml has none
+export function readConfig(root: string = process.cwd()): ConfigFile {
   const file = path.join(root, 'config.yml')
-  if (!fs.existsSync(file)) return new Config() as unknown as ConfigOptions
+  if (!fs.existsSync(file)) return {}
 
-  const config = new Yaml<Partial<ConfigOptions>>('config')
-  config.load(file)
-  return new Config(config.json()) as unknown as ConfigOptions
-}
-
-// The config one target builds with: defaults ← config.yml ← config.yml's
-// `<target>:` section ← the overrides (a --config file, then CLI flags)
-export function resolveConfig(
-  config: ConfigOptions,
-  target: string,
-  overrides: Record<string, unknown> = {}
-): ConfigOptions {
-  const section = isPlainObject(config[target]) ? config[target] : {}
-  return mergeConfig(mergeConfig(config, section), overrides)
+  // Not strict: config.yml is checked against ConfigSchema's declaration
+  const yaml = new Yaml('config', false)
+  yaml.load(file)
+  return parseConfig(yaml.json(), 'config.yml')
 }
 
 export function readMetadata(src: string): Metadata {
@@ -107,9 +97,9 @@ export function readAudioVideo(src: string): {
 
 // The project's theme: a built-in one, or one `require`d from the project's
 // themes directory or node_modules, falling back to b-ber-theme-serif
-export function readTheme(config: ConfigOptions): ThemeModule {
+export function readTheme(config: Config): ThemeModule {
   const themes = builtInThemes()
-  const userThemesPath = path.resolve(config.themes_directory as string)
+  const userThemesPath = path.resolve(config.themes_directory)
 
   fs.ensureDirSync(userThemesPath)
 
@@ -126,7 +116,7 @@ export function readTheme(config: ConfigOptions): ThemeModule {
     module.paths.push(cwdPath)
   } while (cwdArr.pop())
 
-  const themeName = config.theme as string
+  const themeName = config.theme
 
   if (themes[themeName]) {
     log.info(`Loaded theme [${themeName}]`)
@@ -146,13 +136,14 @@ export function readTheme(config: ConfigOptions): ThemeModule {
   }
 }
 
-// One target's settings and the collections its tasks fill
+// One target's settings and the collections its tasks fill. `section` is the
+// target's section of config.yml
 export function readBuildSettings(
-  config: ConfigOptions,
-  type: string
+  config: Config,
+  type: string,
+  section: unknown = {}
 ): BuildSettings {
-  const src = config.src as string
-  const dist = config.dist as string
+  const { src, dist } = config
   const projectDir = path.resolve(src)
 
   if (!fs.existsSync(projectDir))
@@ -170,16 +161,12 @@ export function readBuildSettings(
   const buildDist = `${dist}-${type}`
   const spine = new Spine({ src, dist: buildDist, navigationConfigFile })
 
-  // The build's own section of config.yml. `resolveConfig` merges it; it is
-  // kept here as well, as it always has been
-  const section = config[type]
-    ? { ...(config[type] as Record<string, unknown>) }
-    : {}
-
   return {
     src,
     dist: buildDist,
-    config: section,
+    // `resolveConfig` merges the section; it is kept here as well, as it
+    // always has been
+    config: { ...(section as Record<string, unknown>) },
     guide: [],
     spine,
     toc: spine.nested,
@@ -193,11 +180,11 @@ export function readBuildSettings(
 // What a build reads from the project, read once, explicitly
 export interface Project {
   root: string
-  // config.yml over the defaults, before any override
-  config: ConfigOptions
-  // The --config file and CLI flags, which win over config.yml and its
-  // target sections
-  overrides: Record<string, unknown>
+  // config.yml, checked, before the defaults and any override
+  config: ConfigFile
+  // The --config file and CLI flags, checked, which win over config.yml and
+  // its target sections
+  overrides: ConfigFile
   metadata: Metadata
   media: MediaMap
   theme: ThemeModule
@@ -211,15 +198,15 @@ export interface Project {
 // have; `root` locates config.yml.
 //
 // The source directory, the theme and the themes directory come from
-// config.yml and the overrides only: a target's section can't change them,
+// config.yml and the overrides only: a target's section can't set them,
 // because the project is read once for every target
 export function loadProject(
   root: string = process.cwd(),
-  overrides: Record<string, unknown> = {}
+  overrides: ConfigFile = {}
 ): Project {
   const config = readConfig(root)
-  const shared = mergeConfig(config, overrides)
-  const src = shared.src as string
+  const shared = resolveConfig(config, undefined, overrides)
+  const { src } = shared
 
   return {
     root,

@@ -4,7 +4,6 @@ import crypto from 'node:crypto'
 import path from 'node:path'
 import {
   type BuildContext,
-  type ConfigOptions,
   type MetadataEntry,
   Url,
 } from '@canopycanopycanopy/b-ber-lib'
@@ -12,7 +11,6 @@ import { generateWebpubManifest } from '@canopycanopycanopy/b-ber-lib/utils'
 import log from '@canopycanopycanopy/b-ber-logger'
 import fs from 'fs-extra'
 import find from 'lodash/find'
-import has from 'lodash/has'
 import rrdir from 'recursive-readdir'
 import { dist } from '../context'
 
@@ -35,7 +33,7 @@ const remoteURL = (ctx: BuildContext) => {
   const { config } = ctx
   if (
     process.env.NODE_ENV === 'production' &&
-    (!config || !config.remote_url || /^http/.test(config.remote_url) === false)
+    (!config.remote_url || /^http/.test(config.remote_url) === false)
   ) {
     throw new Error(
       'Task [build/reader] requires a remote_url to be set in config.yml'
@@ -69,14 +67,17 @@ function getBookMetadata(
   return ''
 }
 
-const getProjectConfig = (ctx: BuildContext, term?: string) => {
-  if (!term) return ctx.config
-
-  if (!has(ctx.config, term)) {
-    log.warn(`Invalid property for config: ${term}`)
+// `reader.controls` as reader-react's `uiOptions` prop, which is its own
+// public API and keeps the old nesting. The downloads button hides itself
+// when there are no downloads, so it is always on here
+const uiOptions = (ctx: BuildContext) => {
+  const { home, toc, info, chapter, page } = ctx.config.reader.controls
+  return {
+    navigation: {
+      header_icons: { info, home, downloads: true, toc },
+      footer_icons: { chapter, page },
+    },
   }
-
-  return ctx.config[term]
 }
 
 // Where the reader app is: the installed module, or a symlinked one
@@ -152,9 +153,8 @@ const writeBookManifest = (
   const cover = `${url}/OPS/images/${getBookMetadata(ctx, 'cover')}`
 
   // Get config required by reader for books.json
-  const { downloads, ui_options, layout } = getProjectConfig(
-    ctx
-  ) as ConfigOptions
+  const { downloads, layout } = ctx.config.reader
+  const ui_options = uiOptions(ctx)
 
   const manifest = [{ title, url, cover, id, downloads, ui_options, layout }]
 
@@ -178,9 +178,7 @@ const writeWebpubManifest = (
 
 const injectWebpubManifestLink = (ctx: BuildContext) => {
   const indexHTML = dist(ctx).root('index.html')
-  const readerURL = Url.addTrailingSlash(
-    getProjectConfig(ctx, 'reader_url') as string
-  )
+  const readerURL = Url.addTrailingSlash(ctx.config.reader.url)
 
   let contents: string
   contents = fs.readFileSync(indexHTML, 'utf8')
@@ -213,9 +211,7 @@ const injectServerDataIntoTemplate = (
   { bookDir }: ReaderPaths
 ) => {
   const indexHTML = dist(ctx).root('index.html')
-  const readerURL = Url.addTrailingSlash(
-    getProjectConfig(ctx, 'reader_url') as string
-  )
+  const readerURL = Url.addTrailingSlash(ctx.config.reader.url)
   // The book's directory, as for its manifest (#769)
   const bookURL = `${readerURL}${OUTPUT_DIR_NAME}/${bookDir}`
   const serverData = {
@@ -227,17 +223,13 @@ const injectServerDataIntoTemplate = (
       },
     ],
     bookURL,
-    projectURL: Url.addTrailingSlash(
-      getProjectConfig(ctx, 'remote_url') as string
-    ),
-    downloads: getProjectConfig(ctx, 'downloads'),
-    basePath: Url.addTrailingSlash(
-      getProjectConfig(ctx, 'base_path') as string
-    ),
+    projectURL: Url.addTrailingSlash(ctx.config.remote_url),
+    downloads: ctx.config.reader.downloads,
+    basePath: Url.addTrailingSlash(ctx.config.base_path),
     loadRemoteLibrary: false,
-    uiOptions: getProjectConfig(ctx, 'ui_options'),
-    cache: getProjectConfig(ctx, 'cache'),
-    layout: getProjectConfig(ctx, 'layout'),
+    uiOptions: uiOptions(ctx),
+    cache: ctx.config.cache,
+    layout: ctx.config.reader.layout,
   }
 
   let contents: string
@@ -252,9 +244,7 @@ const injectServerDataIntoTemplate = (
 
 const updateAssetURLsWithAbsolutePaths = (ctx: BuildContext) => {
   const indexHTML = dist(ctx).root('index.html')
-  const readerURL = Url.removeTrailingSlash(
-    getProjectConfig(ctx, 'reader_url') as string
-  )
+  const readerURL = Url.removeTrailingSlash(ctx.config.reader.url)
 
   let contents: string
   contents = fs.readFileSync(indexHTML, 'utf8')

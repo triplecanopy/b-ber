@@ -2,21 +2,22 @@
 
 ## What This Is
 
-`b-ber-lib` is the shared utility library used across the b-ber build pipeline. It provides the central `State` singleton (project configuration, spine, metadata, build-specific path helpers), `Config` (settings deep-merged from `config.yml` over defaults), `Spine`/`SpineItem` (ordered content navigation from `toc.yml`), `Theme` (SCSS theme resolution and loading), and a set of lower-level helpers for URL normalisation, HTML serialisation, YAML I/O, EPUB manifest properties, and Calibre ebook conversion. Virtually every other b-ber package depends on this package.
+`b-ber-lib` is the shared utility library used across the b-ber build pipeline. It provides the central `State` singleton (project configuration, spine, metadata, build-specific path helpers), config.yml's schema (`ConfigSchema`: the keys, their defaults and checks, and the layering) and the migration of its old keys (`ConfigMigration`), `Spine`/`SpineItem` (ordered content navigation from `toc.yml`), `Theme` (SCSS theme resolution and loading), and a set of lower-level helpers for URL normalisation, HTML serialisation, YAML I/O, EPUB manifest properties, and Calibre ebook conversion. Virtually every other b-ber package depends on this package.
 
 ## Key Files
 
 | File                            | Purpose                                                                                        |
 | ------------------------------- | ---------------------------------------------------------------------------------------------- |
 | `src/State.ts`                  | Central build state singleton; holds config, spine, metadata, figures, footnotes, path helpers |
-| `src/Project.ts`                | Reads a project explicitly: `loadProject`, the loaders `State` shares, config layering (`resolveConfig`, `mergeConfig`) |
+| `src/Project.ts`                | Reads a project explicitly: `loadProject`, the loaders `State` shares, and `readConfig`/`parseConfig`, which migrate, check and report a config file |
 | `src/Target.ts`                 | The seven targets: each one's `features`, which render code branches on, and the figure template table it uses |
 | `src/BuildContext.ts`           | One build of one target (`createBuildContext`, `runBuild`), held in an `AsyncLocalStorage` while it runs |
-| `src/Config.ts`                 | Constructs project config by deep-merging `config.yml` over defaults                           |
+| `src/ConfigSchema.ts`           | The one declaration of config.yml: the `Config` type, defaults, checks, layering (`resolveConfig`, `mergeConfig`) and the CLI's flags |
+| `src/ConfigMigration.ts`        | `migrateConfig`: maps config.yml's old keys to the new ones, with a warning each                |
 | `src/Spine.ts`                  | Reads `toc.yml`; builds nested + flattened page-flow for each build type                       |
 | `src/SpineItem.ts`              | Data model for a single spine entry                                                            |
 | `src/YamlAdaptor.ts`            | Reads and writes YAML with js-yaml 5, configured to match js-yaml 3's results (see below)      |
-| `src/Yaml.ts`                   | Reads `config.yml`, `metadata.yml`, `media.yml` with yawn-yaml, which preserves comments       |
+| `src/Yaml.ts`                   | Reads `config.yml`, `metadata.yml`, `media.yml` with yawn-yaml, which preserves comments. config.yml is checked by `ConfigSchema`, not here |
 | `src/Theme.ts`                  | Resolves and loads built-in or user-defined SCSS themes                                        |
 | `src/Template.ts`               | Wraps rendered body content in the XHTML page template                                         |
 | `src/Html.ts`                   | HTML serialisation helpers                                                                     |
@@ -57,11 +58,24 @@ Additional standards for this package:
   `state.build` its name. New code should take the context
   (`currentBuildContext()`, or passed in) rather than read `State`; the shim
   goes when nothing imports `State` (TASK-173).
+- **config.yml is declared once, in `ConfigSchema.ts`** (TASK-180). A new key
+  is a field there, and nothing else: the `Config` type, its default, its
+  check and, if it has a description, its CLI flag (`--reader.url`) all come
+  from it. Each key is project-wide (top level only), shared (top level or
+  any `<target>:` section), target-only (in its target's section) or
+  `deploy:`'s. Code reads the resolved, typed config (`ctx.config.reader.url`),
+  never the raw file.
+- **Every config file is migrated, then checked** (`parseConfig`): config.yml,
+  a `--config` file and the command line's flags. `migrateConfig` maps the
+  old snake_case keys to the new ones, with one warning each, and says
+  nothing for a key at its old default. An unknown or misplaced key is a
+  warning and is ignored; a value of the wrong kind stops the build. Keep a
+  renamed key's migration for at least one major release.
 - **Config resolves in layers:** defaults ← `config.yml` ← its `<target>:`
-  section ← `--config` ← CLI flags (`resolveConfig`). `mergeConfig` merges
-  objects key by key and replaces arrays; do not use lodash `merge` or
-  `defaultsDeep` for config, which merge arrays by index.
-- `Config` constructor returns a plain object (via `defaultsDeep`) rather than a class instance; treat the result as a POJO.
+  section ← `--config` ← CLI flags, and their `<target>:` section
+  (`resolveConfig`). `mergeConfig` merges objects key by key and replaces
+  arrays; do not use lodash `merge` or `defaultsDeep` for config, which merge
+  arrays by index. `Project.config` is the checked file, without defaults.
 - All file system operations use `fs-extra` rather than the native `fs` module.
 - Read and write YAML through `YamlAdaptor`, never `js-yaml` directly. Its
   schema and quoting rule keep js-yaml 3's results (dates, YAML 1.1 numbers,

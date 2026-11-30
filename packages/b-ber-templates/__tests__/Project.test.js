@@ -6,8 +6,8 @@ import Project from '../src/Project'
 
 jest.mock('@canopycanopycanopy/b-ber-lib/State', () => {
   // eslint-disable-next-line global-require
-  const Config = require('@canopycanopycanopy/b-ber-lib/Config').default
-  const config = new Config()
+  const { configDefaults } = require('../../b-ber-lib/src/ConfigSchema')
+  const config = configDefaults()
   return { config }
 })
 
@@ -50,36 +50,27 @@ describe('templates.Project', () => {
     expect(configObj).toEqual(state.config)
   })
 
-  // The exact text js-yaml 3 wrote for a new project. `bber new` users get
-  // this file, so a YAML library upgrade must not change it (TASK-140).
+  // The exact text a new project's config.yml has: every default, under
+  // config.yml's keys since TASK-180. TASK-184 writes only what an author is
+  // expected to edit. The text also pins js-yaml 3's quoting, so a YAML
+  // library upgrade must not change it (TASK-140).
   test('it writes the default config file text', () => {
     const projectPath = path.join(process.cwd(), '/_project')
 
     expect(Project.configYAML(projectPath).content).toBe(
       [
-        `env: ${process.env.NODE_ENV}`,
         'src: _project',
-        'dist: project',
-        'cache: true',
-        'ibooks_specified_fonts: false',
         'theme: b-ber-theme-serif',
         'themes_directory: ./themes',
-        "base_url: 'http://localhost:4000/project-web'",
+        'dist: project',
+        'noindex: false',
+        'footnotes:',
+        '  numbering: document',
+        `env: ${process.env.NODE_ENV}`,
+        'cache: true',
         'base_path: /',
         "remote_url: 'http://localhost:4000/'",
-        "reader_url: 'http://localhost:4000/project-reader'",
-        'downloads: []',
-        'ui_options:',
-        '  navigation:',
-        '    header_icons:',
-        '      info: true',
-        '      home: true',
-        '      downloads: true',
-        '      toc: true',
-        '    footer_icons:',
-        '      chapter: true',
-        '      page: true',
-        'private: false',
+        'ibooks_specified_fonts: false',
         'ignore: []',
         'autoprefixer_options:',
         '  overrideBrowserslist:',
@@ -88,11 +79,35 @@ describe('templates.Project', () => {
         '    - not dead',
         '    - not IE 11',
         '  flexbox: no-2009',
-        'layout: columns',
-        'group_footnotes: true',
+        'reader:',
+        "  url: 'http://localhost:4000/project-reader'",
+        '  layout: columns',
+        '  downloads: []',
+        '  controls:',
+        '    home: true',
+        '    toc: true',
+        '    info: true',
+        '    chapter: true',
+        '    page: true',
+        'web:',
+        "  url: 'http://localhost:4000/project-web'",
+        'pdf:',
+        '  calibre: {}',
+        'deploy: {}',
         '',
       ].join('\n')
     )
+  })
+
+  test('it merges the overrides into the defaults', () => {
+    const projectPath = path.join(process.cwd(), '/_project')
+    const yamlConfig = Project.configYAML(projectPath, {
+      reader: { layout: 'scroll' },
+    }).content
+    const { reader } = YamlAdaptor.parse(yamlConfig)
+
+    expect(reader.layout).toBe('scroll')
+    expect(reader.url).toBe('http://localhost:4000/project-reader')
   })
 
   test('javascripts() returns a file descriptor with application.js content', () => {
