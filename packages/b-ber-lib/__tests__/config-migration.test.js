@@ -1,0 +1,231 @@
+// Reading the old config.yml keys (TASK-181): each maps to its new key with
+// one warning naming it, and a key at its old default changes nothing and
+// says nothing.
+
+import { migrateConfig } from '../src/ConfigMigration'
+import { checkConfig, resolveConfig } from '../src/ConfigSchema'
+
+const migrate = (raw) => migrateConfig(raw)
+
+// What a migrated file builds with, for the target given
+const resolved = (raw, target) =>
+  resolveConfig(checkConfig(migrateConfig(raw).config).config, target)
+
+// Every key `bber new` wrote before TASK-180, at its default. Most projects
+// still have this whole block
+const SCAFFOLDED = {
+  base_url: 'http://localhost:4000/project-web',
+  reader_url: 'http://localhost:4000/project-reader',
+  private: false,
+  layout: 'columns',
+  downloads: [],
+  ui_options: {
+    navigation: {
+      header_icons: { info: true, home: true, downloads: true, toc: true },
+      footer_icons: { chapter: true, page: true },
+    },
+  },
+  group_footnotes: true,
+}
+
+describe('migrateConfig', () => {
+  it('leaves a file with no old keys as it is', () => {
+    const raw = { src: '_project', noindex: true, reader: { layout: 'scroll' } }
+    expect(migrate(raw)).toEqual({ config: raw, warnings: [] })
+  })
+
+  it('passes anything but a mapping through, for the check to report', () => {
+    expect(migrate(undefined)).toEqual({ config: undefined, warnings: [] })
+    expect(migrate(['a'])).toEqual({ config: ['a'], warnings: [] })
+  })
+
+  it('drops a key at its old default without a word', () => {
+    const { config, warnings } = migrate({ src: '_project', ...SCAFFOLDED })
+    expect(config).toEqual({ src: '_project' })
+    expect(warnings).toEqual([])
+  })
+
+  it('builds a scaffolded project exactly as before', () => {
+    expect(resolved(SCAFFOLDED, 'reader')).toEqual(resolved({}, 'reader'))
+  })
+
+  describe.each([
+    [
+      'base_url',
+      '/book/',
+      { web: { url: '/book/' } },
+      '`base_url` is now `web.url`. Replace it with `web.url: "/book/"`',
+    ],
+    [
+      'reader_url',
+      'https://x/r',
+      { reader: { url: 'https://x/r' } },
+      '`reader_url` is now `reader.url`. Replace it with `reader.url: "https://x/r"`',
+    ],
+    [
+      'private',
+      true,
+      { noindex: true },
+      '`private` is now `noindex`. Replace it with `noindex: true`',
+    ],
+    [
+      'layout',
+      'scroll',
+      { reader: { layout: 'scroll' } },
+      '`layout` is now `reader.layout`. Replace it with `reader.layout: "scroll"`',
+    ],
+    [
+      'downloads',
+      [{ url: 'a.epub', label: 'EPUB' }],
+      { reader: { downloads: [{ url: 'a.epub', label: 'EPUB' }] } },
+      '`downloads` is now `reader.downloads`. Replace it with `reader.downloads: [{"url":"a.epub","label":"EPUB"}]`',
+    ],
+    [
+      'group_footnotes',
+      false,
+      { footnotes: { numbering: 'book' } },
+      '`group_footnotes` is now `footnotes`. Replace it with `footnotes: {"numbering":"book"}`',
+    ],
+    [
+      'pdf_options',
+      { paper_size: 'a4', pdf_page_numbers: true, sr1_search: 'x' },
+      {
+        pdf: {
+          calibre: { paperSize: 'a4', pdfPageNumbers: true, sr1Search: 'x' },
+        },
+      },
+      '`pdf_options` is now `pdf.calibre`. Replace it with `pdf.calibre: {"paperSize":"a4","pdfPageNumbers":true,"sr1Search":"x"}`',
+    ],
+    [
+      'bucket_url',
+      's3://b/k',
+      { deploy: { bucket: 's3://b/k' } },
+      '`bucket_url` is now `deploy.bucket`. Replace it with `deploy.bucket: "s3://b/k"`',
+    ],
+  ])('%s', (key, value, expected, warning) => {
+    it('maps to its new key, with one warning naming it', () => {
+      expect(migrate({ [key]: value })).toEqual({
+        config: expected,
+        warnings: [warning],
+      })
+    })
+
+    it('migrates to a valid config', () => {
+      expect(checkConfig(migrate({ [key]: value }).config).issues).toEqual([])
+    })
+  })
+
+  describe('ui_options', () => {
+    const ui = (header, footer, rest = {}) => ({
+      ui_options: {
+        navigation: { header_icons: header, footer_icons: footer },
+        ...rest,
+      },
+    })
+
+    it('becomes reader.controls, flat, keeping only the buttons turned off', () => {
+      const { config, warnings } = migrate(
+        ui(
+          { info: false, home: false, downloads: true, toc: true },
+          { chapter: false, page: true }
+        )
+      )
+      expect(config).toEqual({
+        reader: { controls: { home: false, info: false, chapter: false } },
+      })
+      expect(warnings).toEqual([
+        '`ui_options` is now `reader.controls`. Replace it with `reader.controls: {"home":false,"info":false,"chapter":false}`',
+      ])
+    })
+
+    it('builds the controls the old options described', () => {
+      const raw = ui(
+        { info: false, home: true, downloads: true, toc: false },
+        { chapter: true, page: false }
+      )
+      expect(resolved(raw, 'reader').reader.controls).toEqual({
+        home: true,
+        toc: false,
+        info: false,
+        chapter: true,
+        page: false,
+      })
+    })
+
+    it('empties the downloads when their button was hidden, as readers saw', () => {
+      // One GitLab project hides the button and lists two downloads
+      const downloads = [{ url: 'a.epub', label: 'EPUB' }]
+      const { config, warnings } = migrate({
+        downloads,
+        ...ui(
+          { info: true, home: true, downloads: false, toc: true },
+          { chapter: true, page: true }
+        ),
+      })
+      expect(config).toEqual({})
+      expect(warnings).toEqual([
+        '`ui_options` is now `reader.controls`. `header_icons.downloads: false` hid the downloads, so `reader.downloads` is now empty',
+      ])
+    })
+
+    it('drops a hidden downloads button silently when there are no downloads', () => {
+      expect(
+        migrate(
+          ui(
+            { info: true, home: true, downloads: false, toc: true },
+            { chapter: true, page: true }
+          )
+        )
+      ).toEqual({ config: {}, warnings: [] })
+    })
+
+    it('names the keys that are not reader controls, which it ignores', () => {
+      // 68 GitLab projects have autoprefixer's options indented into
+      // ui_options by mistake
+      const { config, warnings } = migrate(
+        ui(
+          { info: true, home: true, downloads: true, toc: true },
+          { chapter: true, page: false },
+          { autoprefixer_options: null, browsers: ['> 2%'] }
+        )
+      )
+      expect(config).toEqual({ reader: { controls: { page: false } } })
+      expect(warnings).toEqual([
+        '`ui_options` is now `reader.controls`. `ui_options.autoprefixer_options`, `ui_options.browsers` are not reader controls, and are ignored. Replace it with `reader.controls: {"page":false}`',
+      ])
+    })
+  })
+
+  it('migrates the shared keys in a target section, by their path', () => {
+    const { config, warnings } = migrate({
+      epub: { private: true, group_footnotes: false },
+    })
+    expect(config).toEqual({
+      epub: { noindex: true, footnotes: { numbering: 'book' } },
+    })
+    expect(warnings).toEqual([
+      '`epub.private` is now `noindex`. Replace it with `noindex: true`',
+      '`epub.group_footnotes` is now `footnotes`. Replace it with `footnotes: {"numbering":"book"}`',
+    ])
+  })
+
+  it('keeps the new key when both are set, and says the old one is ignored', () => {
+    const { config, warnings } = migrate({
+      private: true,
+      noindex: false,
+      layout: 'scroll',
+      reader: { layout: 'columns' },
+    })
+    expect(config).toEqual({ noindex: false, reader: { layout: 'columns' } })
+    expect(warnings).toEqual([
+      '`private` is now `noindex`, which is also set. `private` is ignored',
+      '`layout` is now `reader.layout`, which is also set. `layout` is ignored',
+    ])
+  })
+
+  it('adds to a section the file already has', () => {
+    expect(
+      migrate({ layout: 'scroll', reader: { noindex: true } }).config
+    ).toEqual({ reader: { noindex: true, layout: 'scroll' } })
+  })
+})
