@@ -323,6 +323,29 @@ describe('task: web', () => {
     ])
   })
 
+  // Each link is web.url and the file's path in the build. They were the
+  // deploy root's (`remote_url`) joined onto the file's absolute path, and the
+  // self link named the output directory (TASK-162, audit bug 6)
+  test("bases the webpub manifest's links on web.url", async () => {
+    await setup()
+    await web(project.ctx, {
+      spine: state.spine,
+      loi: state.loi,
+      toc: state.toc,
+    })
+
+    const manifest = JSON.parse(await read('manifest.json'))
+    expect(manifest.links[0].href).toBe(`${BASE_URL}manifest.json`)
+    expect(manifest.readingOrder.map((r) => r.href)).toEqual([
+      `${BASE_URL}text/one.xhtml`,
+      `${BASE_URL}text/two.xhtml`,
+    ])
+    for (const { href } of manifest.resources) {
+      expect(href).toStartWith(BASE_URL)
+      expect(href).not.toContain(project.root)
+    }
+  })
+
   test('adds the loi figure pages to the flow after figures-titlepage', async () => {
     await setup({
       toc: ['one', 'figures-titlepage', 'two'],

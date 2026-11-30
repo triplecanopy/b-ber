@@ -12,310 +12,310 @@
   "links": [
     {
       "rel": "self",
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/manifest.json",
+      "href": "/manifest.json",
       "type": "application/webpub+json"
     }
   ],
   "readingOrder": [
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/text/cover.xhtml",
+      "href": "/text/cover.xhtml",
       "title": "Cover",
       "type": "text/xhtml"
     },
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/text/kitchen-sink-title-page.xhtml",
+      "href": "/text/kitchen-sink-title-page.xhtml",
       "title": "Kitchen Sink Title Page",
       "type": "text/xhtml"
     },
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/text/kitchen-sink-copyright.xhtml",
+      "href": "/text/kitchen-sink-copyright.xhtml",
       "title": "Kitchen Sink Copyright",
       "type": "text/xhtml"
     },
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/text/kitchen-sink-chapter-01.xhtml",
+      "href": "/text/kitchen-sink-chapter-01.xhtml",
       "title": "Kitchen Sink Chapter 01",
       "type": "text/xhtml"
     },
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/text/kitchen-sink-chapter-02.xhtml",
+      "href": "/text/kitchen-sink-chapter-02.xhtml",
       "title": "Kitchen Sink Chapter 02",
       "type": "text/xhtml"
     },
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/text/kitchen-sink-chapter-03.xhtml",
+      "href": "/text/kitchen-sink-chapter-03.xhtml",
       "title": "Kitchen Sink Chapter 03",
       "type": "text/xhtml"
     },
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/text/kitchen-sink-spread-single.xhtml",
+      "href": "/text/kitchen-sink-spread-single.xhtml",
       "title": "Kitchen Sink Spread Single",
       "type": "text/xhtml"
     },
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/text/kitchen-sink-spread-consecutive.xhtml",
+      "href": "/text/kitchen-sink-spread-consecutive.xhtml",
       "title": "Kitchen Sink Spread Consecutive",
       "type": "text/xhtml"
     },
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/text/kitchen-sink-spread-edges.xhtml",
+      "href": "/text/kitchen-sink-spread-edges.xhtml",
       "title": "Kitchen Sink Spread Edges",
       "type": "text/xhtml"
     },
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/text/kitchen-sink-colophon.xhtml",
+      "href": "/text/kitchen-sink-colophon.xhtml",
       "title": "Kitchen Sink Colophon",
       "type": "text/xhtml"
     },
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/text/figures-titlepage.xhtml",
+      "href": "/text/figures-titlepage.xhtml",
       "title": "Figures Titlepage",
       "type": "text/xhtml"
     },
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/text/figurech-01-figure-01.xhtml",
+      "href": "/text/figurech-01-figure-01.xhtml",
       "title": "Figurech 01 Figure 01 Xhtml",
       "type": "text/xhtml"
     },
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/text/figurech-02-gallery-figure-01.xhtml",
+      "href": "/text/figurech-02-gallery-figure-01.xhtml",
       "title": "Figurech 02 Gallery Figure 01 Xhtml",
       "type": "text/xhtml"
     },
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/text/figurech-02-gallery-figure-02.xhtml",
+      "href": "/text/figurech-02-gallery-figure-02.xhtml",
       "title": "Figurech 02 Gallery Figure 02 Xhtml",
       "type": "text/xhtml"
     },
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/text/figurech-02-gallery-figure-03.xhtml",
+      "href": "/text/figurech-02-gallery-figure-03.xhtml",
       "title": "Figurech 02 Gallery Figure 03 Xhtml",
       "type": "text/xhtml"
     },
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/text/figurech-02-spread-figure-01.xhtml",
+      "href": "/text/figurech-02-spread-figure-01.xhtml",
       "title": "Figurech 02 Spread Figure 01 Xhtml",
       "type": "text/xhtml"
     },
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/text/figure-ch-02-iframe-01.xhtml",
+      "href": "/text/figure-ch-02-iframe-01.xhtml",
       "title": "Figure Ch 02 Iframe 01 Xhtml",
       "type": "text/xhtml"
     },
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/text/figure-ch-03-audio-01.xhtml",
+      "href": "/text/figure-ch-03-audio-01.xhtml",
       "title": "Figure Ch 03 Audio 01 Xhtml",
       "type": "text/xhtml"
     },
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/text/figure-ch-03-video-01.xhtml",
+      "href": "/text/figure-ch-03-video-01.xhtml",
       "title": "Figure Ch 03 Video 01 Xhtml",
       "type": "text/xhtml"
     },
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/text/figure-ch-03-vimeo-01.xhtml",
+      "href": "/text/figure-ch-03-vimeo-01.xhtml",
       "title": "Figure Ch 03 Vimeo 01 Xhtml",
       "type": "text/xhtml"
     },
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/text/figurespread-single-f1.xhtml",
+      "href": "/text/figurespread-single-f1.xhtml",
       "title": "Figurespread Single F 1 Xhtml",
       "type": "text/xhtml"
     },
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/text/figurespread-consec-f1.xhtml",
+      "href": "/text/figurespread-consec-f1.xhtml",
       "title": "Figurespread Consec F 1 Xhtml",
       "type": "text/xhtml"
     },
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/text/figurespread-consec-f2.xhtml",
+      "href": "/text/figurespread-consec-f2.xhtml",
       "title": "Figurespread Consec F 2 Xhtml",
       "type": "text/xhtml"
     },
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/text/figurespread-consec-f3.xhtml",
+      "href": "/text/figurespread-consec-f3.xhtml",
       "title": "Figurespread Consec F 3 Xhtml",
       "type": "text/xhtml"
     },
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/text/figurespread-edges-f1.xhtml",
+      "href": "/text/figurespread-edges-f1.xhtml",
       "title": "Figurespread Edges F 1 Xhtml",
       "type": "text/xhtml"
     },
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/text/figurespread-edges-f2.xhtml",
+      "href": "/text/figurespread-edges-f2.xhtml",
       "title": "Figurespread Edges F 2 Xhtml",
       "type": "text/xhtml"
     },
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/text/notes.xhtml",
+      "href": "/text/notes.xhtml",
       "title": "Notes",
       "type": "text/xhtml"
     }
   ],
   "resources": [
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/images/__bber_cover__d0dc481a9caadda380523127fc70bc147cd84696.jpg",
+      "href": "/images/__bber_cover__d0dc481a9caadda380523127fc70bc147cd84696.jpg",
       "type": "image/jpeg"
     },
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/images/placeholder-landscape.png",
+      "href": "/images/placeholder-landscape.png",
       "type": "image/png"
     },
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/images/placeholder-logo.png",
+      "href": "/images/placeholder-logo.png",
       "type": "image/png"
     },
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/images/placeholder-spread.png",
+      "href": "/images/placeholder-spread.png",
       "type": "image/png"
     },
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/images/placeholder-square-01.png",
+      "href": "/images/placeholder-square-01.png",
       "type": "image/png"
     },
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/images/placeholder-square-02.png",
+      "href": "/images/placeholder-square-02.png",
       "type": "image/png"
     },
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/images/placeholder-square-03.png",
+      "href": "/images/placeholder-square-03.png",
       "type": "image/png"
     },
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/index.html",
+      "href": "/index.html",
       "type": "text/html"
     },
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/javascripts/application.js",
+      "href": "/javascripts/application.js",
       "type": "application/javascript"
     },
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/lunr.js",
+      "href": "/lunr.js",
       "type": "application/javascript"
     },
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/media/sample.mp3",
+      "href": "/media/sample.mp3",
       "type": "audio/mpeg"
     },
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/media/sample.mp4",
+      "href": "/media/sample.mp4",
       "type": "video/mp4"
     },
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/search-index.json",
+      "href": "/search-index.json",
       "type": "application/json"
     },
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/stylesheets/application.css",
+      "href": "/stylesheets/application.css",
       "type": "text/css"
     },
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/text/cover.xhtml",
+      "href": "/text/cover.xhtml",
       "type": "application/xhtml+xml"
     },
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/text/figure-ch-02-iframe-01.xhtml",
+      "href": "/text/figure-ch-02-iframe-01.xhtml",
       "type": "application/xhtml+xml"
     },
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/text/figure-ch-03-audio-01.xhtml",
+      "href": "/text/figure-ch-03-audio-01.xhtml",
       "type": "application/xhtml+xml"
     },
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/text/figure-ch-03-video-01.xhtml",
+      "href": "/text/figure-ch-03-video-01.xhtml",
       "type": "application/xhtml+xml"
     },
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/text/figure-ch-03-vimeo-01.xhtml",
+      "href": "/text/figure-ch-03-vimeo-01.xhtml",
       "type": "application/xhtml+xml"
     },
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/text/figurech-01-figure-01.xhtml",
+      "href": "/text/figurech-01-figure-01.xhtml",
       "type": "application/xhtml+xml"
     },
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/text/figurech-02-gallery-figure-01.xhtml",
+      "href": "/text/figurech-02-gallery-figure-01.xhtml",
       "type": "application/xhtml+xml"
     },
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/text/figurech-02-gallery-figure-02.xhtml",
+      "href": "/text/figurech-02-gallery-figure-02.xhtml",
       "type": "application/xhtml+xml"
     },
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/text/figurech-02-gallery-figure-03.xhtml",
+      "href": "/text/figurech-02-gallery-figure-03.xhtml",
       "type": "application/xhtml+xml"
     },
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/text/figurech-02-spread-figure-01.xhtml",
+      "href": "/text/figurech-02-spread-figure-01.xhtml",
       "type": "application/xhtml+xml"
     },
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/text/figures-titlepage.xhtml",
+      "href": "/text/figures-titlepage.xhtml",
       "type": "application/xhtml+xml"
     },
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/text/figurespread-consec-f1.xhtml",
+      "href": "/text/figurespread-consec-f1.xhtml",
       "type": "application/xhtml+xml"
     },
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/text/figurespread-consec-f2.xhtml",
+      "href": "/text/figurespread-consec-f2.xhtml",
       "type": "application/xhtml+xml"
     },
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/text/figurespread-consec-f3.xhtml",
+      "href": "/text/figurespread-consec-f3.xhtml",
       "type": "application/xhtml+xml"
     },
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/text/figurespread-edges-f1.xhtml",
+      "href": "/text/figurespread-edges-f1.xhtml",
       "type": "application/xhtml+xml"
     },
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/text/figurespread-edges-f2.xhtml",
+      "href": "/text/figurespread-edges-f2.xhtml",
       "type": "application/xhtml+xml"
     },
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/text/figurespread-single-f1.xhtml",
+      "href": "/text/figurespread-single-f1.xhtml",
       "type": "application/xhtml+xml"
     },
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/text/kitchen-sink-chapter-01.xhtml",
+      "href": "/text/kitchen-sink-chapter-01.xhtml",
       "type": "application/xhtml+xml"
     },
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/text/kitchen-sink-chapter-02.xhtml",
+      "href": "/text/kitchen-sink-chapter-02.xhtml",
       "type": "application/xhtml+xml"
     },
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/text/kitchen-sink-chapter-03.xhtml",
+      "href": "/text/kitchen-sink-chapter-03.xhtml",
       "type": "application/xhtml+xml"
     },
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/text/kitchen-sink-colophon.xhtml",
+      "href": "/text/kitchen-sink-colophon.xhtml",
       "type": "application/xhtml+xml"
     },
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/text/kitchen-sink-copyright.xhtml",
+      "href": "/text/kitchen-sink-copyright.xhtml",
       "type": "application/xhtml+xml"
     },
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/text/kitchen-sink-spread-consecutive.xhtml",
+      "href": "/text/kitchen-sink-spread-consecutive.xhtml",
       "type": "application/xhtml+xml"
     },
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/text/kitchen-sink-spread-edges.xhtml",
+      "href": "/text/kitchen-sink-spread-edges.xhtml",
       "type": "application/xhtml+xml"
     },
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/text/kitchen-sink-spread-single.xhtml",
+      "href": "/text/kitchen-sink-spread-single.xhtml",
       "type": "application/xhtml+xml"
     },
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/text/kitchen-sink-title-page.xhtml",
+      "href": "/text/kitchen-sink-title-page.xhtml",
       "type": "application/xhtml+xml"
     },
     {
-      "href": "http://localhost:4000/kitchen-sink-reader/_builds-web/text/notes.xhtml",
+      "href": "/text/notes.xhtml",
       "type": "application/xhtml+xml"
     }
   ]

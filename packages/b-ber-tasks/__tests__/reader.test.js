@@ -215,7 +215,27 @@ describe('task: reader', () => {
     )
     expect(book.url).toBe('https://reader.example.com/epub/book-id')
     const manifest = await fs.readJson(path.join(project.dist, 'manifest.json'))
-    expect(manifest.links[0].href).toStartWith('https://reader.example.com/')
+    // The reader's own URL, not its output directory under it (bug 6)
+    expect(manifest.links[0].href).toBe(
+      'https://reader.example.com/manifest.json'
+    )
+    for (const { href } of manifest.resources) {
+      expect(href).toStartWith('https://reader.example.com/epub/book-id/OPS/')
+    }
+  })
+
+  test("escapes a file name in the webpub manifest's links", async () => {
+    await setup({ config: { reader: { url: 'https://reader.example.com' } } })
+    await fs.outputFile(
+      path.join(project.dist, 'OPS', 'images', '2c copy #1.png'),
+      ''
+    )
+    await run()
+
+    const manifest = await fs.readJson(path.join(project.dist, 'manifest.json'))
+    expect(manifest.resources.map((r) => r.href)).toContain(
+      'https://reader.example.com/epub/book-id/OPS/images/2c%20copy%20%231.png'
+    )
   })
 
   test("writes reader.controls, layout and downloads as reader-react's props", async () => {

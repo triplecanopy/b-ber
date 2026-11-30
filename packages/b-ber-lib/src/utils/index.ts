@@ -165,8 +165,6 @@ export const ensure = ({
       throw log.error(err)
     })
 
-const trimLeadingSlash = (s: string): string => s.replace(/^\//, '')
-
 export const resolveIntersectingUrl = (u: string, p: string): string => {
   let url: URL
 
@@ -210,42 +208,36 @@ export const resolveIntersectingUrl = (u: string, p: string): string => {
   return url.href
 }
 
-const webpubManifestResource =
-  (base: string) =>
-  (file: string): { href: string; type: string | false } => {
-    const href = resolveIntersectingUrl(base, file)
+// A file's URL: the target's URL and the file's path in the target's output
+// directory. The URLs were the deploy root's (`remote_url`) joined onto the
+// file's absolute path where the two had a directory name in common, which
+// left the build machine's path in them when they had none (TASK-162, audit
+// bug 6)
+//
+// The path is escaped as a URL's path is: `2c copy.png` is `2c%20copy.png`,
+// as it was when the links were built with `URL`
+const escapePath = (p: string): string =>
+  encodeURI(p)
+    .replace(/[?#]/g, encodeURIComponent)
+    .replace(/%25([0-9A-Fa-f]{2})/g, '%$1')
 
-    return {
-      href,
-      type: mime.lookup(file),
-    }
-  }
+const fileURL = (url: string, root: string) => (file: string) =>
+  `${url}/${escapePath(
+    path
+      .relative(path.resolve(root), path.resolve(file))
+      .split(path.sep)
+      .join('/')
+  )}`
 
-const webpubManifestReadingOrderItem =
-  (base: string) =>
-  ({
-    title,
-    file,
-  }: {
-    title: string
-    file: string
-  }): { href: string; title: string; type: string } => {
-    const href = resolveIntersectingUrl(base, file)
-
-    return {
-      href,
-      title,
-      type: 'text/xhtml',
-    }
-  }
-
-// https://github.com/readium/webpub-manifest. `url` is the absolute URL its
-// links are based on, config.yml's `reader.url`
+// https://github.com/readium/webpub-manifest. `url` is where the target is
+// published, config.yml's `web.url` or `reader.url`, and `root` its output
+// directory, which `files` are in
 export const generateWebpubManifest = (
   files: string[],
-  url: string
+  url: string,
+  root: string
 ): Record<string, unknown> => {
-  const remoteURL = Url.trimSlashes(url)
+  const href = fileURL(Url.removeTrailingSlash(url), root)
 
   // Build a map to sort the files according to the position in the spine
   const fileMap = new Map(files.map((f) => [path.basename(f), f]))
@@ -263,13 +255,15 @@ export const generateWebpubManifest = (
     []
   )
 
-  const readingOrder = readingOrderItems.map(
-    webpubManifestReadingOrderItem(remoteURL)
-  )
+  const readingOrder = readingOrderItems.map(({ file, title }) => ({
+    href: href(file),
+    title,
+    type: 'text/xhtml',
+  }))
 
   const resources = files
     .filter((file) => path.basename(file).charAt(0) !== '.')
-    .map(webpubManifestResource(remoteURL))
+    .map((file) => ({ href: href(file), type: mime.lookup(file) }))
 
   const manifest = {
     '@context': 'https://readium.org/webpub-manifest/context.jsonld',
@@ -287,7 +281,7 @@ export const generateWebpubManifest = (
     links: [
       {
         rel: 'self',
-        href: `${remoteURL}/${trimLeadingSlash(state.distDir)}/manifest.json`,
+        href: href(path.join(root, 'manifest.json')),
         type: 'application/webpub+json',
       },
     ],

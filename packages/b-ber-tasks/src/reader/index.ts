@@ -171,7 +171,11 @@ const writeWebpubManifest = (
 ) => {
   const assetsDir = path.join(process.cwd(), outputDir, bookDir, 'OPS')
   return rrdir(assetsDir).then((files) => {
-    const manifest = generateWebpubManifest(files, readerURL(ctx))
+    const manifest = generateWebpubManifest(
+      files,
+      readerURL(ctx),
+      dist(ctx).root()
+    )
     // Returned, so that the task waits for it (#770)
     return fs.writeJson(dist(ctx).root('manifest.json'), manifest)
   })
