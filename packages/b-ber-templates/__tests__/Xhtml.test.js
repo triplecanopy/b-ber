@@ -1,22 +1,16 @@
-import state from '@canopycanopycanopy/b-ber-lib/State'
 import fs from 'fs-extra'
 import Xhtml from '../src/Xhtml'
-
-jest.mock('@canopycanopycanopy/b-ber-lib/State', () => {
-  // eslint-disable-next-line global-require
-  const { configDefaults } = require('../../b-ber-lib/src/ConfigSchema')
-  const config = configDefaults()
-  return { config }
-})
 
 afterAll(() => fs.remove('_project'))
 
 describe('templates.Xhtml', () => {
   it('creates a head element', () => {
-    state.config.noindex = true
-    expect(Xhtml.head().contents.toString()).toMatchSnapshot()
+    expect(Xhtml.head(true).contents.toString()).toMatchSnapshot()
+    expect(Xhtml.head(false).contents.toString()).toMatchSnapshot()
+  })
 
-    state.config.noindex = false
+  it("writes no robots meta when it isn't told whether to index", () => {
+    expect(Xhtml.head().contents.toString()).not.toContain('robots')
     expect(Xhtml.head().contents.toString()).toMatchSnapshot()
   })
 

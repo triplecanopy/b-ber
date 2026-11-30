@@ -29,8 +29,9 @@ const setup = async ({
   stylesheets = [],
   javascripts = [],
   config,
+  build = 'epub',
 }) => {
-  project = await createProject({ config })
+  project = await createProject({ build, config })
   await fs.ensureDir(ops('stylesheets'))
   await fs.ensureDir(ops('javascripts'))
   await Promise.all([
@@ -87,15 +88,55 @@ describe('task: inject', () => {
     )
   })
 
-  test('marks the pages noindex when the project is private', async () => {
-    await setup({ text: { 'one.xhtml': '' }, config: { noindex: true } })
+  test.each(['web', 'reader'])(
+    'marks the %s pages noindex when config.yml says so',
+    async (build) => {
+      await setup({
+        build,
+        text: { 'one.xhtml': '' },
+        config: { noindex: true },
+      })
+
+      await inject(project.ctx)
+
+      expect(await read('one.xhtml')).toContain(
+        '<meta name="robots" content="noindex,nofollow"/>'
+      )
+    }
+  )
+
+  test('lets search engines index the web pages otherwise', async () => {
+    await setup({ build: 'web', text: { 'one.xhtml': '' } })
 
     await inject(project.ctx)
 
     expect(await read('one.xhtml')).toContain(
-      '<meta name="robots" content="noindex,nofollow"/>'
+      '<meta name="robots" content="index,follow"/>'
     )
   })
+
+  // TASK-162, audit bug 8: a robots meta means nothing in a book, and
+  // `private` used to write one into every target's pages
+  test.each(['epub', 'mobi', 'pdf', 'sample', 'xml'])(
+    'writes no robots meta into the %s pages',
+    async (build) => {
+      await setup({
+        build,
+        text: { 'one.xhtml': '' },
+        stylesheets: ['application.css'],
+        config: { noindex: true },
+      })
+
+      await inject(project.ctx)
+
+      const page = await read('one.xhtml')
+      expect(page).not.toContain('name="robots"')
+      // and no empty line where it was
+      expect(page).toContain(
+        '<meta http-equiv="default-style" content="text/html charset=utf-8"/>\n          <link'
+      )
+    }
+  )
 
   test('rejects when the build has no text directory', async () => {
     await setup({})

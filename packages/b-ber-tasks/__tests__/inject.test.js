@@ -1,3 +1,4 @@
+import { getTarget } from '@canopycanopycanopy/b-ber-lib'
 import File from 'vinyl'
 import { getFileObjects } from '../src/inject'
 
@@ -9,15 +10,10 @@ jest.mock('fs-extra', () => ({
   writeFile: jest.fn().mockResolvedValue(undefined),
 }))
 
-// b-ber-templates' Xhtml templates still read the config from State
-jest.mock('@canopycanopycanopy/b-ber-lib/State', () => ({
-  config: { private: false },
-}))
-
 // The build's context: the epub target, building into `/builds/epub`
 const ctx = {
-  config: { private: false },
-  target: { name: 'epub' },
+  config: { noindex: false },
+  target: getTarget('epub'),
   settings: { dist: '/builds/epub' },
 }
 

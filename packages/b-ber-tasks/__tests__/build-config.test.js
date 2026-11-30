@@ -35,15 +35,15 @@ const page = (dist) =>
 describe('per-build config sections', () => {
   // Ignored from 6f2dfa3d (2019, "Persist config object", #285), which
   // removed the build command's merge, until TASK-163 resolved each build's
-  // config in its own context. Here the `epub:` section makes the epub build
+  // config in its own context. Here the `web:` section makes the web build
   // noindex.
   test("a build's own section overrides the base config", async () => {
-    project = await createProject({ build: 'epub', chdir: true })
+    project = await createProject({ build: 'web', chdir: true })
     await fs.writeFile(
       path.join(project.root, 'config.yml'),
-      YamlAdaptor.dump({ noindex: false, epub: { noindex: true } })
+      YamlAdaptor.dump({ noindex: false, web: { noindex: true } })
     )
-    const context = createBuildContext(loadProject(project.root), 'epub')
+    const context = createBuildContext(loadProject(project.root), 'web')
     await robots(context.settings.dist)
 
     await runInBuildContext(context, () => inject(context))
@@ -55,12 +55,12 @@ describe('per-build config sections', () => {
   })
 
   test("another build's section does not apply", async () => {
-    project = await createProject({ build: 'web', chdir: true })
+    project = await createProject({ build: 'reader', chdir: true })
     await fs.writeFile(
       path.join(project.root, 'config.yml'),
-      YamlAdaptor.dump({ noindex: false, epub: { noindex: true } })
+      YamlAdaptor.dump({ noindex: false, web: { noindex: true } })
     )
-    const context = createBuildContext(loadProject(project.root), 'web')
+    const context = createBuildContext(loadProject(project.root), 'reader')
     await robots(context.settings.dist)
 
     await runInBuildContext(context, () => inject(context))

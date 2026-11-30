@@ -1,13 +1,15 @@
-import { State as state } from '@canopycanopycanopy/b-ber-lib'
 import File from 'vinyl'
 
 class Xhtml {
-  static head() {
-    // TODO
-    // @issue: https://github.com/triplecanopy/b-ber/issues/232
-
-    const prefix = state.config.noindex ? 'no' : ''
-    const robots = `<meta name="robots" content="${prefix}index,${prefix}follow"/>`
+  // `noindex` is config.yml's, for a page served on the web. A book's pages
+  // get no robots meta, which means nothing in an EPUB (TASK-162, bug 8)
+  static head(noindex?: boolean) {
+    const prefix = noindex ? 'no' : ''
+    const robots =
+      noindex === undefined
+        ? ''
+        : `<meta name="robots" content="${prefix}index,${prefix}follow"/>
+          `
 
     return new File({
       contents:
@@ -19,8 +21,7 @@ class Xhtml {
         <head>
           <title></title>
           <meta http-equiv="default-style" content="text/html charset=utf-8"/>
-          ${robots}
-          {% body %}
+          ${robots}{% body %}
         </head>
         <body>
       `),

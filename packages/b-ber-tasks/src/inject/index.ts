@@ -96,7 +96,7 @@ const render = (
 
   const head = Template.render(
     `${stylesheets_}${inlineStylesheets_}`,
-    Xhtml.head()
+    Xhtml.head(ctx.target.features.webPages ? ctx.config.noindex : undefined)
   )
   const body =
     file instanceof File
