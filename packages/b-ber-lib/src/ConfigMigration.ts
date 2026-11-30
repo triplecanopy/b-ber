@@ -183,6 +183,7 @@ const MIGRATIONS: [
   ['group_footnotes', groupFootnotes],
   ['pdf_options', pdfOptions],
   ['bucket_url', rename(['deploy', 'bucket'])],
+  ['ibooks_specified_fonts', specifiedFonts],
 ]
 
 // The old keys a `<target>:` section may hold: the shared ones
@@ -228,6 +229,15 @@ function migrateMapping(
     }
   }
   return m
+}
+
+// `ibooks_specified_fonts`: the OPF always says the fonts are the book's own
+// now (TASK-183). `true` is what every project active since 2024 set
+function specifiedFonts(m: Migration, old: string, value: unknown): void {
+  if (value === true) return
+  m.warnings.push(
+    `\`${old}\` is no longer used: the OPF always writes \`ibooks:specified-fonts\` as true, so Apple Books keeps the theme's fonts. Remove it`
+  )
 }
 
 // The keys removed outright (TASK-183), each with the values that did

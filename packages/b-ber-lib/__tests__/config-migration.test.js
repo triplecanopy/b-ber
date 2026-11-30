@@ -239,6 +239,24 @@ describe('migrateConfig', () => {
     })
   })
 
+  describe('ibooks_specified_fonts', () => {
+    it('warns when it was false: the OPF now always writes true', () => {
+      expect(migrate({ ibooks_specified_fonts: false })).toEqual({
+        config: {},
+        warnings: [
+          "`ibooks_specified_fonts` is no longer used: the OPF always writes `ibooks:specified-fonts` as true, so Apple Books keeps the theme's fonts. Remove it",
+        ],
+      })
+    })
+
+    it('is dropped silently when it was true, as it is now', () => {
+      expect(migrate({ ibooks_specified_fonts: true })).toEqual({
+        config: {},
+        warnings: [],
+      })
+    })
+  })
+
   describe('the removed keys', () => {
     it('share one warning, and are dropped', () => {
       expect(
