@@ -239,6 +239,35 @@ describe('migrateConfig', () => {
     })
   })
 
+  describe('the removed keys', () => {
+    it('share one warning, and are dropped', () => {
+      expect(
+        migrate({
+          src: 'x',
+          remote_javascripts: ['https://e.com/a.js'],
+          remote_stylesheets: ['https://e.com/a.css'],
+        })
+      ).toEqual({
+        config: { src: 'x' },
+        warnings: [
+          '`remote_javascripts`, `remote_stylesheets` are no longer used, and are ignored. Remove them',
+        ],
+      })
+    })
+
+    it('name one on its own', () => {
+      expect(migrate({ remote_stylesheets: ['a.css'] }).warnings).toEqual([
+        '`remote_stylesheets` is no longer used, and is ignored. Remove it',
+      ])
+    })
+
+    it('are dropped silently when they did nothing', () => {
+      expect(
+        migrate({ remote_javascripts: [], remote_stylesheets: null })
+      ).toEqual({ config: {}, warnings: [] })
+    })
+  })
+
   it('migrates the shared keys in a target section, by their path', () => {
     const { config, warnings } = migrate({
       epub: { private: true, group_footnotes: false },

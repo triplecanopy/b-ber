@@ -161,24 +161,4 @@ describe('task: inject', () => {
       expect.objectContaining({ code: 'EACCES' })
     )
   })
-
-  // Defect: `remote_stylesheets` and `remote_javascripts` are joined onto the
-  // local directory like file names (src/inject/index.ts:58, 73), so a URL
-  // comes out as a broken relative path: `path.join` collapses its `//`.
-  test('links a remote stylesheet as a local path (defect)', async () => {
-    await setup({
-      text: { 'one.xhtml': '' },
-      config: {
-        remote_stylesheets: ['https://example.com/a.css'],
-        remote_javascripts: ['https://example.com/a.js'],
-      },
-    })
-
-    await inject(project.ctx)
-
-    const page = await read('one.xhtml')
-    expect(page).toContain('href="../stylesheets/https:/example.com/a.css"')
-    expect(page).toContain('src="../javascripts/https:/example.com/a.js"')
-    expect(page).not.toContain('https://example.com')
-  })
 })

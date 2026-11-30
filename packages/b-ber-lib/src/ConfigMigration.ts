@@ -230,6 +230,35 @@ function migrateMapping(
   return m
 }
 
+// The keys removed outright (TASK-183), each with the values that did
+// nothing, which are dropped without a word. The rest share one warning
+const REMOVED: Record<string, unknown[]> = {
+  // Broken since they were added: their URLs were joined onto the local
+  // asset directory (#803)
+  remote_javascripts: [[]],
+  remote_stylesheets: [[]],
+}
+
+function removeKeys(m: Migration): void {
+  const named = Object.keys(REMOVED).filter((key) => {
+    if (!Object.hasOwn(m.config, key)) return false
+    const value = m.config[key]
+    delete m.config[key]
+    return (
+      value !== null &&
+      value !== undefined &&
+      !REMOVED[key].some((inert) => isEqual(value, inert))
+    )
+  })
+  if (!named.length) return
+  const keys = named.map((key) => `\`${key}\``).join(', ')
+  m.warnings.push(
+    named.length > 1
+      ? `${keys} are no longer used, and are ignored. Remove them`
+      : `${keys} is no longer used, and is ignored. Remove it`
+  )
+}
+
 // Maps the old keys in a config file's contents to the new ones. Returns the
 // new form, and one warning per old key that was not at its default
 export function migrateConfig(raw: unknown): {
@@ -239,6 +268,7 @@ export function migrateConfig(raw: unknown): {
   if (!isPlainObject(raw)) return { config: raw, warnings: [] }
 
   const m = migrateMapping(raw, MIGRATIONS, '')
+  removeKeys(m)
   for (const target of TARGETS) {
     const section = m.config[target]
     if (!isPlainObject(section)) continue

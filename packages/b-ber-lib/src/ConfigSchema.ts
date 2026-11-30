@@ -181,8 +181,6 @@ export const sharedFields = {
     flexbox: 'no-2009',
   }),
   uglify_options: any(undefined),
-  remote_javascripts: any(undefined),
-  remote_stylesheets: any(undefined),
   builds: any(undefined),
 }
 
