@@ -274,6 +274,15 @@ const REMOVED: Record<string, unknown[]> = {
   // Passed to the reader, which never read them
   cache: [true],
   base_path: ['/'],
+  // Never read: NODE_ENV is what the tasks read
+  env: ['development'],
+  // Read by nothing; `bber deploy <targets…>` chooses
+  builds: [[]],
+  // It only filtered the three asset directories, and its one use matched
+  // nothing
+  ignore: [[]],
+  // The minifier's settings are b-ber's
+  uglify_options: [{}],
 }
 
 function removeKeys(m: Migration): void {

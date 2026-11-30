@@ -145,11 +145,19 @@ describe('bber', () => {
 
   it('hands build the argv yargs produces, with nothing the config loop rejects', async () => {
     // Pins the argv shape: yargs adds `_` and `$0` (destructured away by the
-    // handler) and nothing else for a plain flag, so no spurious "Invalid
-    // configuration option" warnings.
+    // handler) and nothing else for a flag, so no spurious warnings. A
+    // nested key's flag is its path, which yargs parses into the nesting,
+    // and --no-compile is build's own (TASK-180)
     let logger
     const { lib } = runCli(
-      ['build', 'epub', '--env', 'production'],
+      [
+        'build',
+        'epub',
+        '--reader.layout',
+        'scroll',
+        '--noindex',
+        '--no-compile',
+      ],
       ({ log }) => {
         logger = spyOnLogger(log)
       }
@@ -157,9 +165,10 @@ describe('bber', () => {
     await flushPromises()
 
     expect(logger.warn).not.toHaveBeenCalled()
-    // The project is read with the flag applied (TASK-163)
+    // The project is read with the flags applied (TASK-163)
     expect(lib.loadProject).toHaveBeenCalledWith(process.cwd(), {
-      env: 'production',
+      reader: { layout: 'scroll' },
+      noindex: true,
     })
   })
 

@@ -337,6 +337,25 @@ describe('migrateConfig', () => {
       ).toEqual({ config: {}, warnings: [] })
     })
 
+    it('include env, builds, ignore and uglify_options', () => {
+      expect(
+        migrate({
+          env: 'production',
+          builds: ['epub'],
+          ignore: ['./drafts/'],
+          uglify_options: { mangle: false },
+        })
+      ).toEqual({
+        config: {},
+        warnings: [
+          '`env`, `builds`, `ignore`, `uglify_options` are no longer used, and are ignored. Remove them',
+        ],
+      })
+      expect(
+        migrate({ env: 'development', builds: [], ignore: [] }).warnings
+      ).toEqual([])
+    })
+
     it('include cache and base_path, which the reader never read', () => {
       expect(migrate({ cache: false, base_path: '/contents/book' })).toEqual({
         config: {},

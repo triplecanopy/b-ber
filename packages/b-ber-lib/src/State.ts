@@ -356,13 +356,11 @@ class State {
     this.config.dist = val
   }
 
+  // NODE_ENV, which every task reads. config.yml's `env` was never read,
+  // and was removed in TASK-183
   // eslint-disable-next-line class-methods-use-this
   get env(): string {
     return process.env.NODE_ENV || 'development'
-  }
-
-  set env(val: string) {
-    this.config.env = val
   }
 
   src = {

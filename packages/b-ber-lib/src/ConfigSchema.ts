@@ -2,7 +2,7 @@
 // only declaration of the keys: the TypeScript type, the defaults, the
 // validation and its messages, and the CLI's flags all come from it.
 //
-// Hand-written rather than a schema library's. What it needs is small (seven
+// Hand-written rather than a schema library's. What it needs is small (six
 // kinds of value, three placements), and a library would be a new runtime
 // dependency of every b-ber package for it.
 //
@@ -56,12 +56,6 @@ export interface MapField extends Described {
   default: Record<string, Scalar>
 }
 
-// Any value, unchecked. Only for the keys TASK-183 removes, until it does
-export interface AnyField extends Described {
-  kind: 'any'
-  default: unknown
-}
-
 export interface GroupField<F extends Fields = Fields> extends Described {
   kind: 'group'
   fields: F
@@ -73,7 +67,6 @@ export type Field =
   | EnumField
   | ListField
   | MapField
-  | AnyField
   | GroupField
 
 export type Fields = { [key: string]: Field }
@@ -91,11 +84,9 @@ export type ValueOf<F> = F extends { kind: 'string'; default: infer D }
         ? I[]
         : F extends { kind: 'map' }
           ? Record<string, Scalar>
-          : F extends { kind: 'any' }
-            ? unknown
-            : F extends { kind: 'group'; fields: infer G }
-              ? { [K in keyof G]: ValueOf<G[K]> }
-              : never
+          : F extends { kind: 'group'; fields: infer G }
+            ? { [K in keyof G]: ValueOf<G[K]> }
+            : never
 
 const string = <D extends string | undefined>(
   value: D,
@@ -144,8 +135,6 @@ const download = (value: unknown): string | undefined => {
   return undefined
 }
 
-const any = (value: unknown): AnyField => ({ kind: 'any', default: value })
-
 // The keys valid only at the top level
 export const projectFields = {
   src: string('_project', 'The source directory'),
@@ -169,11 +158,6 @@ export const sharedFields = {
       "Number each document's footnotes from 1 (document), or the whole book's in one sequence (book)"
     ),
   }),
-  // TASK-183 removes these, with what reads them
-  env: string(process.env.NODE_ENV || 'development'),
-  ignore: any([]),
-  uglify_options: any(undefined),
-  builds: any(undefined),
 }
 
 // The keys valid only in one target's section
@@ -373,8 +357,6 @@ const describeKind = (field: Field): string => {
       return `a list of ${field.itemName}s`
     case 'map':
       return 'a mapping of names to values'
-    case 'any':
-      return 'anything'
     default:
       return 'a mapping'
   }
@@ -440,8 +422,6 @@ function checkValue(
           })
         }
       }
-      return value
-    case 'any':
       return value
     default:
       if (!isPlainObject(value)) return wrong()

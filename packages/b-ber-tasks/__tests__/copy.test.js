@@ -14,7 +14,7 @@ jest.mock('fs-extra', () => ({
 
 // The build's context: the source in `/src`, building into `/dist`, so the
 // assets go to `/dist/OPS/<images|fonts|media>`
-const ctx = { config: { ignore: [], src: '/src' }, settings: { dist: '/dist' } }
+const ctx = { config: { src: '/src' }, settings: { dist: '/dist' } }
 
 jest.mock('@canopycanopycanopy/b-ber-logger')
 
