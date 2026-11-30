@@ -171,10 +171,8 @@ describe('task: reader', () => {
       bookURL: `${readerURL}epub/book-id`,
       projectURL: 'http://localhost:4000/project-reader/',
       downloads: [],
-      basePath: '/',
       loadRemoteLibrary: false,
       uiOptions: UI_OPTIONS,
-      cache: true,
       layout: 'columns',
     })
   })

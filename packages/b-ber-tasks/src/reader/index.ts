@@ -226,10 +226,8 @@ const injectServerDataIntoTemplate = (
     bookURL,
     projectURL: Url.addTrailingSlash(ctx.config.reader.url),
     downloads: ctx.config.reader.downloads,
-    basePath: Url.addTrailingSlash(ctx.config.base_path),
     loadRemoteLibrary: false,
     uiOptions: uiOptions(ctx),
-    cache: ctx.config.cache,
     layout: ctx.config.reader.layout,
   }
 

@@ -171,8 +171,6 @@ export const sharedFields = {
   }),
   // TASK-183 removes these, with what reads them
   env: string(process.env.NODE_ENV || 'development'),
-  cache: boolean(true),
-  base_path: string('/'),
   ignore: any([]),
   uglify_options: any(undefined),
   builds: any(undefined),

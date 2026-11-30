@@ -271,6 +271,9 @@ const REMOVED: Record<string, unknown[]> = {
   // asset directory (#803)
   remote_javascripts: [[]],
   remote_stylesheets: [[]],
+  // Passed to the reader, which never read them
+  cache: [true],
+  base_path: ['/'],
 }
 
 function removeKeys(m: Migration): void {

@@ -336,6 +336,16 @@ describe('migrateConfig', () => {
         migrate({ remote_javascripts: [], remote_stylesheets: null })
       ).toEqual({ config: {}, warnings: [] })
     })
+
+    it('include cache and base_path, which the reader never read', () => {
+      expect(migrate({ cache: false, base_path: '/contents/book' })).toEqual({
+        config: {},
+        warnings: [
+          '`cache`, `base_path` are no longer used, and are ignored. Remove them',
+        ],
+      })
+      expect(migrate({ cache: true, base_path: '/' }).warnings).toEqual([])
+    })
   })
 
   it('migrates the shared keys in a target section, by their path', () => {

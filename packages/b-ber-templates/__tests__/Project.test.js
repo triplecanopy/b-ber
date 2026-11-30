@@ -66,8 +66,6 @@ describe('templates.Project', () => {
         'footnotes:',
         '  numbering: document',
         `env: ${process.env.NODE_ENV}`,
-        'cache: true',
-        'base_path: /',
         'ignore: []',
         'reader:',
         "  url: 'http://localhost:4000/project-reader'",
