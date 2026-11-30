@@ -184,6 +184,7 @@ const MIGRATIONS: [
   ['pdf_options', pdfOptions],
   ['bucket_url', rename(['deploy', 'bucket'])],
   ['ibooks_specified_fonts', specifiedFonts],
+  ['autoprefixer_options', autoprefixerOptions],
 ]
 
 // The old keys a `<target>:` section may hold: the shared ones
@@ -237,6 +238,19 @@ function specifiedFonts(m: Migration, old: string, value: unknown): void {
   if (value === true) return
   m.warnings.push(
     `\`${old}\` is no longer used: the OPF always writes \`ibooks:specified-fonts\` as true, so Apple Books keeps the theme's fonts. Remove it`
+  )
+}
+
+// `autoprefixer_options`: sass reads the project's browserslist config now
+// (TASK-183). The default said nothing a project chose
+function autoprefixerOptions(m: Migration, old: string, value: unknown): void {
+  const inert = {
+    overrideBrowserslist: ['defaults', '> 1%', 'not dead', 'not IE 11'],
+    flexbox: 'no-2009',
+  }
+  if (isEqual(value, inert)) return
+  m.warnings.push(
+    `\`${old}\` is no longer used: the stylesheets are prefixed for the browsers in the project's browserslist config (\`.browserslistrc\`, or \`browserslist\` in package.json), or b-ber's when there is none. Remove it`
   )
 }
 

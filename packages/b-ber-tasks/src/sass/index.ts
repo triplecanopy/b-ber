@@ -2,6 +2,7 @@ import path from 'node:path'
 import type { BuildContext } from '@canopycanopycanopy/b-ber-lib'
 import log from '@canopycanopycanopy/b-ber-logger'
 import autoprefixer from 'autoprefixer'
+import browserslist from 'browserslist'
 import fs from 'fs-extra'
 import postcss from 'postcss'
 import dartSass from 'sass'
@@ -31,14 +32,19 @@ const sassLogger = {
 // running the sass task
 const ASSET_DIRNAMES = ['fonts', 'images']
 
-// config.yml's `autoprefixer_options`, read when the task runs. It used to
-// be read from State when the module was imported, so a target's section of
-// config.yml and the command line could not change it (TASK-162's bug 4)
-const autoprefixerOptions = (ctx: BuildContext) =>
-  ctx.config.autoprefixer_options || {
-    overrideBrowserslist: ['defaults', '> 1%', 'not dead', 'not IE 11'],
-    flexbox: 'no-2009',
-  }
+// b-ber's browsers, for a project with no browserslist config of its own
+const DEFAULT_BROWSERS = ['defaults', '> 1%', 'not dead', 'not IE 11']
+
+// The project's browserslist config, where every tool that targets browsers
+// looks for it (`.browserslistrc`, or `browserslist` in package.json), read
+// when the task runs. config.yml's `autoprefixer_options` chose until
+// TASK-183; no GitLab project had a list of its own. `flexbox: 'no-2009'` is
+// b-ber's
+const autoprefixerOptions = () => ({
+  overrideBrowserslist:
+    browserslist.loadConfig({ path: process.cwd() }) ?? DEFAULT_BROWSERS,
+  flexbox: 'no-2009' as const,
+})
 
 // Check to see if there's an `application.scss` in `_stylesheets`, and if so
 // load that; else verify that a theme is selected in `config`, and that the
@@ -219,7 +225,7 @@ const renderCSS = (
   })
 
 const applyPostProcessing = (ctx: BuildContext, { css }: { css: Buffer }) =>
-  postcss(autoprefixer(autoprefixerOptions(ctx))).process(css, {
+  postcss(autoprefixer(autoprefixerOptions())).process(css, {
     from: undefined,
   })
 

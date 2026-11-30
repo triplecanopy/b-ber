@@ -102,10 +102,12 @@ Project paths below are relative to the source directory (`config.src`,
 4. Prefixes `$build: "<target name>";` and compiles the string with dart-sass's
    legacy `render()` API. The output is `compressed` when
    `NODE_ENV=production`, `expanded` otherwise.
-5. Runs autoprefixer through postcss with `config.autoprefixer_options`, or
-   the default list (`defaults`, `> 1%`, `not dead`, `not IE 11`, with
-   `flexbox: 'no-2009'`), read from the build's config when the task runs.
-   They were read once, at import, until TASK-165.
+5. Runs autoprefixer through postcss for the browsers in the project's
+   browserslist config (`.browserslistrc`, or `browserslist` in
+   `package.json`, looked up from the working directory), or b-ber's list
+   when there is none (`defaults`, `> 1%`, `not dead`, `not IE 11`), always
+   with `flexbox: 'no-2009'`. config.yml's `autoprefixer_options` chose
+   until TASK-183.
 6. Writes `application.css`, or `<ctx.hash>.css` in production.
 
 dart-sass is given a `logger`, so nothing it prints reaches stderr directly. A

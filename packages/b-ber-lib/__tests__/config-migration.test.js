@@ -257,6 +257,36 @@ describe('migrateConfig', () => {
     })
   })
 
+  describe('autoprefixer_options', () => {
+    it("warns, naming browserslist's config", () => {
+      // What 165 GitLab projects have: autoprefixer ignored `browsers`
+      expect(
+        migrate({
+          autoprefixer_options: {
+            browsers: ['last 2 versions', '> 2%'],
+            flexbox: 'no-2009',
+          },
+        })
+      ).toEqual({
+        config: {},
+        warnings: [
+          "`autoprefixer_options` is no longer used: the stylesheets are prefixed for the browsers in the project's browserslist config (`.browserslistrc`, or `browserslist` in package.json), or b-ber's when there is none. Remove it",
+        ],
+      })
+    })
+
+    it('is dropped silently at its old default', () => {
+      expect(
+        migrate({
+          autoprefixer_options: {
+            overrideBrowserslist: ['defaults', '> 1%', 'not dead', 'not IE 11'],
+            flexbox: 'no-2009',
+          },
+        })
+      ).toEqual({ config: {}, warnings: [] })
+    })
+  })
+
   describe('the removed keys', () => {
     it('share one warning, and are dropped', () => {
       expect(

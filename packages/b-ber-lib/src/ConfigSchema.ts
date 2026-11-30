@@ -175,10 +175,6 @@ export const sharedFields = {
   cache: boolean(true),
   base_path: string('/'),
   ignore: any([]),
-  autoprefixer_options: any({
-    overrideBrowserslist: ['defaults', '> 1%', 'not dead', 'not IE 11'],
-    flexbox: 'no-2009',
-  }),
   uglify_options: any(undefined),
   builds: any(undefined),
 }
