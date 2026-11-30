@@ -49,10 +49,10 @@ const setup = async (target, options = {}) => {
 beforeEach(() => {
   builds = []
   build.mockImplementation((ctx) => {
-    const { web, reader, base_path, remote_url } = ctx.config
+    const { web, reader, base_path } = ctx.config
     builds.push({
       build: ctx.target.name,
-      config: { web: web.url, reader: reader.url, base_path, remote_url },
+      config: { web: web.url, reader: reader.url, base_path },
     })
     return Promise.resolve()
   })
@@ -98,7 +98,6 @@ describe('task: serve', () => {
         web: '/',
         reader: URLS.local,
         base_path: '/',
-        remote_url: URLS.local,
       },
     })
   })
@@ -120,7 +119,7 @@ describe('task: serve', () => {
     await setup('web')
     await serve({ build: 'web', external: true })
 
-    expect(builds[0].config.remote_url).toBe(URLS.external)
+    expect(builds[0].config.reader).toBe(URLS.external)
     expect(mockBrowserSync.instance.setOption).toHaveBeenCalledWith(
       'open',
       'external'

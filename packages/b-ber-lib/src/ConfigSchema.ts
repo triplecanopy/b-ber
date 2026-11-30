@@ -174,7 +174,6 @@ export const sharedFields = {
   env: string(process.env.NODE_ENV || 'development'),
   cache: boolean(true),
   base_path: string('/'),
-  remote_url: string('http://localhost:4000/'),
   ibooks_specified_fonts: boolean(false),
   ignore: any([]),
   autoprefixer_options: any({

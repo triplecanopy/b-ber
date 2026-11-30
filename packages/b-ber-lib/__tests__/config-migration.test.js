@@ -16,6 +16,7 @@ const resolved = (raw, target) =>
 const SCAFFOLDED = {
   base_url: 'http://localhost:4000/project-web',
   reader_url: 'http://localhost:4000/project-reader',
+  remote_url: 'http://localhost:4000/',
   private: false,
   layout: 'columns',
   downloads: [],
@@ -193,6 +194,48 @@ describe('migrateConfig', () => {
       expect(warnings).toEqual([
         '`ui_options` is now `reader.controls`. `ui_options.autoprefixer_options`, `ui_options.browsers` are not reader controls, and are ignored. Replace it with `reader.controls: {"page":false}`',
       ])
+    })
+  })
+
+  describe('remote_url', () => {
+    // It had to equal reader_url for the reader to find books.json
+    // (TASK-162, audit bug 5); reader.url does both jobs now
+    it('is dropped, saying the reader uses reader.url, when they differ', () => {
+      expect(
+        migrate({
+          remote_url: 'https://b.example.com/',
+          reader_url: 'https://r.example.com/book',
+        })
+      ).toEqual({
+        config: { reader: { url: 'https://r.example.com/book' } },
+        warnings: [
+          '`reader_url` is now `reader.url`. Replace it with `reader.url: "https://r.example.com/book"`',
+          '`remote_url` is dropped: the reader uses `reader.url` ("https://r.example.com/book") for what it did. Remove it',
+        ],
+      })
+    })
+
+    it('names the default reader.url when reader_url is not set', () => {
+      expect(migrate({ remote_url: 'https://b.example.com/' })).toEqual({
+        config: {},
+        warnings: [
+          '`remote_url` is dropped: the reader uses `reader.url` ("http://localhost:4000/project-reader") for what it did. Remove it',
+        ],
+      })
+    })
+
+    it('says only to remove it when it equals reader_url', () => {
+      const url = 'https://r.example.com/book'
+      expect(migrate({ remote_url: url, reader_url: url }).warnings[1]).toBe(
+        '`remote_url` is dropped: the reader uses `reader.url`, which is the same. Remove it'
+      )
+    })
+
+    it('is dropped silently at its old default', () => {
+      expect(migrate({ remote_url: 'http://localhost:4000/' })).toEqual({
+        config: {},
+        warnings: [],
+      })
     })
   })
 

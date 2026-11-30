@@ -25,7 +25,7 @@ const rebuild = (project: Project, target: string, url: string) => () => {
   const ctx = createBuildContext(project, target)
   ctx.config.web.url = '/'
   ctx.config.reader.url = url
-  Object.assign(ctx.config, { base_path: '/', remote_url: url })
+  Object.assign(ctx.config, { base_path: '/' })
 
   return runInBuildContext(ctx, () => build(ctx))
 }

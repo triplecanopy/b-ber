@@ -30,6 +30,8 @@ const CONTROLS = {
 } as const
 
 interface Migration {
+  // The file as it was read
+  raw: Record<string, unknown>
   config: Record<string, unknown>
   warnings: string[]
 }
@@ -149,17 +151,31 @@ function groupFootnotes(m: Migration, old: string, value: unknown): void {
   place(m, old, ['footnotes'], { numbering: 'book' })
 }
 
-// Old key → what happens to it, in the order they are applied. `downloads`
-// before `ui_options`, which may empty it
+const READER_URL = 'http://localhost:4000/project-reader'
+
+// `remote_url` was where the reader looked for `api/books.json`, which the
+// reader build writes into its own directory: it had to equal `reader_url`
+// for the reader to find the file (TASK-162, audit bug 5). `reader.url` is
+// both now
+function remoteURL(m: Migration, old: string, value: unknown): void {
+  if (value === 'http://localhost:4000/') return
+  const url = m.raw.reader_url ?? READER_URL
+  m.warnings.push(
+    value === url
+      ? `\`${old}\` is dropped: the reader uses \`reader.url\`, which is the same. Remove it`
+      : `\`${old}\` is dropped: the reader uses \`reader.url\` (${show(url)}) for what it did. Remove it`
+  )
+}
+
+// Old key → what happens to it, in the order they are applied. `ui_options`
+// before `downloads`, because it may empty them
 const MIGRATIONS: [
   string,
   (m: Migration, old: string, value: unknown) => void,
 ][] = [
   ['base_url', rename(['web', 'url'], 'http://localhost:4000/project-web')],
-  [
-    'reader_url',
-    rename(['reader', 'url'], 'http://localhost:4000/project-reader'),
-  ],
+  ['reader_url', rename(['reader', 'url'], READER_URL)],
+  ['remote_url', remoteURL],
   ['private', rename(['noindex'], false)],
   ['layout', rename(['reader', 'layout'], 'columns')],
   ['ui_options', uiOptions],
@@ -183,6 +199,7 @@ function migrateMapping(
 ): Migration {
   const old = new Set(migrations.map(([key]) => key))
   const m: Migration = {
+    raw,
     config: Object.fromEntries(
       Object.entries(raw).filter(([key]) => !old.has(key))
     ),
@@ -229,5 +246,5 @@ export function migrateConfig(raw: unknown): {
     m.config[target] = s.config
     m.warnings.push(...s.warnings)
   }
-  return m
+  return { config: m.config, warnings: m.warnings }
 }

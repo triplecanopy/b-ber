@@ -29,17 +29,18 @@ interface ReaderPaths {
   readerAppPath: string | null
 }
 
-const remoteURL = (ctx: BuildContext) => {
-  const { config } = ctx
-  if (
-    process.env.NODE_ENV === 'production' &&
-    (!config.remote_url || /^http/.test(config.remote_url) === false)
-  ) {
+// config.yml's `reader.url`, where the reader is published. It is also where
+// the reader looks for `api/books.json`, so it has to be absolute in
+// production. `remote_url` was that URL until TASK-181, and had to equal
+// `reader_url` for the reader to find the file (TASK-162, audit bug 5)
+const readerURL = (ctx: BuildContext) => {
+  const { url } = ctx.config.reader
+  if (process.env.NODE_ENV === 'production' && /^http/.test(url) === false) {
     throw new Error(
-      'Task [build/reader] requires a remote_url to be set in config.yml'
+      'Task [build/reader] requires reader.url in config.yml to be an http URL'
     )
   }
-  return config.remote_url || 'http://localhost:4000/'
+  return url
 }
 
 const createDirname = (s: string) => {
@@ -148,7 +149,7 @@ const writeBookManifest = (
   const id = getBookMetadata(ctx, 'identifier')
   const title = getBookMetadata(ctx, 'title')
 
-  const url = `${Url.trimSlashes(remoteURL(ctx))}/${OUTPUT_DIR_NAME}/${bookDir}`
+  const url = `${Url.trimSlashes(readerURL(ctx))}/${OUTPUT_DIR_NAME}/${bookDir}`
 
   const cover = `${url}/OPS/images/${getBookMetadata(ctx, 'cover')}`
 
@@ -170,7 +171,7 @@ const writeWebpubManifest = (
 ) => {
   const assetsDir = path.join(process.cwd(), outputDir, bookDir, 'OPS')
   return rrdir(assetsDir).then((files) => {
-    const manifest = generateWebpubManifest(files)
+    const manifest = generateWebpubManifest(files, readerURL(ctx))
     // Returned, so that the task waits for it (#770)
     return fs.writeJson(dist(ctx).root('manifest.json'), manifest)
   })
@@ -223,7 +224,7 @@ const injectServerDataIntoTemplate = (
       },
     ],
     bookURL,
-    projectURL: Url.addTrailingSlash(ctx.config.remote_url),
+    projectURL: Url.addTrailingSlash(ctx.config.reader.url),
     downloads: ctx.config.reader.downloads,
     basePath: Url.addTrailingSlash(ctx.config.base_path),
     loadRemoteLibrary: false,

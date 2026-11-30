@@ -123,7 +123,7 @@ describe('task: reader', () => {
     const books = await fs.readJson(
       path.join(project.dist, 'api', 'books.json')
     )
-    const url = 'http://localhost:4000/epub/book-id'
+    const url = 'http://localhost:4000/project-reader/epub/book-id'
     expect(books).toEqual([
       {
         title: 'A Book',
@@ -169,7 +169,7 @@ describe('task: reader', () => {
         },
       ],
       bookURL: `${readerURL}epub/book-id`,
-      projectURL: 'http://localhost:4000/',
+      projectURL: 'http://localhost:4000/project-reader/',
       downloads: [],
       basePath: '/',
       loadRemoteLibrary: false,
@@ -199,24 +199,25 @@ describe('task: reader', () => {
     )
   })
 
-  test('uses the configured reader.url and remote_url', async () => {
-    await setup({
-      config: {
-        reader: { url: 'https://reader.example.com' },
-        remote_url: 'https://books.example.com/',
-      },
-    })
+  // books.json's URLs and projectURL came from `remote_url` until TASK-181.
+  // The reader fetches books.json from projectURL, and the build writes it
+  // into the reader's own directory, so the two URLs had to be the same for
+  // the reader to find it (TASK-162, audit bug 5)
+  test('uses reader.url for the book, books.json and the project URL', async () => {
+    await setup({ config: { reader: { url: 'https://reader.example.com' } } })
     await run()
 
     const html = await readIndex()
     expect(html).toContain(
       '"bookURL":"https://reader.example.com/epub/book-id"'
     )
-    expect(html).toContain('"projectURL":"https://books.example.com/"')
+    expect(html).toContain('"projectURL":"https://reader.example.com/"')
     const [book] = await fs.readJson(
       path.join(project.dist, 'api', 'books.json')
     )
-    expect(book.url).toBe('https://books.example.com/epub/book-id')
+    expect(book.url).toBe('https://reader.example.com/epub/book-id')
+    const manifest = await fs.readJson(path.join(project.dist, 'manifest.json'))
+    expect(manifest.links[0].href).toStartWith('https://reader.example.com/')
   })
 
   test("writes reader.controls, layout and downloads as reader-react's props", async () => {
@@ -264,7 +265,7 @@ describe('task: reader', () => {
     const [book] = await fs.readJson(
       path.join(project.dist, 'api', 'books.json')
     )
-    expect(book.url).toBe(`http://localhost:4000/epub/${dir}`)
+    expect(book.url).toBe(`http://localhost:4000/project-reader/epub/${dir}`)
     const index = await fs.readFile(
       path.join(project.dist, 'index.html'),
       'utf8'
@@ -356,16 +357,16 @@ describe('task: reader', () => {
     expect(log.error).toHaveBeenCalledWith(error)
   })
 
-  test('requires an http remote_url in production', async () => {
-    await setup({ config: { remote_url: '' } })
+  test('requires an http reader.url in production', async () => {
+    await setup({ config: { reader: { url: '/reader/' } } })
     process.env.NODE_ENV = 'production'
 
-    await expect(reader(project.ctx)).rejects.toThrow('requires a remote_url')
+    await expect(reader(project.ctx)).rejects.toThrow('requires reader.url')
 
     expect(log.error).toHaveBeenCalledWith(
       expect.objectContaining({
         message:
-          'Task [build/reader] requires a remote_url to be set in config.yml',
+          'Task [build/reader] requires reader.url in config.yml to be an http URL',
       })
     )
     expect(fs.existsSync(path.join(project.dist, 'api', 'books.json'))).toBe(
@@ -373,14 +374,11 @@ describe('task: reader', () => {
     )
   })
 
-  test('falls back to the default remote_url outside production', async () => {
-    await setup({ config: { remote_url: '' } })
+  test('takes a relative reader.url outside production', async () => {
+    await setup({ config: { reader: { url: '/reader/' } } })
     await run()
 
-    const [book] = await fs.readJson(
-      path.join(project.dist, 'api', 'books.json')
-    )
-    expect(book.url).toBe('http://localhost:4000/epub/book-id')
+    expect(await readIndex()).toContain('"bookURL":"/reader/epub/book-id"')
   })
 
   test('passes a failure to log.error and rejects with it', async () => {

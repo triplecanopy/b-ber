@@ -371,14 +371,17 @@ function writeWebWorker(w: WebBuild) {
   return fs.writeFile(path.join(DIST_PATH, 'worker.js'), worker)
 }
 
-function writeWebpubManifest({ DIST_PATH }: WebBuild) {
+function writeWebpubManifest({ ctx, DIST_PATH }: WebBuild) {
   return new Promise((resolve, reject) => {
     rrdir(DIST_PATH, (err1, files) => {
       // Returned: it used to go on to read `files`, which is undefined after
       // an error, and throw in the callback, where nothing caught it (#770)
       if (err1) return reject(err1)
 
-      const manifest = generateWebpubManifest(files)
+      // Based on reader.url, which took over `remote_url`, the base it had
+      // (TASK-181). The web build's own URL is TASK-182's: the manifest's
+      // links work only from an absolute URL, and `web.url` is often `/`
+      const manifest = generateWebpubManifest(files, ctx.config.reader.url)
 
       fs.writeJson(path.join(DIST_PATH, 'manifest.json'), manifest).then(
         resolve

@@ -239,11 +239,13 @@ const webpubManifestReadingOrderItem =
     }
   }
 
-// https://github.com/readium/webpub-manifest
+// https://github.com/readium/webpub-manifest. `url` is the absolute URL its
+// links are based on, config.yml's `reader.url`
 export const generateWebpubManifest = (
-  files: string[]
+  files: string[],
+  url: string
 ): Record<string, unknown> => {
-  const remoteURL = Url.trimSlashes(state.config.remote_url as string)
+  const remoteURL = Url.trimSlashes(url)
 
   // Build a map to sort the files according to the position in the spine
   const fileMap = new Map(files.map((f) => [path.basename(f), f]))

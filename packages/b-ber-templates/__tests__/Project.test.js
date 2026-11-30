@@ -69,7 +69,6 @@ describe('templates.Project', () => {
         `env: ${process.env.NODE_ENV}`,
         'cache: true',
         'base_path: /',
-        "remote_url: 'http://localhost:4000/'",
         'ibooks_specified_fonts: false',
         'ignore: []',
         'autoprefixer_options:',
