@@ -1,6 +1,6 @@
 // Static file server at port 4000 serving from filesystem root.
-// Needed because the reader manifest embeds absolute localhost:4000 URLs
-// that include full filesystem paths (e.g. /Users/.../manifest.json).
+// Needed because the reader is loaded from its manifest by filesystem path
+// (e.g. http://localhost:4000/Users/.../manifest.json).
 // Must send CORS headers since the reader app runs on localhost:3000.
 const http = require('node:http')
 const fs = require('node:fs')
@@ -27,6 +27,21 @@ const MIME = {
   '.xml': 'application/xml',
 }
 
+// The kitchen-sink fixture's `reader.url` (`reader_url` in its config.yml) is
+// http://localhost:4000/kitchen-sink-reader, and the reader manifest's links
+// are based on it (TASK-181), so that path serves the fixture's reader build.
+// Anything else is a filesystem path, as the manifest's own URL still is
+const READER_URL_PATH = '/kitchen-sink-reader/'
+const READER_BUILD = path.join(
+  __dirname,
+  '../fixtures/kitchen-sink/_builds-reader'
+)
+
+const resolvePath = (urlPath) =>
+  urlPath.startsWith(READER_URL_PATH)
+    ? path.join(READER_BUILD, urlPath.slice(READER_URL_PATH.length))
+    : urlPath
+
 const server = http.createServer((req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*')
   res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS')
@@ -38,7 +53,7 @@ const server = http.createServer((req, res) => {
     return
   }
 
-  const filePath = decodeURIComponent(req.url.split('?')[0])
+  const filePath = resolvePath(decodeURIComponent(req.url.split('?')[0]))
 
   try {
     const data = fs.readFileSync(filePath)
