@@ -48,8 +48,6 @@ module.exports = {
     '\\.(css|scss)$':
       '<rootDir>/packages/b-ber-reader-react/__tests__/helpers/styleStub.js',
     // b-ber-lib subpath imports (order matters: specific before catch-all)
-    '^@canopycanopycanopy/b-ber-lib/Config$':
-      '<rootDir>/packages/b-ber-lib/src/Config.ts',
     '^@canopycanopycanopy/b-ber-lib/EbookConvert$':
       '<rootDir>/packages/b-ber-lib/src/EbookConvert.ts',
     '^@canopycanopycanopy/b-ber-lib/Html$':

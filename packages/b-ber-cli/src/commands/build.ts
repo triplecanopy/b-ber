@@ -1,8 +1,7 @@
 import path from 'node:path'
 import {
   loadProject,
-  mergeConfig,
-  readConfig,
+  resolveConfig,
   runBuild,
   type TargetName,
 } from '@canopycanopycanopy/b-ber-lib'
@@ -16,11 +15,7 @@ import {
 import Project from '@canopycanopycanopy/b-ber-templates/Project'
 import type { Arguments, Argv } from 'yargs'
 import { knownFormats } from '../lib/arguments'
-import {
-  blacklistedConfigOptions,
-  parseConfigFile,
-  withConfigOptions,
-} from '../lib/config-options'
+import { configOverrides, withConfigFlags } from '../lib/config-options'
 import { exitOnFailure, fail } from '../lib/exit'
 
 // Every format `bber build` knows, in the order `bber build` alone runs them
@@ -35,36 +30,12 @@ const describe = 'Build a project'
 
 const noop = () => {}
 
-// The options from the --config file and the command line that config.yml
-// knows and the CLI allows, each one warned about or announced once
-const configOverrides = (
-  options: Record<string, unknown>,
-  config: Record<string, unknown>
-): Record<string, unknown> => {
-  const overrides: Record<string, unknown> = {}
-
-  for (const [key, val] of Object.entries(options)) {
-    if (!Object.hasOwn(config, key)) {
-      log.warn('Invalid configuration option [%s]', key)
-      continue
-    }
-
-    if (blacklistedConfigOptions.has(key)) {
-      log.warn('Disallowed configuration option [%s]', key)
-      continue
-    }
-
-    log.notice('Applying configuration option [%s]:[%s]', key, val)
-    overrides[key] = val
-  }
-
-  return overrides
-}
-
 const handler = exitOnFailure(async (argv: Arguments) => {
   process.env.NODE_ENV = process.env.NODE_ENV || 'development'
 
-  const { _: words, $0, config, ...configOptions } = argv
+  // `--no-compile` is read by the tasks that package a build; it is not a
+  // config key
+  const { _: words, $0, compile, ...options } = argv
   // The formats named, in the order given, or every format. The other words
   // are the command's own (`build`); knownFormats has rejected anything else
   const named = words.filter((word): word is TargetName =>
@@ -72,17 +43,11 @@ const handler = exitOnFailure(async (argv: Arguments) => {
   )
   const targets: TargetName[] = named.length ? named : targetNames
 
-  let projectConfig: Record<string, unknown> = {}
-
-  if (typeof config === 'string') projectConfig = await parseConfigFile(config)
-
-  projectConfig = { ...projectConfig, ...configOptions }
-
   // The overrides apply before the project is read, so that a flag naming the
   // source or output directory, or the theme, takes effect (TASK-163). Each
   // target then resolves its own config: config.yml, its section, the
   // overrides
-  const overrides = configOverrides(projectConfig, readConfig())
+  const overrides = await configOverrides(options)
   const project = loadProject(process.cwd(), overrides)
 
   log.registerSequence(
@@ -92,16 +57,21 @@ const handler = exitOnFailure(async (argv: Arguments) => {
     }))
   )
 
-  const { src } = mergeConfig(project.config, overrides)
-  const projectPath = path.resolve(src as string)
+  const { src } = resolveConfig(project.config, undefined, overrides)
+  const projectPath = path.resolve(src)
   const files = [...Project.javascripts(projectPath), ...Project.stylesheets()]
 
-  await ensure({ files, src: src as string })
+  await ensure({ files, src })
   await runBuild(project, targets, build)
 })
 
 const builder = (yargs: Argv) =>
-  withConfigOptions(yargs)
+  withConfigFlags(yargs)
+    .option('compile', {
+      describe:
+        'Package the build: zip the epub, run ebook-convert for mobi and pdf. --no-compile stops before',
+      type: 'boolean',
+    })
     .command('', 'Build all formats', noop, handler)
     .command('epub', 'Build an Epub', noop, handler)
     .command('mobi', 'Build a Mobi', noop, handler)

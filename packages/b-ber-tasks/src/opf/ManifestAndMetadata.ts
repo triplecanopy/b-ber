@@ -9,7 +9,6 @@ import log from '@canopycanopycanopy/b-ber-logger'
 import Manifest from '@canopycanopycanopy/b-ber-templates/Opf/Manifest'
 import Metadata from '@canopycanopycanopy/b-ber-templates/Opf/Metadata'
 import renderLayouts from 'layouts'
-import has from 'lodash/has'
 import rrdir from 'recursive-readdir'
 import File from 'vinyl'
 import { dist, distDir, libVersion } from '../context'
@@ -54,18 +53,16 @@ class ManifestAndMetadata {
   ) {
     const manifest = files.map((file) => Manifest.item(file))
 
-    const { config } = this.ctx
-    const specifiedFonts =
-      has(config, 'ibooks_specified_fonts') &&
-      config.ibooks_specified_fonts === true
-
     const modified = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z')
     const generator = `b-ber@${libVersion()}`
 
     // Add exceptions here as needed
     const bookmeta = [
       ...this.bookmeta.map((value) => Metadata.meta(value)).filter(Boolean),
-      `<meta property="ibooks:specified-fonts">${specifiedFonts}</meta>`,
+      // Always: the bundled themes embed their fonts, which Apple Books
+      // would otherwise replace with its own. `ibooks_specified_fonts` chose
+      // until TASK-183; 212 of the 263 GitLab projects set it true
+      '<meta property="ibooks:specified-fonts">true</meta>',
       `<meta property="dcterms:modified">${modified}</meta>`,
       `<meta name="generator" content="${generator}" />`,
     ]

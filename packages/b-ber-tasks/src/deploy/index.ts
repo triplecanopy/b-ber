@@ -1,7 +1,7 @@
 import { exec, execSync } from 'node:child_process'
 import path from 'node:path'
 import readline from 'node:readline'
-import YamlAdaptor from '@canopycanopycanopy/b-ber-lib/YamlAdaptor'
+import { readConfig, resolveConfig } from '@canopycanopycanopy/b-ber-lib'
 import log from '@canopycanopycanopy/b-ber-logger'
 
 const cwd = process.cwd()
@@ -134,13 +134,13 @@ function ensureEnvVars() {
     )
   }
 
-  const configFile = path.resolve(cwd, 'config.yml')
-  const config = YamlAdaptor.load(configFile) as Record<string, string>
-  const { bucket_url: bucketURL } = config
+  // config.yml's `deploy.bucket`, read like any build's config: checked,
+  // with the old `bucket_url` migrated
+  const { bucket: bucketURL } = resolveConfig(readConfig(cwd)).deploy
 
   if (!bucketURL) {
     throw log.error(
-      '[bucketURL] must be set in config.yml to deploy the project'
+      '[deploy.bucket] must be set in config.yml to deploy the project'
     )
   }
 

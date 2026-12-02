@@ -561,18 +561,54 @@ describe('task: sass', () => {
       expect(squash(await readCSS())).toContain('-webkit-user-select:none;')
     })
 
-    // Read from the build's config when the task runs. They were read from
-    // State once, when the module was imported, so neither a target's section
-    // of config.yml nor the command line could change them
-    test("uses `autoprefixer_options` from the build's config", async () => {
-      mockState.config = {
-        autoprefixer_options: { overrideBrowserslist: ['ie 10'] },
-      }
-      await writeTheme({ 'application.scss': '.b { display: flex; }\n' })
+    // The project's own browserslist config, which config.yml's
+    // `autoprefixer_options` was until TASK-183
+    describe("the project's browsers", () => {
+      const cwd = process.cwd()
+      afterEach(() => process.chdir(cwd))
 
-      await sass(ctx)
+      test('come from its .browserslistrc', async () => {
+        await fs.writeFile(path.join(tmp, '.browserslistrc'), 'ie 10\n')
+        process.chdir(tmp)
+        await writeTheme({ 'application.scss': '.b { display: flex; }\n' })
 
-      expect(squash(await readCSS())).toContain('display:-ms-flexbox;')
+        await sass(ctx)
+
+        expect(squash(await readCSS())).toContain('display:-ms-flexbox;')
+      })
+
+      test("come from package.json's browserslist", async () => {
+        await fs.writeJson(path.join(tmp, 'package.json'), {
+          browserslist: ['ie 10'],
+        })
+        process.chdir(tmp)
+        await writeTheme({ 'application.scss': '.b { display: flex; }\n' })
+
+        await sass(ctx)
+
+        expect(squash(await readCSS())).toContain('display:-ms-flexbox;')
+      })
+
+      test("are b-ber's list when it has none, which leaves IE out", async () => {
+        process.chdir(tmp)
+        await writeTheme({ 'application.scss': '.b { display: flex; }\n' })
+
+        await sass(ctx)
+
+        expect(squash(await readCSS())).toBe('.b{display:flex;}')
+      })
+
+      test('ignore autoprefixer_options in the config', async () => {
+        mockState.config = {
+          autoprefixer_options: { overrideBrowserslist: ['ie 10'] },
+        }
+        process.chdir(tmp)
+        await writeTheme({ 'application.scss': '.b { display: flex; }\n' })
+
+        await sass(ctx)
+
+        expect(squash(await readCSS())).not.toContain('-ms-flexbox')
+      })
     })
   })
 

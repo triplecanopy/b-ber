@@ -27,7 +27,7 @@ const DIST_DIR_MEDIA = 'media'
 type PathFn = (...args: string[]) => string
 
 // The project's source directory, config.yml's `src`
-export const srcDir = (ctx: BuildContext): string => ctx.config.src as string
+export const srcDir = (ctx: BuildContext): string => ctx.config.src
 
 // The target's output directory, `<dist>-<target>`
 export const distDir = (ctx: BuildContext): string => ctx.settings.dist

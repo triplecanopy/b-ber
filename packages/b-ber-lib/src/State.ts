@@ -11,7 +11,7 @@ import merge from 'lodash/merge'
 import remove from 'lodash/remove'
 import set from 'lodash/set'
 import { type BuildContext, currentBuildContext } from './BuildContext'
-import Config, { type ConfigOptions } from './Config'
+import { type Config, resolveConfig } from './ConfigSchema'
 import type GuideItem from './GuideItem'
 import {
   emptyMetadata,
@@ -22,7 +22,6 @@ import {
   readMedia,
   readMetadata,
   readTheme,
-  resolveConfig,
 } from './Project'
 import type Spine from './Spine'
 import type SpineItem from './SpineItem'
@@ -138,7 +137,7 @@ const writeToContext = (
       context.target = getTarget(value as string)
       return
     case 'config':
-      context.config = value as ConfigOptions
+      context.config = value as Config
       return
     case 'hash':
       context.hash = value as string
@@ -250,7 +249,7 @@ class State {
     reader: {},
   } as unknown as Record<string, BuildSettings>
 
-  config!: ConfigOptions
+  config!: Config
 
   private loadedParts = new Set<Part>()
 
@@ -339,7 +338,7 @@ class State {
   }
 
   get srcDir(): string {
-    return this.config.src as string
+    return this.config.src
   }
 
   set srcDir(val: string) {
@@ -350,20 +349,18 @@ class State {
     if (this.build && this.builds && this.builds[this.build]) {
       return this.builds[this.build].dist
     }
-    return this.config.dist as string
+    return this.config.dist
   }
 
   set distDir(val: string) {
     this.config.dist = val
   }
 
+  // NODE_ENV, which every task reads. config.yml's `env` was never read,
+  // and was removed in TASK-183
   // eslint-disable-next-line class-methods-use-this
   get env(): string {
     return process.env.NODE_ENV || 'development'
-  }
-
-  set env(val: string) {
-    this.config.env = val
   }
 
   src = {
@@ -445,7 +442,7 @@ class State {
         // Not `reset()`, as the constructor called: the fields' initialisers
         // already hold its defaults, and resetting on first use would discard
         // what was set before it (a `sequence`)
-        set(this, 'config', new Config())
+        set(this, 'config', resolveConfig({}))
         this.loadConfig()
       } else {
         this.loadPart('config')
@@ -552,19 +549,19 @@ class State {
   // is. The reading itself is in Project.ts, shared with `loadProject`
   loadConfig = (): void => {
     if (!fs.existsSync(path.resolve('config.yml'))) return
-    set(this, 'config', readConfig())
+    set(this, 'config', resolveConfig(readConfig()))
   }
 
   loadMetadata = (): void => {
-    const fpath = path.resolve(this.config.src as string, 'metadata.yml')
+    const fpath = path.resolve(this.config.src, 'metadata.yml')
     if (!fs.existsSync(fpath)) return
-    set(this, 'metadata', readMetadata(this.config.src as string))
+    set(this, 'metadata', readMetadata(this.config.src))
   }
 
   loadMedia = (): void => {
-    const fpath = path.resolve(this.config.src as string, 'media.yml')
+    const fpath = path.resolve(this.config.src, 'media.yml')
     if (!fs.existsSync(fpath)) return
-    set(this, 'media', readMedia(this.config.src as string))
+    set(this, 'media', readMedia(this.config.src))
   }
 
   loadTheme = (): void => {
@@ -576,7 +573,7 @@ class State {
 
   loadAudioVideo = (): void => {
     if (skipInitialization()) return
-    const { audio, video } = readAudioVideo(this.config.src as string)
+    const { audio, video } = readAudioVideo(this.config.src)
     set(this, 'video', video)
     set(this, 'audio', audio)
   }

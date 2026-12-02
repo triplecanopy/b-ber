@@ -156,7 +156,7 @@ describe('ManifestAndMetadata, against a project', () => {
 
     // The three entries every OPF gets, after the user's
     const [fonts, modified, generator] = bookmeta.slice(-3)
-    expect(fonts).toBe('<meta property="ibooks:specified-fonts">false</meta>')
+    expect(fonts).toBe('<meta property="ibooks:specified-fonts">true</meta>')
     expect(modified).toMatch(
       /^<meta property="dcterms:modified">\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ<\/meta>$/
     )
@@ -165,17 +165,13 @@ describe('ManifestAndMetadata, against a project', () => {
     )
   })
 
-  test('sets ibooks:specified-fonts only when the config says exactly true', () => {
+  test('always sets ibooks:specified-fonts, whatever the config says', () => {
+    // `ibooks_specified_fonts` is no longer read (TASK-183)
     const mm = newManifestAndMetadata()
 
-    state.config.ibooks_specified_fonts = true
+    state.config.ibooks_specified_fonts = false
     expect(mm.createManifestAndMetadataFromTemplates([]).bookmeta).toContain(
       '<meta property="ibooks:specified-fonts">true</meta>'
-    )
-
-    state.config.ibooks_specified_fonts = 'yes'
-    expect(mm.createManifestAndMetadataFromTemplates([]).bookmeta).toContain(
-      '<meta property="ibooks:specified-fonts">false</meta>'
     )
   })
 

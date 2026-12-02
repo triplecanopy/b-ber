@@ -57,12 +57,12 @@ describe('new handler', () => {
       $0: 'bber',
       name: 'my-book',
       theme: 'b-ber-theme-sans',
-      env: 'production',
+      reader: { layout: 'scroll' },
     })
 
     expect(Initializer).toHaveBeenCalledWith({
       name: 'my-book',
-      config: { theme: 'b-ber-theme-sans', env: 'production' },
+      config: { theme: 'b-ber-theme-sans', reader: { layout: 'scroll' } },
     })
   })
 
@@ -70,25 +70,21 @@ describe('new handler', () => {
     await _new.handler({ _: ['new'], $0: 'bber', name: 'b', bogus: 1 })
 
     expect(logger.warn).toHaveBeenCalledWith(
-      'Invalid configuration option [%s]',
-      'bogus'
+      'the command line: `bogus` is not a config key. It is ignored'
     )
     expect(Initializer).toHaveBeenCalledWith({ name: 'b', config: {} })
   })
 
-  it.each([
-    'ibooks_specified_fonts',
-    'autoprefixer_options',
-    'downloads',
-    'ui_options',
-  ])('drops the blacklisted option %s with a warning', async (key) => {
-    await _new.handler({ _: ['new'], $0: 'bber', name: 'b', [key]: 'x' })
+  it('writes an old key as its new one, with a warning', async () => {
+    await _new.handler({ _: ['new'], $0: 'bber', name: 'b', private: true })
 
     expect(logger.warn).toHaveBeenCalledWith(
-      'Disallowed configuration option [%s]',
-      key
+      'the command line: `private` is now `noindex`. Replace it with `noindex: true`'
     )
-    expect(Initializer).toHaveBeenCalledWith({ name: 'b', config: {} })
+    expect(Initializer).toHaveBeenCalledWith({
+      name: 'b',
+      config: { noindex: true },
+    })
   })
 
   it('waits for the project to be created', async () => {
@@ -129,11 +125,11 @@ describe('new handler', () => {
 
     afterAll(() => fs.remove(tmpDir))
 
-    it('merges the file’s options, dropping blacklisted ones, with flags winning', async () => {
+    it('merges the file’s options, with flags winning', async () => {
       const config = path.join(tmpDir, 'config.yml')
       await fs.writeFile(
         config,
-        'theme: b-ber-theme-sans\nenv: file\ndownloads: []\n'
+        'theme: b-ber-theme-sans\nnoindex: true\nreader:\n  downloads: []\n'
       )
 
       await _new.handler({
@@ -141,17 +137,17 @@ describe('new handler', () => {
         $0: 'bber',
         name: 'b',
         config,
-        env: 'flag',
+        noindex: false,
       })
 
       expect(Initializer).toHaveBeenCalledWith({
         name: 'b',
-        config: { theme: 'b-ber-theme-sans', env: 'flag' },
+        config: {
+          theme: 'b-ber-theme-sans',
+          noindex: false,
+          reader: { downloads: [] },
+        },
       })
-      expect(logger.warn).toHaveBeenCalledWith(
-        'Disallowed configuration option [%s]',
-        'downloads'
-      )
     })
 
     it('exits 1 through log.error when the file does not exist', async () => {
@@ -173,11 +169,13 @@ describe('new handler', () => {
   })
 
   describe('through yargs', () => {
-    it('takes the name positional and config flags', () => {
+    it('takes the name positional and config flags', async () => {
       const { tasks } = runCli(
         ['new', 'My Project', '--theme', 'b-ber-theme-sans'],
         ({ log }) => spyOnLogger(log)
       )
+      // The handler checks the flags before it creates the project
+      await flushPromises()
 
       expect(tasks.init).toHaveBeenCalledWith({
         name: 'My Project',

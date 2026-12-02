@@ -29,8 +29,9 @@ const setup = async ({
   stylesheets = [],
   javascripts = [],
   config,
+  build = 'epub',
 }) => {
-  project = await createProject({ config })
+  project = await createProject({ build, config })
   await fs.ensureDir(ops('stylesheets'))
   await fs.ensureDir(ops('javascripts'))
   await Promise.all([
@@ -87,15 +88,55 @@ describe('task: inject', () => {
     )
   })
 
-  test('marks the pages noindex when the project is private', async () => {
-    await setup({ text: { 'one.xhtml': '' }, config: { private: true } })
+  test.each(['web', 'reader'])(
+    'marks the %s pages noindex when config.yml says so',
+    async (build) => {
+      await setup({
+        build,
+        text: { 'one.xhtml': '' },
+        config: { noindex: true },
+      })
+
+      await inject(project.ctx)
+
+      expect(await read('one.xhtml')).toContain(
+        '<meta name="robots" content="noindex,nofollow"/>'
+      )
+    }
+  )
+
+  test('lets search engines index the web pages otherwise', async () => {
+    await setup({ build: 'web', text: { 'one.xhtml': '' } })
 
     await inject(project.ctx)
 
     expect(await read('one.xhtml')).toContain(
-      '<meta name="robots" content="noindex,nofollow"/>'
+      '<meta name="robots" content="index,follow"/>'
     )
   })
+
+  // TASK-162, audit bug 8: a robots meta means nothing in a book, and
+  // `private` used to write one into every target's pages
+  test.each(['epub', 'mobi', 'pdf', 'sample', 'xml'])(
+    'writes no robots meta into the %s pages',
+    async (build) => {
+      await setup({
+        build,
+        text: { 'one.xhtml': '' },
+        stylesheets: ['application.css'],
+        config: { noindex: true },
+      })
+
+      await inject(project.ctx)
+
+      const page = await read('one.xhtml')
+      expect(page).not.toContain('name="robots"')
+      // and no empty line where it was
+      expect(page).toContain(
+        '<meta http-equiv="default-style" content="text/html charset=utf-8"/>\n          <link'
+      )
+    }
+  )
 
   test('rejects when the build has no text directory', async () => {
     await setup({})
@@ -119,25 +160,5 @@ describe('task: inject', () => {
     expect(log.error).toHaveBeenCalledWith(
       expect.objectContaining({ code: 'EACCES' })
     )
-  })
-
-  // Defect: `remote_stylesheets` and `remote_javascripts` are joined onto the
-  // local directory like file names (src/inject/index.ts:58, 73), so a URL
-  // comes out as a broken relative path: `path.join` collapses its `//`.
-  test('links a remote stylesheet as a local path (defect)', async () => {
-    await setup({
-      text: { 'one.xhtml': '' },
-      config: {
-        remote_stylesheets: ['https://example.com/a.css'],
-        remote_javascripts: ['https://example.com/a.js'],
-      },
-    })
-
-    await inject(project.ctx)
-
-    const page = await read('one.xhtml')
-    expect(page).toContain('href="../stylesheets/https:/example.com/a.css"')
-    expect(page).toContain('src="../javascripts/https:/example.com/a.js"')
-    expect(page).not.toContain('https://example.com')
   })
 })

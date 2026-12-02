@@ -22,6 +22,7 @@ describe('targets', () => {
     ['readerRuntime', (f) => f.readerRuntime, ['reader']],
     ['no nonLinearSpine', (f) => !f.nonLinearSpine, ['mobi']],
     ['no coverPage', (f) => !f.coverPage, ['pdf']],
+    ['webPages', (f) => f.webPages, ['web', 'reader']],
   ])('%s: %j', (_label, predicate, expected) => {
     expect(having(predicate)).toEqual(expected)
   })

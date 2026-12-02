@@ -107,6 +107,15 @@ describe('task: reader', () => {
     }
   })
 
+  // reader-react's `uiOptions` prop, as the reader build writes it from
+  // `reader.controls`, all on
+  const UI_OPTIONS = {
+    navigation: {
+      header_icons: { info: true, home: true, downloads: true, toc: true },
+      footer_icons: { chapter: true, page: true },
+    },
+  }
+
   test('writes api/books.json from the metadata and config', async () => {
     await setup()
     await run()
@@ -114,7 +123,7 @@ describe('task: reader', () => {
     const books = await fs.readJson(
       path.join(project.dist, 'api', 'books.json')
     )
-    const url = 'http://localhost:4000/epub/book-id'
+    const url = 'http://localhost:4000/project-reader/epub/book-id'
     expect(books).toEqual([
       {
         title: 'A Book',
@@ -122,7 +131,7 @@ describe('task: reader', () => {
         cover: `${url}/OPS/images/cover.jpg`,
         id: 'book-id',
         downloads: [],
-        ui_options: state.config.ui_options,
+        ui_options: UI_OPTIONS,
         layout: 'columns',
       },
     ])
@@ -160,12 +169,10 @@ describe('task: reader', () => {
         },
       ],
       bookURL: `${readerURL}epub/book-id`,
-      projectURL: 'http://localhost:4000/',
+      projectURL: 'http://localhost:4000/project-reader/',
       downloads: [],
-      basePath: '/',
       loadRemoteLibrary: false,
-      uiOptions: state.config.ui_options,
-      cache: true,
+      uiOptions: UI_OPTIONS,
       layout: 'columns',
     })
   })
@@ -190,32 +197,76 @@ describe('task: reader', () => {
     )
   })
 
-  test('uses the configured reader_url and remote_url', async () => {
-    await setup({
-      config: {
-        reader_url: 'https://reader.example.com',
-        remote_url: 'https://books.example.com/',
-      },
-    })
+  // books.json's URLs and projectURL came from `remote_url` until TASK-181.
+  // The reader fetches books.json from projectURL, and the build writes it
+  // into the reader's own directory, so the two URLs had to be the same for
+  // the reader to find it (TASK-162, audit bug 5)
+  test('uses reader.url for the book, books.json and the project URL', async () => {
+    await setup({ config: { reader: { url: 'https://reader.example.com' } } })
     await run()
 
     const html = await readIndex()
     expect(html).toContain(
       '"bookURL":"https://reader.example.com/epub/book-id"'
     )
-    expect(html).toContain('"projectURL":"https://books.example.com/"')
+    expect(html).toContain('"projectURL":"https://reader.example.com/"')
     const [book] = await fs.readJson(
       path.join(project.dist, 'api', 'books.json')
     )
-    expect(book.url).toBe('https://books.example.com/epub/book-id')
+    expect(book.url).toBe('https://reader.example.com/epub/book-id')
+    const manifest = await fs.readJson(path.join(project.dist, 'manifest.json'))
+    // The reader's own URL, not its output directory under it (bug 6)
+    expect(manifest.links[0].href).toBe(
+      'https://reader.example.com/manifest.json'
+    )
+    for (const { href } of manifest.resources) {
+      expect(href).toStartWith('https://reader.example.com/epub/book-id/OPS/')
+    }
   })
 
-  test('warns about config terms that are not set', async () => {
-    await setup()
-    delete state.config.layout
+  test("escapes a file name in the webpub manifest's links", async () => {
+    await setup({ config: { reader: { url: 'https://reader.example.com' } } })
+    await fs.outputFile(
+      path.join(project.dist, 'OPS', 'images', '2c copy #1.png'),
+      ''
+    )
     await run()
 
-    expect(log.warn).toHaveBeenCalledWith('Invalid property for config: layout')
+    const manifest = await fs.readJson(path.join(project.dist, 'manifest.json'))
+    expect(manifest.resources.map((r) => r.href)).toContain(
+      'https://reader.example.com/epub/book-id/OPS/images/2c%20copy%20%231.png'
+    )
+  })
+
+  test("writes reader.controls, layout and downloads as reader-react's props", async () => {
+    const downloads = [{ url: 'https://x/a.epub', label: 'EPUB' }]
+    await setup({
+      config: {
+        reader: {
+          layout: 'scroll',
+          downloads,
+          controls: { home: false, chapter: false },
+        },
+      },
+    })
+    await run()
+
+    const uiOptions = {
+      navigation: {
+        header_icons: { info: true, home: false, downloads: true, toc: true },
+        footer_icons: { chapter: false, page: true },
+      },
+    }
+    const [, json] = (await readIndex()).match(/__SERVER_DATA__ = (\{.*\})/)
+    expect(JSON.parse(json)).toMatchObject({
+      uiOptions,
+      downloads,
+      layout: 'scroll',
+    })
+    const [book] = await fs.readJson(
+      path.join(project.dist, 'api', 'books.json')
+    )
+    expect(book).toMatchObject({ ui_options: uiOptions, downloads })
   })
 
   // One hash for the build: books.json, the manifest and the server data
@@ -232,7 +283,7 @@ describe('task: reader', () => {
     const [book] = await fs.readJson(
       path.join(project.dist, 'api', 'books.json')
     )
-    expect(book.url).toBe(`http://localhost:4000/epub/${dir}`)
+    expect(book.url).toBe(`http://localhost:4000/project-reader/epub/${dir}`)
     const index = await fs.readFile(
       path.join(project.dist, 'index.html'),
       'utf8'
@@ -324,16 +375,16 @@ describe('task: reader', () => {
     expect(log.error).toHaveBeenCalledWith(error)
   })
 
-  test('requires an http remote_url in production', async () => {
-    await setup({ config: { remote_url: '' } })
+  test('requires an http reader.url in production', async () => {
+    await setup({ config: { reader: { url: '/reader/' } } })
     process.env.NODE_ENV = 'production'
 
-    await expect(reader(project.ctx)).rejects.toThrow('requires a remote_url')
+    await expect(reader(project.ctx)).rejects.toThrow('requires reader.url')
 
     expect(log.error).toHaveBeenCalledWith(
       expect.objectContaining({
         message:
-          'Task [build/reader] requires a remote_url to be set in config.yml',
+          'Task [build/reader] requires reader.url in config.yml to be an http URL',
       })
     )
     expect(fs.existsSync(path.join(project.dist, 'api', 'books.json'))).toBe(
@@ -341,14 +392,11 @@ describe('task: reader', () => {
     )
   })
 
-  test('falls back to the default remote_url outside production', async () => {
-    await setup({ config: { remote_url: '' } })
+  test('takes a relative reader.url outside production', async () => {
+    await setup({ config: { reader: { url: '/reader/' } } })
     await run()
 
-    const [book] = await fs.readJson(
-      path.join(project.dist, 'api', 'books.json')
-    )
-    expect(book.url).toBe('http://localhost:4000/epub/book-id')
+    expect(await readIndex()).toContain('"bookURL":"/reader/epub/book-id"')
   })
 
   test('passes a failure to log.error and rejects with it', async () => {

@@ -34,12 +34,12 @@ const METADATA = [{ term: 'identifier', value: 'book-id' }]
 const command = () => exec.mock.calls[0][0]
 const ops = (...args) => path.join(project.dist, 'OPS', ...args)
 
-// A pdf build as far as this task, with `pdf_options` from config.yml
-const setup = async (pdfOptions) => {
+// A pdf build as far as this task, with `pdf.calibre` from config.yml
+const setup = async (calibre) => {
   project = await createProject({
     build: 'pdf',
     metadata: METADATA,
-    config: pdfOptions ? { pdf_options: pdfOptions } : {},
+    config: calibre ? { pdf: { calibre } } : {},
   })
   await fs.outputFile(ops('content.opf'), '')
   await fs.outputFile(ops('toc.xhtml'), '')
@@ -68,12 +68,12 @@ describe('task: pdf', () => {
     expect(fs.existsSync(ops('content.opf'))).toBe(true)
   })
 
-  test('passes pdf_options as ebook-convert flags', async () => {
+  test('passes pdf.calibre as ebook-convert flags', async () => {
     await setup({
-      pdf_page_numbers: true,
-      paper_size: 'a5',
-      pdf_page_margin_top: 36,
-      not_an_option: 'x',
+      pdfPageNumbers: true,
+      paperSize: 'a5',
+      pdfPageMarginTop: 36,
+      notAnOption: 'x',
     })
 
     await pdf(project.ctx)
@@ -103,8 +103,8 @@ describe('task: pdf', () => {
   })
 
   // #801: a switch was passed whatever its value, so `false` turned it on
-  test('leaves a switch off when pdf_options sets it false (#801)', async () => {
-    await setup({ pdf_page_numbers: false, pdf_add_toc: true })
+  test('leaves a switch off when pdf.calibre sets it false (#801)', async () => {
+    await setup({ pdfPageNumbers: false, pdfAddToc: true })
 
     await pdf(project.ctx)
 
@@ -113,8 +113,8 @@ describe('task: pdf', () => {
 
   // #801: `embed_all_fonts` and `insert_metadata` were listed with a
   // trailing space, so they never matched and were dropped
-  test('passes embed_all_fonts and insert_metadata (#801)', async () => {
-    await setup({ embed_all_fonts: true, insert_metadata: true })
+  test('passes embedAllFonts and insertMetadata (#801)', async () => {
+    await setup({ embedAllFonts: true, insertMetadata: true })
 
     await pdf(project.ctx)
 
@@ -124,12 +124,24 @@ describe('task: pdf', () => {
   // #801: setting values were not quoted for the shell, so one with a space
   // (a TOC title, a header template) split into several arguments
   test('quotes option values for the shell (#801)', async () => {
-    await setup({ toc_title: "The Book's Contents", margin_top: 72 })
+    await setup({ tocTitle: "The Book's Contents", marginTop: 72 })
 
     await pdf(project.ctx)
 
     expect(flags()).toBe(
       "--toc-title='The Book'\\''s Contents' --margin-top='72'"
+    )
+  })
+
+  // lodash's kebabCase, which named the flags before TASK-180, splits at a
+  // digit too, so these were `--sr-1-search` and `--level-1-toc`
+  test('keeps a digit in the option name with the word before it', async () => {
+    await setup({ sr1Search: 'a', sr1Replace: 'b', level1Toc: '//h:h1' })
+
+    await pdf(project.ctx)
+
+    expect(flags()).toBe(
+      "--sr1-search='a' --sr1-replace='b' --level1-toc='//h:h1'"
     )
   })
 })

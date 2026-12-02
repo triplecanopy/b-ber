@@ -295,15 +295,35 @@ describe('build handler', () => {
   })
 
   describe('config options', () => {
+    // Every flag and --config key is checked against b-ber-lib's config
+    // schema, the one declaration of config.yml (TASK-180)
+    const warned = () => logger.warn.mock.calls.map(([message]) => message)
+
     it('reads the project with a known option', async () => {
-      await build.handler({ _: ['build', 'epub'], $0: 'bber', env: 'prod' })
+      await build.handler({ _: ['build', 'epub'], $0: 'bber', noindex: true })
       await flushPromises()
 
-      expect(overrides()).toEqual([{ env: 'prod' }])
+      expect(overrides()).toEqual([{ noindex: true }])
       expect(logger.notice).toHaveBeenCalledWith(
         'Applying configuration option [%s]:[%s]',
-        'env',
-        'prod'
+        'noindex',
+        true
+      )
+    })
+
+    it('takes a nested key by its path, as yargs parses --reader.layout', async () => {
+      await build.handler({
+        _: ['build', 'reader'],
+        $0: 'bber',
+        reader: { layout: 'scroll' },
+      })
+      await flushPromises()
+
+      expect(overrides()).toEqual([{ reader: { layout: 'scroll' } }])
+      expect(logger.notice).toHaveBeenCalledWith(
+        'Applying configuration option [%s]:[%s]',
+        'reader.layout',
+        'scroll'
       )
     })
 
@@ -311,56 +331,84 @@ describe('build handler', () => {
       await build.handler({ _: ['build', 'epub'], $0: 'bber', bogus: 1 })
       await flushPromises()
 
-      expect(logger.warn).toHaveBeenCalledWith(
-        'Invalid configuration option [%s]',
-        'bogus'
-      )
+      expect(warned()).toEqual([
+        'the command line: `bogus` is not a config key. It is ignored',
+      ])
       expect(overrides()).toEqual([{}])
     })
 
-    it.each([
-      'ibooks_specified_fonts',
-      'autoprefixer_options',
-      'downloads',
-      'ui_options',
-    ])('drops the blacklisted option %s with a warning', async (key) => {
-      await build.handler({ _: ['build', 'epub'], $0: 'bber', [key]: 'x' })
+    it('drops a target-only key outside its section, naming the section', async () => {
+      await build.handler({ _: ['build', 'epub'], $0: 'bber', controls: {} })
       await flushPromises()
 
-      expect(logger.warn).toHaveBeenCalledWith(
-        'Disallowed configuration option [%s]',
-        key
+      expect(warned()).toContain(
+        'the command line: `controls` belongs in the `reader:` section. It is ignored'
       )
-      expect(overrides()).toEqual([{}])
     })
 
-    it.each(['bucket_url', 'remote_javascripts', 'remote_stylesheets'])(
-      'drops the advertised --%s flag unless config.yml already sets it',
-      async (key) => {
-        // Defect: withConfigOptions offers these flags, but they are not keys
-        // of b-ber-lib's default Config, so `state.has` rejects them as
-        // invalid for any project whose config.yml does not define them.
-        await build.handler({ _: ['build', 'epub'], $0: 'bber', [key]: 'x' })
-        await flushPromises()
+    it('fails on a value of the wrong kind, before reading the project', async () => {
+      await build.handler({
+        _: ['build', 'epub'],
+        $0: 'bber',
+        noindex: 'yes',
+      })
 
-        expect(logger.warn).toHaveBeenCalledWith(
-          'Invalid configuration option [%s]',
-          key
-        )
-        expect(overrides()).toEqual([{}])
-      }
-    )
+      expect(log.errors.map((e) => e.message)).toEqual([
+        'the command line: `noindex` must be true or false; it is "yes"',
+      ])
+      expect(exit).toHaveBeenCalledWith(1)
+      expect(loadProject).not.toHaveBeenCalled()
+    })
+
+    it('migrates an old flag to its new key, with a warning', async () => {
+      await build.handler({
+        _: ['build', 'web'],
+        $0: 'bber',
+        base_url: '/book/',
+      })
+      await flushPromises()
+
+      expect(overrides()).toEqual([{ web: { url: '/book/' } }])
+      expect(warned()).toEqual([
+        'the command line: `base_url` is now `web.url`. Replace it with `web.url: "/book/"`',
+      ])
+    })
+
+    it('accepts --deploy.bucket, which config.yml need not set (#742)', async () => {
+      // The old --bucket_url was offered, then rejected unless config.yml
+      // already set it, because the flags were checked against config.yml
+      // rather than a declaration of the keys
+      await build.handler({
+        _: ['build', 'epub'],
+        $0: 'bber',
+        deploy: { bucket: 's3://b/book' },
+      })
+      await flushPromises()
+
+      expect(overrides()).toEqual([{ deploy: { bucket: 's3://b/book' } }])
+      expect(warned()).toEqual([])
+    })
+
+    it('takes --no-compile without a warning: it is not a config key', async () => {
+      // TASK-162, audit bug 9: it warned "Invalid configuration option
+      // [compile]" on every build
+      await build.handler({ _: ['build', 'epub'], $0: 'bber', compile: false })
+      await flushPromises()
+
+      expect(overrides()).toEqual([{}])
+      expect(warned()).toEqual([])
+    })
 
     it('applies the options to every format, announcing each once', async () => {
-      await build.handler({ _: ['build'], $0: 'bber', env: 'prod' })
+      await build.handler({ _: ['build'], $0: 'bber', noindex: true })
       await flushPromises()
 
       // One project for every format; each format's context resolves the
       // overrides over config.yml and its own section
-      expect(overrides()).toEqual([{ env: 'prod' }])
-      expect(runBuild.mock.calls[0][0].overrides).toEqual({ env: 'prod' })
+      expect(overrides()).toEqual([{ noindex: true }])
+      expect(runBuild.mock.calls[0][0].overrides).toEqual({ noindex: true })
       expect(
-        logger.notice.mock.calls.filter(([, key]) => key === 'env')
+        logger.notice.mock.calls.filter(([, key]) => key === 'noindex')
       ).toHaveLength(1)
     })
 
@@ -375,34 +423,40 @@ describe('build handler', () => {
 
       it('merges the file’s options, with command-line flags winning', async () => {
         const config = path.join(tmpDir, 'config.json')
-        await fs.writeJson(config, { theme: 'b-ber-theme-sans', env: 'file' })
+        await fs.writeJson(config, {
+          theme: 'b-ber-theme-sans',
+          reader: { layout: 'scroll', url: 'http://file' },
+        })
 
         await build.handler({
           _: ['build', 'epub'],
           $0: 'bber',
           config,
-          env: 'flag',
+          reader: { url: 'http://flag' },
         })
         await flushPromises()
 
         // `config` names the file; it is not an option itself
         expect(overrides()).toEqual([
-          { theme: 'b-ber-theme-sans', env: 'flag' },
+          {
+            theme: 'b-ber-theme-sans',
+            reader: { layout: 'scroll', url: 'http://flag' },
+          },
         ])
       })
 
-      it('drops blacklisted keys that come from the file', async () => {
-        const config = path.join(tmpDir, 'blacklisted.json')
-        await fs.writeJson(config, { downloads: [] })
+      it('checks and migrates the file as it does config.yml, naming it', async () => {
+        const config = path.join(tmpDir, 'old.json')
+        await fs.writeJson(config, { private: true, bogus: 1 })
 
         await build.handler({ _: ['build', 'epub'], $0: 'bber', config })
         await flushPromises()
 
-        expect(logger.warn).toHaveBeenCalledWith(
-          'Disallowed configuration option [%s]',
-          'downloads'
-        )
-        expect(overrides()).toEqual([{}])
+        expect(overrides()).toEqual([{ noindex: true }])
+        expect(warned()).toEqual([
+          `${config}: \`private\` is now \`noindex\`. Replace it with \`noindex: true\``,
+          `${config}: \`bogus\` is not a config key. It is ignored`,
+        ])
       })
 
       it('exits 1 through log.error when the file does not exist', async () => {

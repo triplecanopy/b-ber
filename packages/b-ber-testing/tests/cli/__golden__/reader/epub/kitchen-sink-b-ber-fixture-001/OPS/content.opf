@@ -33,7 +33,7 @@
 <meta property="dcterms:identifier">kitchen-sink-b-ber-fixture-001</meta>
 <dc:identifier id="uuid">kitchen-sink-b-ber-fixture-001</dc:identifier>
 <meta name="cover" content="___bber_cover__d0dc481a9caadda380523127fc70bc147cd84696_jpg"/>
-<meta property="ibooks:specified-fonts">false</meta>
+<meta property="ibooks:specified-fonts">true</meta>
 <meta property="dcterms:modified">{timestamp}</meta>
 <meta name="generator" content="b-ber@{version}" />
 </metadata>

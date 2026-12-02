@@ -23,12 +23,8 @@ const debounceSpeed = 500
 // the next. The URLs are the server's
 const rebuild = (project: Project, target: string, url: string) => () => {
   const ctx = createBuildContext(project, target)
-  Object.assign(ctx.config, {
-    base_url: '/',
-    base_path: '/',
-    remote_url: url,
-    reader_url: url,
-  })
+  ctx.config.web.url = '/'
+  ctx.config.reader.url = url
 
   return runInBuildContext(ctx, () => build(ctx))
 }

@@ -2,22 +2,13 @@ import path from 'node:path'
 import type { BuildContext } from '@canopycanopycanopy/b-ber-lib'
 import log from '@canopycanopycanopy/b-ber-logger'
 import fs from 'fs-extra'
-import isArray from 'lodash/isArray'
 import { dist, src } from '../context'
 
 const FILE_SIZE_WARNING_LIMIT = 1500000 // 1.5Mb
-const cwd = process.cwd()
 
-// Copy directories of assets into the output directory
+// Copy directories of assets into the output directory. config.yml's
+// `ignore` could leave some out until TASK-183; its one use matched nothing
 const copy = (ctx: BuildContext) => {
-  const rawIgnore: string[] = isArray(ctx.config.ignore)
-    ? (ctx.config.ignore as string[])
-    : []
-  const ignoreMap = rawIgnore.reduce<Record<string, boolean>>((acc, curr) => {
-    acc[path.resolve(cwd, curr)] = true
-    return acc
-  }, {})
-
   const from = src(ctx)
   const to = dist(ctx)
   const dirs = [
@@ -33,7 +24,7 @@ const copy = (ctx: BuildContext) => {
       from: path.resolve(from.media()),
       to: path.resolve(to.media()),
     },
-  ].filter((dir) => !ignoreMap[dir.from])
+  ]
 
   const promises = dirs.map((dir) =>
     fs
@@ -42,8 +33,7 @@ const copy = (ctx: BuildContext) => {
       .then(() =>
         fs.copy(dir.from, dir.to, {
           overwrite: false,
-          filter: (file: string) =>
-            path.basename(file).charAt(0) !== '.' && !ignoreMap[file],
+          filter: (file: string) => path.basename(file).charAt(0) !== '.',
         })
       )
       .then(() => fs.readdir(dir.to))

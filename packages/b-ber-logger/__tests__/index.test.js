@@ -401,7 +401,12 @@ describe('the other methods', () => {
 
 describe('build progress events', () => {
   const state = {
-    config: { theme: 'serif', nested: { env: 'dev' } },
+    config: {
+      theme: 'serif',
+      noindex: false,
+      unset: undefined,
+      nested: { env: 'dev', downloads: [{ url: 'a' }] },
+    },
     metadata: { json: () => [{ term: 'title', value: 'A Book' }] },
     toc: [{ title: 'One', name: 'one', nodes: [{ name: 'two' }] }],
   }
@@ -486,6 +491,10 @@ describe('build progress events', () => {
     }
     expect(text).toContain('info  theme: serif\n')
     expect(text).toContain('info    env: dev\n')
+    // Every key the build resolved, not only the strings (TASK-180)
+    expect(text).toContain('info  noindex: false\n')
+    expect(text).toContain('info    downloads: [{"url":"a"}]\n')
+    expect(text).not.toContain('unset')
     expect(text).toContain('info  title: A Book\n')
     expect(text).toContain('info  One: one\n')
     expect(text).toContain('info    [no title]: two\n')

@@ -36,6 +36,10 @@ export interface TargetFeatures {
   nonLinearSpine: boolean
   // The build writes a cover page. pdf's cover comes from its config.yml
   coverPage: boolean
+  // Its pages are served on the web, where a robots meta tells search
+  // engines whether to index them (config.yml's `noindex`). In a book it
+  // means nothing
+  webPages: boolean
 }
 
 // Which of b-ber-templates' figure template tables a target's figure pages
@@ -57,12 +61,14 @@ const BOOK: TargetFeatures = {
   readerRuntime: false,
   nonLinearSpine: true,
   coverPage: true,
+  webPages: false,
 }
 
 const BROWSER: TargetFeatures = {
   ...BOOK,
   liveEmbeds: true,
   fullbleedContainers: true,
+  webPages: true,
 }
 
 // pdf, sample and xml name the epub figure templates explicitly. They used to

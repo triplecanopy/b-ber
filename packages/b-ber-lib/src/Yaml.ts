@@ -18,26 +18,7 @@ const interfaces: Record<string, Record<string, SchemaField>> = {
     term_property: { type: 'string', required: false },
     term_property_value: { type: 'string', required: false },
   },
-  config: {
-    env: { type: 'string', required: false },
-    src: { type: 'string', required: true },
-    dist: { type: 'string', required: true },
-    ibooks_specified_fonts: { type: 'boolean', required: false },
-    theme: { type: 'string', required: false },
-    themes_directory: { type: 'string', required: false },
-    base_url: { type: 'string', required: false },
-    base_path: { type: 'string', required: false },
-    remote_url: { type: 'string', required: false },
-    reader_url: { type: 'string', required: false },
-    downloads: { type: 'array', required: false },
-    ui_options: { type: 'object', required: false },
-    private: { type: 'boolean', required: false },
-    ignore: { type: 'array', required: false },
-    autoprefixer_options: { type: 'object', required: false },
-    layout: { type: 'string', required: false },
-    group_footnotes: { type: 'boolean', required: false },
-    // TODO: fill this in with missing options
-  },
+  // config.yml is declared and checked in ConfigSchema.ts
   media: {},
 }
 

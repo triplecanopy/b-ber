@@ -7,17 +7,14 @@ import File from 'vinyl'
 import { dist } from '../context'
 
 // A file to link or inline: a vinyl file whose contents are the text, or a
-// file name or URL
+// file name
 type Asset = File | string
 
-const getRemoteAssets = (ctx: BuildContext, type: string) =>
-  Promise.resolve(ctx.config[`remote_${type}`] || [])
-
+// The build's stylesheets or scripts. config.yml's `remote_stylesheets` and
+// `remote_javascripts` were added here too, and came out as broken relative
+// paths (#803); they were removed in TASK-183
 const getAssets = (ctx: BuildContext, type: string) =>
-  Promise.all([
-    fs.readdir(dist(ctx).ops(type)),
-    getRemoteAssets(ctx, type),
-  ]).then(([a, b]) => [...a, ...(b as string[])])
+  fs.readdir(dist(ctx).ops(type))
 
 // `window.bber.env` is the target's name, one of the four places a project
 // sees it (TASK-160)
@@ -94,7 +91,7 @@ const render = (
 
   const head = Template.render(
     `${stylesheets_}${inlineStylesheets_}`,
-    Xhtml.head()
+    Xhtml.head(ctx.target.features.webPages ? ctx.config.noindex : undefined)
   )
   const body =
     file instanceof File

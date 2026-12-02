@@ -1,8 +1,8 @@
 [
   {
     "title": "Kitchen Sink",
-    "url": "http://localhost:4000/epub/kitchen-sink-b-ber-fixture-001",
-    "cover": "http://localhost:4000/epub/kitchen-sink-b-ber-fixture-001/OPS/images/__bber_cover__d0dc481a9caadda380523127fc70bc147cd84696.jpg",
+    "url": "http://localhost:4000/kitchen-sink-reader/epub/kitchen-sink-b-ber-fixture-001",
+    "cover": "http://localhost:4000/kitchen-sink-reader/epub/kitchen-sink-b-ber-fixture-001/OPS/images/__bber_cover__d0dc481a9caadda380523127fc70bc147cd84696.jpg",
     "id": "kitchen-sink-b-ber-fixture-001",
     "downloads": [],
     "ui_options": {
