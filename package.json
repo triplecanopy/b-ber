@@ -94,7 +94,7 @@
     "sass": "1.108.2",
     "setimmediate": "1.0.5",
     "stream-browserify": "3.0.0",
-    "syncpack": "15.3.3",
+    "syncpack": "15.3.5",
     "ts-jest": "29.4.15",
     "tsdown": "0.22.1",
     "typescript": "6.0.3",
