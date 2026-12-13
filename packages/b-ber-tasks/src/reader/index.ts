@@ -29,10 +29,11 @@ interface ReaderPaths {
   readerAppPath: string | null
 }
 
-// config.yml's `reader.url`, where the reader is published. It is also where
-// the reader looks for `api/books.json`, so it has to be absolute in
-// production. `remote_url` was that URL until TASK-181, and had to equal
-// `reader_url` for the reader to find the file (TASK-162, audit bug 5)
+// config.yml's `reader.url`, where the reader is published: `<url>/<dist>-reader`
+// unless the reader's section sets it (TASK-182). It is also where the reader
+// looks for `api/books.json`, so it has to be absolute in production.
+// `remote_url` was that URL until TASK-181, and had to equal `reader_url` for
+// the reader to find the file (TASK-162, audit bug 5)
 const readerURL = (ctx: BuildContext) => {
   const { url } = ctx.config.reader
   if (process.env.NODE_ENV === 'production' && /^http/.test(url) === false) {
@@ -149,7 +150,9 @@ const writeBookManifest = (
   const id = getBookMetadata(ctx, 'identifier')
   const title = getBookMetadata(ctx, 'title')
 
-  const url = `${Url.trimSlashes(readerURL(ctx))}/${OUTPUT_DIR_NAME}/${bookDir}`
+  // Only the trailing slash: `Url.trimSlashes` took a relative URL's leading
+  // one, so the reader resolved the book against the page's directory
+  const url = `${Url.removeTrailingSlash(readerURL(ctx))}/${OUTPUT_DIR_NAME}/${bookDir}`
 
   const cover = `${url}/OPS/images/${getBookMetadata(ctx, 'cover')}`
 
