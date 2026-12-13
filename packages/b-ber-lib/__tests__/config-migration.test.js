@@ -197,38 +197,18 @@ describe('migrateConfig', () => {
     })
   })
 
+  // The URL the project's output directories are published under, the
+  // deploy bucket's. The target URLs derive from it now (TASK-182)
   describe('remote_url', () => {
-    // It had to equal reader_url for the reader to find books.json
-    // (TASK-162, audit bug 5); reader.url does both jobs now
-    it('is dropped, saying the reader uses reader.url, when they differ', () => {
-      expect(
-        migrate({
-          remote_url: 'https://b.example.com/',
-          reader_url: 'https://r.example.com/book',
-        })
-      ).toEqual({
-        config: { reader: { url: 'https://r.example.com/book' } },
+    const S3 = 'https://s3.amazonaws.com/bucket/book'
+
+    it('is now url', () => {
+      expect(migrate({ remote_url: S3 })).toEqual({
+        config: { url: S3 },
         warnings: [
-          '`reader_url` is now `reader.url`. Replace it with `reader.url: "https://r.example.com/book"`',
-          '`remote_url` is dropped: the reader uses `reader.url` ("https://r.example.com/book") for what it did. Remove it',
+          `\`remote_url\` is now \`url\`, where the project is published. \`web.url\` and \`reader.url\` follow it unless they are set. Replace it with \`url: "${S3}"\``,
         ],
       })
-    })
-
-    it('names the default reader.url when reader_url is not set', () => {
-      expect(migrate({ remote_url: 'https://b.example.com/' })).toEqual({
-        config: {},
-        warnings: [
-          '`remote_url` is dropped: the reader uses `reader.url` ("http://localhost:4000/project-reader") for what it did. Remove it',
-        ],
-      })
-    })
-
-    it('says only to remove it when it equals reader_url', () => {
-      const url = 'https://r.example.com/book'
-      expect(migrate({ remote_url: url, reader_url: url }).warnings[1]).toBe(
-        '`remote_url` is dropped: the reader uses `reader.url`, which is the same. Remove it'
-      )
     })
 
     it('is dropped silently at its old default', () => {
@@ -236,6 +216,84 @@ describe('migrateConfig', () => {
         config: {},
         warnings: [],
       })
+    })
+
+    it('gives way to url when both are set', () => {
+      const { config, warnings } = migrate({
+        url: 'https://a/',
+        remote_url: S3,
+      })
+      expect(config).toEqual({ url: 'https://a/' })
+      expect(warnings).toEqual([
+        '`remote_url` is now `url`, which is also set. `remote_url` is ignored',
+      ])
+    })
+
+    // What 261 of the 266 GitLab projects that set remote_url have: the
+    // reader under it, and the web build's URL left at its default
+    it('builds an S3 project with the URLs it was deployed at', () => {
+      const raw = {
+        dist: 'project',
+        remote_url: S3,
+        reader_url: `${S3}/project-reader`,
+        base_url: 'http://localhost:4000/project-web',
+      }
+      const { config, warnings } = migrate(raw)
+      expect(config).toEqual({ dist: 'project', url: S3 })
+      expect(warnings).toEqual([
+        `\`base_url\` is b-ber's old default, and is ignored: \`web.url\` follows \`url\` ("${S3}/project-web"). Remove it`,
+        `\`reader_url\` is the URL \`url\` gives \`reader.url\` ("${S3}/project-reader"). Remove it`,
+        expect.stringMatching(/^`remote_url` is now `url`/),
+      ])
+      const reader = resolved(raw, 'reader')
+      expect(reader.reader.url).toBe(`${S3}/project-reader`)
+      expect(reader.web.url).toBe(`${S3}/project-web`)
+    })
+  })
+
+  describe('base_url and reader_url', () => {
+    it('are dropped when url gives the same, whatever the trailing slash', () => {
+      const raw = {
+        url: 'https://x.org/',
+        dist: '_builds',
+        base_url: 'https://x.org/_builds-web/',
+        reader_url: 'https://x.org/_builds-reader',
+      }
+      expect(migrate(raw).config).toEqual({
+        url: 'https://x.org/',
+        dist: '_builds',
+      })
+    })
+
+    it("use the target's own dist", () => {
+      const raw = {
+        remote_url: 'https://x.org',
+        reader: { dist: 'out' },
+        reader_url: 'https://x.org/out-reader',
+      }
+      expect(migrate(raw).config).toEqual({
+        url: 'https://x.org',
+        reader: { dist: 'out' },
+      })
+    })
+
+    it('stay when they differ from what url gives', () => {
+      const raw = { remote_url: 'https://x.org', reader_url: 'https://r.org/' }
+      expect(migrate(raw).config).toEqual({
+        url: 'https://x.org',
+        reader: { url: 'https://r.org/' },
+      })
+      expect(resolved(raw, 'reader').reader.url).toBe('https://r.org/')
+      expect(resolved(raw, 'reader').web.url).toBe('https://x.org/project-web')
+    })
+
+    it("say nothing at b-ber's old defaults with the old url and dist", () => {
+      expect(
+        migrate({
+          base_url: 'http://localhost:4000/project-web',
+          reader_url: 'http://localhost:4000/project-reader',
+        })
+      ).toEqual({ config: {}, warnings: [] })
     })
   })
 

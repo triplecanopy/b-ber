@@ -6,7 +6,11 @@
 // Every project `bber new` scaffolded pins every default, so most projects
 // set most of these keys. A key whose value is the old default changes
 // nothing, and is dropped without a warning; the new key's default is the
-// same value.
+// same value. `base_url` and `reader_url` are the exception: their new keys'
+// default follows `url`, so the old default is dropped with a warning when
+// the two differ.
+
+import { targetURL } from './ConfigSchema'
 
 const isPlainObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' &&
@@ -151,21 +155,77 @@ function groupFootnotes(m: Migration, old: string, value: unknown): void {
   place(m, old, ['footnotes'], { numbering: 'book' })
 }
 
-const READER_URL = 'http://localhost:4000/project-reader'
+// The old URL keys' defaults. `remote_url`'s is `url`'s
+const OLD_URL = 'http://localhost:4000/'
+const OLD_TARGET_URLS = {
+  web: 'http://localhost:4000/project-web',
+  reader: 'http://localhost:4000/project-reader',
+}
 
-// `remote_url` was where the reader looked for `api/books.json`, which the
-// reader build writes into its own directory: it had to equal `reader_url`
-// for the reader to find the file (TASK-162, audit bug 5). `reader.url` is
-// both now
-function remoteURL(m: Migration, old: string, value: unknown): void {
-  if (value === 'http://localhost:4000/') return
-  const url = m.raw.reader_url ?? READER_URL
-  m.warnings.push(
-    value === url
-      ? `\`${old}\` is dropped: the reader uses \`reader.url\`, which is the same. Remove it`
-      : `\`${old}\` is dropped: the reader uses \`reader.url\` (${show(url)}) for what it did. Remove it`
+const sameURL = (a: unknown, b: string): boolean =>
+  typeof a === 'string' && a.replace(/\/+$/, '') === b.replace(/\/+$/, '')
+
+// The URL `resolveConfig` gives a target whose section sets none, from what
+// this file says (TASK-182)
+function derivedURL(m: Migration, target: 'web' | 'reader'): string {
+  const { url, remote_url: remote, dist } = m.raw
+  const section = m.raw[target]
+  const ownDist = isPlainObject(section) ? section.dist : undefined
+  return targetURL(
+    typeof url === 'string'
+      ? url
+      : typeof remote === 'string'
+        ? remote
+        : OLD_URL,
+    typeof ownDist === 'string'
+      ? ownDist
+      : typeof dist === 'string'
+        ? dist
+        : 'project',
+    target
   )
 }
+
+// `remote_url` was the URL the project's output directories are published
+// under: what `bber deploy` uploads to `bucket_url`. `reader_url` was
+// `<remote_url>/project-reader` in all but 5 of the 266 GitLab projects that
+// set it. It is `url` now, which the target URLs derive from
+function remoteURL(m: Migration, old: string, value: unknown): void {
+  if (sameURL(value, OLD_URL)) return
+  place(
+    m,
+    old,
+    ['url'],
+    value,
+    ', where the project is published. `web.url` and `reader.url` follow it unless they are set'
+  )
+}
+
+// `base_url` and `reader_url`: the target's own URL. One that `url` gives
+// anyway is dropped, so that the target follows `url` from now on. b-ber's
+// old default is dropped too: it was the derived URL of a project with the
+// old defaults, and pinned localhost into a project published elsewhere
+const targetURLKey =
+  (target: 'web' | 'reader') =>
+  (m: Migration, old: string, value: unknown): void => {
+    const derived = derivedURL(m, target)
+    const oldDefault = OLD_TARGET_URLS[target]
+    if (sameURL(value, derived)) {
+      if (!sameURL(value, oldDefault)) {
+        m.warnings.push(
+          `\`${old}\` is the URL \`url\` gives \`${target}.url\` (${show(derived)}). Remove it`
+        )
+      }
+      return
+    }
+    if (sameURL(value, oldDefault)) {
+      m.warnings.push(
+        `\`${old}\` is b-ber's old default, and is ignored: \`${target}.url\` follows \`url\` (${show(derived)}). Remove it`
+      )
+      return
+    }
+    place(m, old, [target, 'url'], value)
+  }
 
 // Old key → what happens to it, in the order they are applied. `ui_options`
 // before `downloads`, because it may empty them
@@ -173,8 +233,8 @@ const MIGRATIONS: [
   string,
   (m: Migration, old: string, value: unknown) => void,
 ][] = [
-  ['base_url', rename(['web', 'url'], 'http://localhost:4000/project-web')],
-  ['reader_url', rename(['reader', 'url'], READER_URL)],
+  ['base_url', targetURLKey('web')],
+  ['reader_url', targetURLKey('reader')],
   ['remote_url', remoteURL],
   ['private', rename(['noindex'], false)],
   ['layout', rename(['reader', 'layout'], 'columns')],
