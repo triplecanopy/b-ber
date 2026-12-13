@@ -9,7 +9,7 @@
 | `new`      | `bber new <name>`                                   | Scaffold a new b-ber project                                  |
 | `generate` | `bber generate <title> [type]`                      | Create a new chapter (frontmatter, bodymatter, or backmatter) |
 | `build`    | `bber build [epub\|mobi\|pdf\|web\|sample\|reader\|xml]` | Build one or all output formats; several may be named |
-| `serve`    | `bber serve [reader\|web]`                          | Preview a build in the browser                                |
+| `serve`    | `bber serve [reader\|web] [--external]`             | Preview a build in the browser, on localhost unless `--external` |
 | `check`    | `bber check [project] [--strict]`                   | Check the directives; exits 1 on an error, or with `--strict` a warning |
 | `cover`    | `bber cover`                                        | Generate a project cover image                                |
 | `theme`    | `bber theme <set\|list> [name]`                     | Set or list available themes                                  |

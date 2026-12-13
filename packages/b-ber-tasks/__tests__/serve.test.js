@@ -114,10 +114,20 @@ describe('task: serve', () => {
     )
   })
 
+  // Browsersync binds to every interface by default, which exposed the build
+  // and its control panel to the network without `--external` (TASK-192)
+  test('listens on localhost only by default', async () => {
+    await setup('reader')
+    await serve({})
+
+    expect(initOptions().listen).toBe('localhost')
+  })
+
   test('uses the external URL with `external`', async () => {
     await setup('web')
     await serve({ build: 'web', external: true })
 
+    expect(initOptions()).not.toHaveProperty('listen')
     expect(builds[0].config.reader).toBe(URLS.external)
     expect(mockBrowserSync.instance.setOption).toHaveBeenCalledWith(
       'open',
