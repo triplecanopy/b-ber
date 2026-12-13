@@ -1,6 +1,6 @@
 import type MarkdownIt from 'markdown-it'
 import type { Family } from './registry'
-import type { ClosedBy } from './structure'
+import type { ClosedBy } from './rule'
 
 // Offsets into the normalized source (markdown-it's `state.src`), end
 // exclusive

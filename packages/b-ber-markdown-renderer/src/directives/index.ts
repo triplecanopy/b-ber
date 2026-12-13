@@ -10,11 +10,13 @@ import { type ResolvedMedia, renderTokens } from './render'
 import {
   type AfterBlock,
   blockSpan,
+  type ClosedBy,
   createRule,
+  EXIT_MARK,
   type InlineClaim,
   LINE_INVALID,
 } from './rule'
-import { type ClosedBy, END_MARK, EXIT_MARK, structure } from './structure'
+import { structure } from './structure'
 import { liftTree } from './tree'
 import type { DirectiveEnv, DirectiveHost } from './types'
 
@@ -86,12 +88,11 @@ export function directives(
   })
 
   // Every render, a nested one included, renders from the tree. A block is
-  // built whole at its node, so the structure pass's `directive_close` draws
-  // nothing of its own, nor do the exit line and the end of the block's
-  // range. They drew the closes from `state.cursor` until TASK-175, and from
-  // a render call of their own until TASK-176
+  // built whole at its node, so its `directive_close` draws nothing of its
+  // own, nor does an `exit` that closes nothing. The closes were drawn from
+  // `state.cursor` until TASK-175, and from a render call of their own until
+  // TASK-176
   md.renderer.rules[EXIT_MARK] = () => ''
-  md.renderer.rules[END_MARK] = () => ''
   md.renderer.rules[LINE_INVALID] = () => ''
   md.renderer.render = (tokens, rendererOptions, env) =>
     renderTokens(md, tokens, rendererOptions, (env ?? {}) as DirectiveEnv, {

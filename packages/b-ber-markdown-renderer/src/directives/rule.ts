@@ -5,12 +5,19 @@
 // (registry.ts's families). Each token records which family claimed
 // it, which decides how it renders.
 //
-// It deliberately reproduces that parser's token *shape*: each claimed line
-// opens a container holding the rest of the enclosing Markdown container,
-// which closes at its end. The parse decides tight-list paragraphs and markdown-it's
-// `maxNesting` cut-off from token levels, so any other shape would change
-// output. The structure pass (structure.ts) then rewrites these tokens into
-// real open/close pairs. See TASK-174's Findings.
+// A block is a real open/close pair (TASK-190). The opener tokenizes the
+// lines after it until markdown-it's tokenizer reaches the block's `exit`,
+// and closes there; a block with no `exit` closes where its Markdown
+// container ends (the file, a blockquote, a list item, a footnote). An
+// `exit` closes the block it names and any blocks still open inside it
+// (`crossed-exit`), and an `exit` that names no block open in its Markdown
+// container closes nothing (TASK-161's "Blocks, nesting and `exit`"). So the
+// tokens are balanced as the rule makes them, and the structure pass
+// (structure.ts) only reads them.
+//
+// The exit is found by the tokenizer, not by scanning the text: a line that
+// reads `::: exit:a` inside fenced code, an HTML block or a nested list is not
+// an exit, and the tokenizer is what knows.
 //
 // Silent mode only answers whether the line is a directive line; nothing is
 // recorded. That is what fixes the false `Duplicate [id]` after a paragraph.
@@ -30,12 +37,26 @@ import {
 import { markSpeakers } from './speakers'
 import type { DirectiveEnv, DirectiveHost } from './types'
 
-export const LINE_OPEN = 'directive_line_open'
-export const LINE_CLOSE = 'directive_line_close'
+// A block's open and close
+export const OPEN = 'directive_open'
+export const CLOSE = 'directive_close'
+// An `exit` that closes nothing. An exit that closes a block is that block's
+// `directive_close`, which carries its line
+export const EXIT_MARK = 'directive_exit'
 // A claimed line that opens nothing: an opener or exit without an id
 export const LINE_INVALID = 'directive_line'
 // A single-line directive, with its caption if it has one
 export const INLINE_TOKEN = 'directive_inline'
+
+// How a block closed: at its own `exit`, at an outer block's `exit` that
+// crossed it, or at the end of its Markdown container
+export type ClosedBy = 'exit' | 'crossed-exit' | 'end'
+
+// What a `directive_close` carries
+export interface CloseMeta {
+  family: BlockFamily
+  closedBy: ClosedBy
+}
 
 // How a single-line directive's grammar claims its lines: b-ber-parser-figure
 // asked the grammar's `validate`, which may throw. `line` is 1-based, and is
@@ -102,42 +123,62 @@ export interface TokenLike {
 
 export const isFamily =
   (type: string, family: Family) =>
-  (token: TokenLike & { info?: string }): boolean =>
+  (token: TokenLike): boolean =>
     token.type === type &&
     (token.meta as { family?: Family } | null)?.family === family
 
-const EXIT_ID_RE = /^exit:(\S+)/
-
 // Where a block of `family` is, for the passes that mark lines inside one
-// (speaker lines, gallery items) while the parse is still running. A block's
-// tokens hold the rest of its range, so its span ends at its own `exit` line,
-// or at the end of the range when it has none. The span used to run to the
-// end of the range, so a speaker line or a gallery item anywhere after a
-// dialogue or a gallery was marked (TASK-161).
+// (speaker lines, gallery items) while the parse is still running: from its
+// open token to its close. The passes keep one flag, so a block of the same
+// family nested in another ends the outer one's span too, as it always has.
 //
 // The tests are called in token order, `isOpen` before `isClose` for each
-// token, as both passes call them, and keep the open block's id between
-// calls. Make a new pair for each pass
+// token, as both passes call them
 export function blockSpan(family: Family): {
-  isOpen: (token: TokenLike & { info?: string }) => boolean
-  isClose: (token: TokenLike & { info?: string }) => boolean
+  isOpen: (token: TokenLike) => boolean
+  isClose: (token: TokenLike) => boolean
 } {
-  const opens = isFamily(LINE_OPEN, family)
-  const closes = isFamily(LINE_CLOSE, family)
-  let id: string | undefined
-  return {
-    isOpen(token) {
-      if (!opens(token)) return false
-      id = token.info?.trim().split(/\s/)[0].split(':')[1]
-      return true
-    },
-    isClose(token) {
-      if (closes(token)) return true
-      if (token.type !== LINE_OPEN || id === undefined) return false
-      const exit = token.info?.trim().match(EXIT_ID_RE)
-      return exit?.[1] === id
-    },
+  return { isOpen: isFamily(OPEN, family), isClose: isFamily(CLOSE, family) }
+}
+
+// A block whose opener is tokenizing its lines
+interface OpenBlock {
+  id: string
+  // `state.level` inside the block. An exit tokenized at this level is
+  // directly inside the block, not in a list or a blockquote inside it
+  level: number
+  // The end of the range the opener tokenizes, which every block nested
+  // directly in it tokenizes to as well
+  endLine: number
+  // Set when an exit closes the block: the exit's line, and how
+  closed?: {
+    line: number
+    by: Exclude<ClosedBy, 'end'>
+    markup: string
+    info: string
   }
+}
+
+// The blocks being tokenized, innermost last, for each parse. Nested
+// renders (a caption) parse with a state of their own
+const openBlocks = new WeakMap<MarkdownIt.StateBlock, OpenBlock[]>()
+
+// The blocks an exit tokenized now can close, innermost first: the innermost
+// open block if the exit is directly inside it, then each block that directly
+// holds the one before. A list item or a blockquote in between is a Markdown
+// container of its own, whose exits close only the blocks opened inside it
+const closable = (
+  blocks: OpenBlock[],
+  level: number,
+  endLine: number
+): OpenBlock[] => {
+  const out: OpenBlock[] = []
+  for (let i = blocks.length - 1; i >= 0; i--) {
+    const block = blocks[i]
+    if (block.level !== level - out.length || block.endLine !== endLine) break
+    out.push(block)
+  }
+  return out
 }
 
 // `media` lines, as grammar-media's pre-pass matched them
@@ -287,7 +328,40 @@ export const createRule =
     }
 
     if (silent) return true
-    if (name !== EXIT) host.opened(id, name, lineNumber, env)
+
+    const blocks = openBlocks.get(state) ?? []
+    openBlocks.set(state, blocks)
+
+    if (name === EXIT) {
+      const candidates = closable(blocks, state.level, endLine)
+      const k = candidates.findIndex((b) => b.id === id)
+      if (k === -1) {
+        // It closes nothing, and renders nothing. The structure pass reports
+        // it
+        const token = state.push(EXIT_MARK, '', 0)
+        token.meta = { family }
+        token.markup = markup
+        token.info = params
+        token.block = true
+        token.map = [startLine, startLine + 1]
+        state.line = startLine + 1
+        return true
+      }
+      candidates.slice(0, k + 1).forEach((block, i) => {
+        block.closed = {
+          line: startLine,
+          by: i === k ? 'exit' : 'crossed-exit',
+          markup,
+          info: params,
+        }
+      })
+      // Ends the tokenizer's loop for the innermost block. Its opener
+      // continues after this line
+      state.line = endLine
+      return true
+    }
+
+    host.opened(id, name, lineNumber, env)
 
     const oldParent = state.parentType
     const oldLineMax = state.lineMax
@@ -296,32 +370,42 @@ export const createRule =
     state.parentType = 'container' as typeof state.parentType
     state.lineMax = endLine
 
-    const open = state.push(LINE_OPEN, TAG[family], 1)
+    const open = state.push(OPEN, TAG[family], 1)
     open.meta = { family }
     open.markup = markup
     open.info = params
     open.block = true
-    open.map = [startLine, endLine]
 
+    const block: OpenBlock = { id, level: state.level, endLine }
+    blocks.push(block)
     state.md.block.tokenize(state, startLine + 1, endLine)
+    blocks.pop()
 
-    // The tokenizer stops where the enclosing container ends: at the end of
-    // the range, or, in a list item or a footnote, where the indentation
-    // drops. Everything up to there is the block's; the line itself is the
-    // container's. This took every line to the end of the range, so a block
-    // in a list item took the rest of the document with it (TASK-175). When
-    // the opener is the range's last line the tokenizer does not move
-    const end = Math.max(state.line, startLine + 1)
+    // Without an exit, the tokenizer stops where the enclosing container
+    // ends: at the end of the range, or, in a list item or a footnote, where
+    // the indentation drops. When the opener is the range's last line the
+    // tokenizer does not move
+    const { closed } = block
+    const end = closed ? closed.line + 1 : Math.max(state.line, startLine + 1)
     open.map = [startLine, end]
 
-    const close = state.push(LINE_CLOSE, TAG[family], -1)
-    close.meta = { family }
-    close.info = params
+    const close = state.push(CLOSE, TAG[family], -1)
+    close.meta = {
+      family,
+      closedBy: closed?.by ?? 'end',
+    } satisfies CloseMeta
     close.block = true
+    if (closed) {
+      close.markup = closed.markup
+      close.info = closed.info
+      close.map = [closed.line, closed.line + 1]
+    }
 
     state.parentType = oldParent
     state.lineMax = oldLineMax
-    state.line = end
+    // An exit that crossed this block closes the block it named as well,
+    // whose tokenizer loop is the one this rule was called from
+    state.line = blocks.at(-1)?.closed ? endLine : end
 
     if (family === 'dialogue') {
       const { isOpen, isClose } = blockSpan('dialogue')

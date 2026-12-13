@@ -11,8 +11,7 @@
 
 import type MarkdownIt from 'markdown-it'
 import type { Family } from './registry'
-import { INLINE_TOKEN } from './rule'
-import { CLOSE, type ClosedBy, OPEN } from './structure'
+import { CLOSE, type ClosedBy, INLINE_TOKEN, OPEN } from './rule'
 import {
   type DirectiveNode,
   isDirectiveNode,
@@ -73,8 +72,8 @@ export function liftTree(tokens: MarkdownIt.Token[]): TreeRoot {
       } else if (token.type === CLOSE) {
         node.closedBy = (token.meta as { closedBy: ClosedBy }).closedBy
       } else {
-        // The structure pass closes every directive with its own token, so
-        // this does not happen; the token is kept, after the directive
+        // The rule closes every directive with its own token, so this does
+        // not happen; the token is kept, after the directive
         node.closedBy = 'end'
         top().push({ type: token.type, token })
       }
