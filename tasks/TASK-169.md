@@ -38,4 +38,5 @@ an intermediate, kept only when `--no-compile` asks for it.
   is TASK-180). Every GitLab project sets `dist: project` explicitly, so
   their output moves to `project/<target>/`.
 - TASK-182 derives the targets' public URLs from this layout.
-- Depends on TASK-166. Merge only once 5.0 is the next release.
+- Depends on TASK-166. Breaking, so it ships in a major release. It merges
+  when ready: there is no hold (AGENTS.md, "Versioning", decided 2026-12-13).

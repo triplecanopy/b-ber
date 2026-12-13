@@ -29,8 +29,9 @@ alone.
 ## Notes
 
 - Design: [TASK-161](./TASK-161.md), "Package consolidation".
-- Depends on TASK-176, TASK-177 and TASK-178. Merge only once 5.0 is the next
-  release.
+- Depends on TASK-176, TASK-177 and TASK-178. It was held until 5.0 was the
+  next release; on 2026-12-13 the user decided the next release is 5.0.0
+  and that breaking work merges when ready (AGENTS.md, "Versioning").
 
 ## Findings
 

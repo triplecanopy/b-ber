@@ -449,6 +449,21 @@ Two workflows split the halves so neither needs a protection bypass:
 | [`release-prepare.yml`](.github/workflows/release-prepare.yml) | manual (`workflow_dispatch`, pick `patch`/`minor`/`major`) | builds, tests, bumps versions, pushes `release/x.y.z`, opens a PR |
 | [`release-publish.yml`](.github/workflows/release-publish.yml) | push to `main` | rebuilds, tests, `lerna publish from-package`, tags `vx.y.z` |
 
+### Versioning
+
+Semver, with every package moving in lockstep (lerna's fixed mode).
+
+**The next release is `5.0.0`** (decided 2026-12-13). `main` has held
+breaking changes since `4.0.3`: #865 removed a published package, #866
+changed b-ber-validator's API, and TASK-179 replaces the 22 directive
+packages with b-ber-markdown. So pick **`major`** when cutting it.
+
+**Breaking changes merge when they are ready.** There is no holding branch
+and no "merge only once 5.0 is next" rule, which an older plan
+(TASK-160/161) used to keep `main` releasable as 4.x. Breaking work merged
+after `5.0.0` is cut waits for the next major. A fix that 4.x users need
+without upgrading is cut from the `v4.0.3` tag on a branch of its own.
+
 ### To cut a release
 
 1. Actions → **Release · prepare version PR** → Run workflow → choose the bump.
