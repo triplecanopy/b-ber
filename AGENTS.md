@@ -190,6 +190,7 @@ issue number, and that file is what the check validates against:
 | Dependency health — **closed** 2026-11-28, every task done; how update work is tracked next is undecided | [#618](https://github.com/triplecanopy/b-ber/issues/618) |
 | EPUB spec compliance | [#619](https://github.com/triplecanopy/b-ber/issues/619) |
 | Build pipeline & directive redesign | [#792](https://github.com/triplecanopy/b-ber/issues/792) |
+| Security — reporting policy, threat model, hardening | [#878](https://github.com/triplecanopy/b-ber/issues/878) |
 
 **Dependency health** was run as a continuous epic from 2026-09-22 and closed on
 2026-11-28 with all of its tasks done and Renovate on a working footing. The
