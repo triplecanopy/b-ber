@@ -35,6 +35,20 @@ class Project {
     return path.resolve(path.dirname(src), path.basename(src), ...rest)
   }
 
+  // The resolved config with `web.url` and `reader.url` left out. Written
+  // into config.yml they would stop following `url` (TASK-182)
+  static withoutTargetURLs(config: object): Record<string, unknown> {
+    const result: Record<string, unknown> = { ...config }
+    for (const target of ['web', 'reader']) {
+      const section = result[target]
+      if (section && typeof section === 'object') {
+        const { url: _url, ...rest } = section as Record<string, unknown>
+        result[target] = rest
+      }
+    }
+    return result
+  }
+
   static configYAML(
     src: string,
     config: Record<string, unknown> = {}
@@ -45,7 +59,11 @@ class Project {
       // Through JSON, which leaves out the keys with no value (deploy's
       // bucket), which YAML cannot write
       content: YamlAdaptor.dump(
-        JSON.parse(JSON.stringify(mergeConfig(state.config, config)))
+        JSON.parse(
+          JSON.stringify(
+            mergeConfig(Project.withoutTargetURLs(state.config), config)
+          )
+        )
       ),
     }
   }

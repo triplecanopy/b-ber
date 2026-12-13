@@ -8,6 +8,7 @@ import {
   configFlags,
   mergeConfig,
   resolveConfig,
+  targetURL,
 } from '../src/ConfigSchema'
 
 const messages = (raw) =>
@@ -20,6 +21,7 @@ describe('configDefaults', () => {
       src: '_project',
       dist: 'project',
       theme: 'b-ber-theme-serif',
+      url: 'http://localhost:4000/',
       noindex: false,
       footnotes: { numbering: 'document' },
       reader: {
@@ -128,6 +130,67 @@ describe('resolveConfig', () => {
   })
 })
 
+// One url, and each target's URL derived from it unless its section sets
+// one (TASK-182). Under today's layout a target is published in
+// `<dist>-<target>/`, beside the others, from the project's root
+describe('the target URLs', () => {
+  it('are <url>/<dist>-<target> by default', () => {
+    const config = resolveConfig({ url: 'https://x.org/book/', dist: 'out' })
+    expect(config.web.url).toBe('https://x.org/book/out-web')
+    expect(config.reader.url).toBe('https://x.org/book/out-reader')
+  })
+
+  it("keep the old defaults with url's and dist's", () => {
+    const config = resolveConfig({})
+    expect(config.web.url).toBe('http://localhost:4000/project-web')
+    expect(config.reader.url).toBe('http://localhost:4000/project-reader')
+  })
+
+  it("are the target's own when its section sets one", () => {
+    const file = { url: 'https://x.org', reader: { url: 'https://r.org/' } }
+    expect(resolveConfig(file, 'web').reader.url).toBe('https://r.org/')
+    expect(resolveConfig(file, 'web').web.url).toBe('https://x.org/project-web')
+  })
+
+  it('follow url and dist from the overrides', () => {
+    const config = resolveConfig({ url: 'https://x.org' }, 'reader', {
+      url: '/',
+      dist: 'd',
+    })
+    expect(config.reader.url).toBe('/d-reader')
+  })
+
+  it("use each target's own dist, whichever target builds", () => {
+    const file = {
+      url: 'https://x.org',
+      reader: { dist: 'r' },
+      epub: { dist: 'e' },
+    }
+    for (const target of ['epub', 'web', 'reader', undefined]) {
+      const config = resolveConfig(file, target)
+      expect(config.reader.url).toBe('https://x.org/r-reader')
+      expect(config.web.url).toBe('https://x.org/project-web')
+    }
+  })
+
+  it('take a relative url', () => {
+    expect(resolveConfig({ url: '/' }).web.url).toBe('/project-web')
+    expect(resolveConfig({ url: '/books/a/' }).reader.url).toBe(
+      '/books/a/project-reader'
+    )
+  })
+})
+
+describe('targetURL', () => {
+  it("is the dist's path under the project, or its last name outside it", () => {
+    expect(targetURL('https://x/', './build/out/', 'web')).toBe(
+      'https://x/build/out-web'
+    )
+    expect(targetURL('https://x', '/tmp/out', 'web')).toBe('https://x/out-web')
+    expect(targetURL('https://x', '../out', 'web')).toBe('https://x/out-web')
+  })
+})
+
 describe('checkConfig', () => {
   it('keeps what is valid', () => {
     const raw = {
@@ -182,17 +245,16 @@ describe('checkConfig', () => {
       messages({
         controls: { home: false },
         calibre: {},
-        url: '/',
         bucket: 's3://x',
-        epub: { layout: 'scroll' },
+        epub: { layout: 'scroll', url: '/' },
         web: { downloads: [] },
       })
     ).toEqual([
       'warning: `controls` belongs in the `reader:` section. It is ignored',
       'warning: `calibre` belongs in the `pdf:` section. It is ignored',
-      'warning: `url` belongs in the `reader:` or `web:` section. It is ignored',
       'warning: `bucket` belongs in the `deploy:` section. It is ignored',
       'warning: `epub.layout` belongs in the `reader:` section. It is ignored',
+      'warning: `epub.url` belongs in the `reader:` or `web:` section. It is ignored',
       'warning: `web.downloads` belongs in the `reader:` section. It is ignored',
     ])
   })
@@ -244,6 +306,7 @@ describe('configFlags', () => {
     expect(configFlags().map(({ name }) => name)).toEqual([
       'src',
       'theme',
+      'url',
       'dist',
       'noindex',
       'footnotes.numbering',

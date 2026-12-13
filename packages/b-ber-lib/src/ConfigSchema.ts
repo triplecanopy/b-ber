@@ -27,6 +27,9 @@ interface Described {
 export interface StringField extends Described {
   kind: 'string'
   default: string | undefined
+  // Worked out from other keys when the config is resolved, unless it is set:
+  // a target's URL (`deriveURLs`)
+  derived?: true
 }
 
 export interface BooleanField extends Described {
@@ -72,21 +75,23 @@ export type Field =
 export type Fields = { [key: string]: Field }
 
 // The value a field holds once it is resolved
-export type ValueOf<F> = F extends { kind: 'string'; default: infer D }
-  ? undefined extends D
-    ? string | undefined
-    : string
-  : F extends { kind: 'boolean' }
-    ? boolean
-    : F extends { kind: 'enum'; values: readonly (infer V)[] }
-      ? V
-      : F extends { kind: 'list'; default: (infer I)[] }
-        ? I[]
-        : F extends { kind: 'map' }
-          ? Record<string, Scalar>
-          : F extends { kind: 'group'; fields: infer G }
-            ? { [K in keyof G]: ValueOf<G[K]> }
-            : never
+export type ValueOf<F> = F extends { kind: 'string'; derived: true }
+  ? string
+  : F extends { kind: 'string'; default: infer D }
+    ? undefined extends D
+      ? string | undefined
+      : string
+    : F extends { kind: 'boolean' }
+      ? boolean
+      : F extends { kind: 'enum'; values: readonly (infer V)[] }
+        ? V
+        : F extends { kind: 'list'; default: (infer I)[] }
+          ? I[]
+          : F extends { kind: 'map' }
+            ? Record<string, Scalar>
+            : F extends { kind: 'group'; fields: infer G }
+              ? { [K in keyof G]: ValueOf<G[K]> }
+              : never
 
 const string = <D extends string | undefined>(
   value: D,
@@ -94,6 +99,16 @@ const string = <D extends string | undefined>(
 ): { kind: 'string'; default: D; describe?: string } => ({
   kind: 'string',
   default: value,
+  describe,
+})
+
+// A string with no default of its own: `resolveConfig` works it out
+const derived = (
+  describe: string
+): { kind: 'string'; default: undefined; derived: true; describe: string } => ({
+  kind: 'string',
+  default: undefined,
+  derived: true,
   describe,
 })
 
@@ -139,6 +154,14 @@ const download = (value: unknown): string | undefined => {
 export const projectFields = {
   src: string('_project', 'The source directory'),
   theme: string('b-ber-theme-serif', 'The theme'),
+  // Where the project's output is published: what `bber deploy` uploads to
+  // `deploy.bucket` is served from here. It was `remote_url` (TASK-182).
+  // TASK-162 decided `/` as the default; it stays the old `remote_url`
+  // default in 4.x, which keeps the target URLs' old defaults
+  url: string(
+    'http://localhost:4000/',
+    'The URL the project is published at. Each target with a URL defaults to <url>/<dist>-<target>'
+  ),
 }
 
 // The keys valid at the top level and in any target's section
@@ -163,9 +186,8 @@ export const sharedFields = {
 // The keys valid only in one target's section
 export const targetFields = {
   reader: {
-    url: string(
-      'http://localhost:4000/project-reader',
-      'The URL the reader build is published at'
+    url: derived(
+      'The URL the reader build is published at, if not <url>/<dist>-reader'
     ),
     layout: oneOf(
       ['columns', 'scroll'] as const,
@@ -189,9 +211,8 @@ export const targetFields = {
     }),
   },
   web: {
-    url: string(
-      'http://localhost:4000/project-web',
-      'The URL the web build is published at'
+    url: derived(
+      'The URL the web build is published at, if not <url>/<dist>-web'
     ),
   },
   pdf: {
@@ -260,17 +281,16 @@ function defaultsOf(fields: Fields): Record<string, unknown> {
   )
 }
 
-// Every key at its default, fresh each time
-export const configDefaults = (): Config =>
-  ({
-    ...defaultsOf(projectFields),
-    ...defaultsOf(sharedFields),
-    ...Object.fromEntries(
-      Object.entries({ ...targetFields, ...commandFields }).map(
-        ([name, fields]) => [name, defaultsOf(fields)]
-      )
-    ),
-  }) as Config
+// Every key at its own default, the derived ones left out
+const ownDefaults = (): Record<string, unknown> => ({
+  ...defaultsOf(projectFields),
+  ...defaultsOf(sharedFields),
+  ...Object.fromEntries(
+    Object.entries({ ...targetFields, ...commandFields }).map(
+      ([name, fields]) => [name, defaultsOf(fields)]
+    )
+  ),
+})
 
 // Layers `override` onto `base`. Objects merge key by key; anything else,
 // arrays included, replaces. lodash's `merge` and `defaultsDeep` merge arrays
@@ -305,23 +325,86 @@ const pick = (
 const PROJECT_KEYS = Object.keys(projectFields)
 const SHARED_KEYS = Object.keys(sharedFields)
 
+const sectionOf = (layer: ConfigFile, name?: string): unknown =>
+  name ? (layer as Record<string, unknown>)[name] : undefined
+
+// The project and shared keys for one target: config.yml ← its `<target>:`
+// section ← the overrides ← their section
+function layerShared(
+  file: ConfigFile,
+  target: string | undefined,
+  overrides: ConfigFile
+): Record<string, unknown> {
+  let result = ownDefaults()
+  for (const layer of [file, overrides]) {
+    result = mergeConfig(result, pick(layer, [...PROJECT_KEYS, ...SHARED_KEYS]))
+    result = mergeConfig(result, pick(sectionOf(layer, target), SHARED_KEYS))
+  }
+  return result
+}
+
+// The directory a target's output is published in, under `url`. `bber
+// deploy` uploads `<dist>-<target>/` from the project's root, so it is that
+// path; a `dist` outside the project can only be its last name
+const publishedDir = (dist: string, target: string): string => {
+  const p = dist.replace(/\\/g, '/')
+  const relative =
+    p.startsWith('/') || /^[A-Za-z]:/.test(p) || /(^|\/)\.\.(\/|$)/.test(p)
+      ? (p.replace(/\/+$/, '').split('/').pop() ?? p)
+      : p.replace(/^(\.\/)+/, '').replace(/\/+$/, '')
+  return `${relative}-${target}`
+}
+
+// A target's public URL when its section does not set one: `url`, and the
+// directory the target is published in (TASK-182). TASK-169 moves the
+// output to `<dist>/<target>/`, and this to `<url>/<target>`
+export const targetURL = (url: string, dist: string, target: string): string =>
+  `${url.replace(/\/+$/, '')}/${publishedDir(dist, target)}`
+
+// The targets whose URL `resolveConfig` derives
+const URL_TARGETS = Object.entries(targetFields)
+  .filter(([, fields]) => {
+    const url = (fields as Fields).url
+    return url?.kind === 'string' && url.derived === true
+  })
+  .map(([name]) => name)
+
+// Fills each target URL that no layer set. Each target's from its own `dist`,
+// which a `<target>:` section may change
+function deriveURLs(
+  config: Record<string, unknown>,
+  file: ConfigFile,
+  target: string | undefined,
+  overrides: ConfigFile
+): Record<string, unknown> {
+  for (const name of URL_TARGETS) {
+    const section = config[name] as Record<string, unknown>
+    if (section.url !== undefined) continue
+    const shared = name === target ? config : layerShared(file, name, overrides)
+    config[name] = {
+      ...section,
+      url: targetURL(config.url as string, shared.dist as string, name),
+    }
+  }
+  return config
+}
+
+// Every key at its default, the target URLs derived from `url`'s, fresh
+// each time
+export const configDefaults = (): Config => resolveConfig({})
+
 // The config one target builds with: defaults ← config.yml ← its `<target>:`
 // section ← the overrides (a --config file, then CLI flags) ← their section
 // for the target. With no target, the sections are left out. Each target's
 // own keys come from its section, whichever target is building, so that any
-// task can read them
+// task can read them. Then the target URLs no layer set, from `url`
 export function resolveConfig(
   file: ConfigFile,
   target?: string,
   overrides: ConfigFile = {}
 ): Config {
-  const sectionOf = (layer: ConfigFile, name?: string): unknown =>
-    name ? (layer as Record<string, unknown>)[name] : undefined
-
-  let config = configDefaults() as Record<string, unknown>
+  let config = layerShared(file, target, overrides)
   for (const layer of [file, overrides]) {
-    config = mergeConfig(config, pick(layer, [...PROJECT_KEYS, ...SHARED_KEYS]))
-    config = mergeConfig(config, pick(sectionOf(layer, target), SHARED_KEYS))
     for (const [name, fields] of Object.entries(targetFields)) {
       config = mergeConfig(config, {
         [name]: pick(sectionOf(layer, name), Object.keys(fields)),
@@ -333,7 +416,7 @@ export function resolveConfig(
       })
     }
   }
-  return config as Config
+  return deriveURLs(config, file, target, overrides) as unknown as Config
 }
 
 export interface ConfigIssue {

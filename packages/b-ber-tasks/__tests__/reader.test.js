@@ -399,6 +399,19 @@ describe('task: reader', () => {
     expect(await readIndex()).toContain('"bookURL":"/reader/epub/book-id"')
   })
 
+  // books.json's URLs lost a relative reader.url's leading slash, as they
+  // did `remote_url`'s, so the reader resolved them against its page
+  test("keeps a relative reader.url's leading slash in books.json", async () => {
+    await setup({ config: { reader: { url: '/reader/' } } })
+    await run()
+
+    const [book] = await fs.readJson(
+      path.join(project.dist, 'api', 'books.json')
+    )
+    expect(book.url).toBe('/reader/epub/book-id')
+    expect(book.cover).toBe('/reader/epub/book-id/OPS/images/cover.jpg')
+  })
+
   test('passes a failure to log.error and rejects with it', async () => {
     await setup()
     await fs.remove(path.join(project.dist, 'mimetype'))

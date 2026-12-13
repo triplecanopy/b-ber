@@ -76,6 +76,14 @@ Additional standards for this package:
   (`resolveConfig`). `mergeConfig` merges objects key by key and replaces
   arrays; do not use lodash `merge` or `defaultsDeep` for config, which merge
   arrays by index. `Project.config` is the checked file, without defaults.
+- **One `url`, and the target URLs derived from it** (TASK-182). `url` is
+  where the project's output is published, the public URL of what `bber
+  deploy` uploads (`remote_url` before). A target URL field marked `derived`
+  (`web.url`, `reader.url`) has no default of its own: `resolveConfig` fills
+  it with `targetURL(url, dist, target)`, `<url>/<dist>-<target>`, using that
+  target's own `dist`, unless a layer sets it. Code reads the resolved
+  `ctx.config.reader.url`, never `url` joined by hand. TASK-169's
+  `<dist>/<target>/` layout changes `targetURL`, and nothing else.
 - All file system operations use `fs-extra` rather than the native `fs` module.
 - Read and write YAML through `YamlAdaptor`, never `js-yaml` directly. Its
   schema and quoting rule keep js-yaml 3's results (dates, YAML 1.1 numbers,
