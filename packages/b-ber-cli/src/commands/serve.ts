@@ -24,7 +24,8 @@ const builder = (yargs: Argv) =>
     })
     .option('external', {
       alias: 'e',
-      describe: 'Serve from an externally accessible URL',
+      describe:
+        'Listen on every network interface, not only localhost, and open the network URL',
       type: 'boolean',
     })
     .help('h')

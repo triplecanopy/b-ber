@@ -11,6 +11,7 @@
     "Reader quality (reader-react)": 713,
     "Dependency health": 618,
     "EPUB spec compliance": 619,
-    "Build pipeline & directive redesign": 792
+    "Build pipeline & directive redesign": 792,
+    "Security": 878
   }
 }

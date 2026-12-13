@@ -66,15 +66,21 @@ const browserSyncMiddleware = (
 }
 
 // Serves the build's own directory, which config.yml's `dist` names. It used to
-// be `project-<build>` whatever `dist` said
+// be `project-<build>` whatever `dist` said.
+//
+// Browsersync listens on every interface unless told otherwise, so the build,
+// and its control panel on port 3001, were open to the whole network even
+// without `--external`. Only `--external` does that now (TASK-192)
 const init = (
   browserSync: BrowserSync,
   ctx: BuildContext,
-  reload: () => unknown
+  reload: () => unknown,
+  external: boolean
 ) =>
   new Promise<void>((resolve) => {
     const options = {
       port,
+      ...(external ? {} : { listen: 'localhost' }),
       open: false, // Opens browser programatically below
       // reloadDelay: 2000
       // reloadDebounce: 2000
@@ -121,7 +127,12 @@ const serve = async ({
   let update: () => Promise<void> = async () => {}
   const reload = () => update().then(() => browserSync.reload())
 
-  await init(browserSync, createBuildContext(project, target), reload)
+  await init(
+    browserSync,
+    createBuildContext(project, target),
+    reload,
+    Boolean(external)
+  )
 
   const url = browserSync.getOption('urls').get(location)
 
