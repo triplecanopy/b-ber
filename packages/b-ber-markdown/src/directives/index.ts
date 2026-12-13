@@ -1,23 +1,20 @@
 // The directive grammar of TASK-161: one block rule, a structure pass that
 // pairs blocks and reports diagnostics, and a tree, from which the document
 // renders (TASK-176). TASK-174 and TASK-175 ported every directive to the
-// rule.
+// rule. `directives` registers both halves: the parse (./rules.ts) and the
+// tree render (./render.ts). The parse entry registers only the first.
 
 import type { BlockRender, InlineRender } from '@canopycanopycanopy/b-ber-lib'
 import type MarkdownIt from 'markdown-it'
 import type { Family } from './registry'
-import { type ResolvedMedia, renderTokens } from './render'
+import { type ResolvedMedia, treeRender } from './render'
 import {
   type AfterBlock,
   blockSpan,
   type ClosedBy,
-  createRule,
-  EXIT_MARK,
   type InlineClaim,
-  LINE_INVALID,
 } from './rule'
-import { structure } from './structure'
-import { liftTree } from './tree'
+import { directiveRules, pureHost } from './rules'
 import type { DirectiveEnv, DirectiveHost } from './types'
 
 export { type Location, locate } from './diagnostics'
@@ -26,7 +23,7 @@ export { liftTree } from './tree'
 export type * from './types'
 
 export type { AfterBlock, ClosedBy, Family, InlineClaim, ResolvedMedia }
-export { blockSpan }
+export { blockSpan, directiveRules, pureHost }
 
 export interface DirectiveOptions {
   host?: DirectiveHost
@@ -53,13 +50,6 @@ export interface DirectiveOptions {
   nested?: { method(env: DirectiveEnv): DirectiveEnv }['method']
 }
 
-// The spec's behaviour: nothing is thrown, and nothing is shared outside the
-// parse
-export const pureHost: DirectiveHost = {
-  opened: () => {},
-  missingId: () => {},
-}
-
 export function directives(
   md: MarkdownIt.MarkdownIt,
   options: DirectiveOptions = {}
@@ -73,32 +63,6 @@ export function directives(
     inline = [],
   } = options
 
-  md.block.ruler.before(
-    'fence',
-    'directive',
-    createRule(host, afterBlock, inline),
-    {
-      alt: ['paragraph', 'reference', 'blockquote'],
-    }
-  )
-  md.core.ruler.after('block', 'directive_structure', structure)
-  md.core.ruler.push('directive_tree', (state) => {
-    const env = state.env as DirectiveEnv | undefined
-    if (env) env.tree = liftTree(state.tokens)
-  })
-
-  // Every render, a nested one included, renders from the tree. A block is
-  // built whole at its node, so its `directive_close` draws nothing of its
-  // own, nor does an `exit` that closes nothing. The closes were drawn from
-  // `state.cursor` until TASK-175, and from a render call of their own until
-  // TASK-176
-  md.renderer.rules[EXIT_MARK] = () => ''
-  md.renderer.rules[LINE_INVALID] = () => ''
-  md.renderer.render = (tokens, rendererOptions, env) =>
-    renderTokens(md, tokens, rendererOptions, (env ?? {}) as DirectiveEnv, {
-      blocks,
-      inline,
-      media,
-      nested,
-    })
+  directiveRules(md, { host, afterBlock, inline })
+  treeRender(md, { blocks, inline, media, nested })
 }

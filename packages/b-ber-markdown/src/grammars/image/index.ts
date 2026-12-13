@@ -7,16 +7,14 @@ import {
 } from '@canopycanopycanopy/b-ber-lib'
 import log from '@canopycanopycanopy/b-ber-logger'
 import fs from 'fs-extra'
-import isUndefined from 'lodash/isUndefined'
 import figure from '../../parsers/figure'
 import {
   INLINE_DIRECTIVE_MARKER,
   INLINE_DIRECTIVE_MARKER_MIN_LENGTH,
 } from '../../shapes'
 import { attributesObject, htmlId } from '../attributes'
+import { MARKER_OPEN_RE, validate } from './claim'
 import { createFigure, createFigureInline } from './image'
-
-const MARKER_OPEN_RE = /(figure(?:-inline)?)(?::([^\s]+)(\s?.*)?)?$/
 
 function prepare({
   node,
@@ -59,21 +57,6 @@ function prepare({
     mediaType,
     id: figureId,
   }
-}
-
-const validate = (params: string, line: number, env: DocumentEnv) => {
-  const match = params.trim().match(MARKER_OPEN_RE)
-  if (!match) return false
-
-  const [, , id, source] = match
-  if (isUndefined(id) || isUndefined(source)) {
-    // Images require `id` and `source`
-    throw log.error(
-      `Missing [id] or [source] attribute for [figure] directive${env.document.fileName}.md:${line}`
-    )
-  }
-
-  return true
 }
 
 const render =

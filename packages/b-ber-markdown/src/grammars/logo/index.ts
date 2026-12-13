@@ -7,8 +7,8 @@ import {
   INLINE_DIRECTIVE_MARKER_MIN_LENGTH,
 } from '../../shapes'
 import { attributesList, attributesObject, htmlId } from '../attributes'
+import { validate } from './claim'
 
-const MARKER_RE = /^logo/
 const DIRECTIVE_RE = /(logo)(?::([^\s]+)(\s?.*)?)?$/
 
 // A logo: its image in a figure
@@ -60,9 +60,7 @@ export default {
   renderer: () => ({
     marker: INLINE_DIRECTIVE_MARKER,
     minMarkers: INLINE_DIRECTIVE_MARKER_MIN_LENGTH,
-    validate(params: string) {
-      return params.trim().match(MARKER_RE)
-    },
+    validate,
     render,
   }),
 }

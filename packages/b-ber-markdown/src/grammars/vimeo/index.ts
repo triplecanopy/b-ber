@@ -21,6 +21,7 @@ import {
   attributesString,
   htmlId,
 } from '../attributes'
+import { validate } from './claim'
 import {
   bBerAttributes,
   createUnsupportedInline,
@@ -32,7 +33,6 @@ import {
   vimeoAttributesTransformer,
 } from './helpers'
 
-const MARKER_RE = /^(vimeo)/
 const DIRECTIVE_RE = /(vimeo(?:-inline)?)(?::([^\s]+)(\s+.*)?)?$/
 
 interface PrepareArgs extends RendererReference {
@@ -176,7 +176,7 @@ export default {
   renderer: ({ instance }: RendererReference) => ({
     marker: INLINE_DIRECTIVE_MARKER,
     minMarkers: INLINE_DIRECTIVE_MARKER_MIN_LENGTH,
-    validate: (params: string) => params.trim().match(MARKER_RE),
+    validate,
     render: render({ instance }),
   }),
 }

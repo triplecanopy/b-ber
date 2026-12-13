@@ -1,21 +1,27 @@
 // The parse without the render: what `bber check` runs (b-ber-validator).
 // Published as the package's `/parse` subpath, the one entry point a checker
-// imports, so that consolidating the directive packages (TASK-179) changes
-// only its name.
+// imports.
 //
-// It is the build's own parse: the same markdown-it instance setup, every
-// plugin registered in the same order, so the two cannot disagree about a
-// document (#797). The one difference is the host. The build's throws on a
-// duplicate or missing id, as the build always has; this one leaves both as
-// diagnostics, so that one run reports every problem in a file.
+// It is the build's own parse: the same markdown-it options and every rule
+// that parses, registered in the same order by the same code (./parser.ts),
+// so the two cannot disagree about a document (#797). Two things differ. The
+// build's host throws on a duplicate or missing id, as the build always has;
+// this one leaves both as diagnostics, so that one run reports every problem
+// in a file. And the build renders a document's notes page as its footnotes
+// are parsed; this parse does not.
 //
-// The grammar packages are still loaded, since the single-line directives'
-// claims, the gallery items and the footnotes are parsed by code that lives
-// beside their renderers until TASK-179 folds them in. Nothing here renders.
+// It loads none of the render half: no grammar's render, no XHTML builder or
+// tree render, no b-ber-templates, no highlight.js (TASK-179). b-ber-lib is
+// loaded, for the attribute helpers, the front matter's guide items and the
+// env's defaults; until TASK-173 deletes `State`, b-ber-lib's one bundle
+// still brings it in.
 
 import path from 'node:path'
-import { type Diagnostic, pureHost, type TreeRoot } from './directives'
-import { MarkdownRenderer } from './index'
+import MarkdownIt from 'markdown-it'
+import { pureHost } from './directives/rules'
+import type { Diagnostic, TreeRoot } from './directives/types'
+import { withDefaults } from './env'
+import { markdownItOptions, useParse } from './parser'
 
 export { type Location, locate } from './directives/diagnostics'
 export type {
@@ -33,8 +39,14 @@ export interface ParsedDocument {
   tree: TreeRoot
 }
 
-// Made on first use: a markdown-it instance with every plugin is not free
-let parser: MarkdownRenderer | undefined
+// Made on first use: a markdown-it instance with every rule is not free
+let parser: MarkdownIt.MarkdownIt | undefined
+
+const createParser = (): MarkdownIt.MarkdownIt => {
+  const md = new MarkdownIt(markdownItOptions)
+  useParse(md, { host: pureHost, footnotes: () => {} })
+  return md
+}
 
 // Parses `source` as the build parses it. `file` is the name the diagnostics
 // carry, as the build names them: `_markdown/<name>.md`. The parse is the same
@@ -45,8 +57,9 @@ let parser: MarkdownRenderer | undefined
 // use (`figure` without a `source`), and front matter with a `type` and no
 // `title` (#735)
 export function parse(source: string, file: string): ParsedDocument {
-  parser ??= new MarkdownRenderer(pureHost)
-  const env = parser.parse(path.basename(file, '.md'), source, { file })
+  parser ??= createParser()
+  const env = withDefaults(path.basename(file, '.md'), { file })
+  parser.parse(source, env)
   return {
     diagnostics: env.diagnostics ?? [],
     tree: env.tree ?? { type: 'root', children: [] },

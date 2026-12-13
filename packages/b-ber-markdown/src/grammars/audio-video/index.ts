@@ -21,6 +21,7 @@ import {
   htmlId,
   toAlias,
 } from '../attributes'
+import { validate } from './claim'
 import {
   createIFrame,
   createLocalMediaSources,
@@ -39,7 +40,6 @@ import {
   webOnlyAttributes,
 } from './helpers'
 
-const MARKER_RE = /^(video|audio)/
 const DIRECTIVE_RE =
   /(audio(?:-inline)?|video(?:-inline)?)(?::([^\s]+)(\s+.*)?)?$/
 
@@ -239,7 +239,7 @@ export default {
   renderer: ({ instance }: RendererReference) => ({
     marker: INLINE_DIRECTIVE_MARKER,
     minMarkers: INLINE_DIRECTIVE_MARKER_MIN_LENGTH,
-    validate: (params: string) => params.trim().match(MARKER_RE),
+    validate,
     render: render({ instance }),
   }),
 }

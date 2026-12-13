@@ -7,6 +7,7 @@ import {
   INLINE_DIRECTIVE_MARKER,
   INLINE_DIRECTIVE_MARKER_MIN_LENGTH,
 } from '../../shapes'
+import { validate } from './claim'
 import {
   createIframe,
   createIframeInline,
@@ -14,7 +15,6 @@ import {
   prepare,
 } from './helpers'
 
-const MARKER_RE = /^(iframe)/
 const DIRECTIVE_RE = /(iframe(?:-inline)?)(?::([^\s]+)(\s+.*)?)?$/
 
 const render =
@@ -62,7 +62,7 @@ export default {
   renderer: ({ instance }: RendererReference) => ({
     marker: INLINE_DIRECTIVE_MARKER,
     minMarkers: INLINE_DIRECTIVE_MARKER_MIN_LENGTH,
-    validate: (params: string) => params.trim().match(MARKER_RE),
+    validate,
     render: render({ instance }),
   }),
 }

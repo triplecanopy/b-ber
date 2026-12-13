@@ -1,26 +1,17 @@
-import path from 'node:path'
 import {
   type DocumentEnv,
   type DocumentInput,
   type DocumentResult,
-  type FootnoteNumbering,
-  getTarget,
   nestedEnv,
 } from '@canopycanopycanopy/b-ber-lib'
 import hljs from 'highlight.js'
 import MarkdownIt from 'markdown-it'
-import markdownItFrontmatter from 'markdown-it-front-matter'
-import {
-  blockSpan,
-  type Diagnostic,
-  type DirectiveEnv,
-  type DirectiveHost,
-  directives,
-} from './directives'
+import type { Diagnostic, DirectiveHost } from './directives'
+import { treeRender } from './directives/render'
+import { emptyResult, type RenderEnv, withDefaults } from './env'
 import markdownItAudioVideo from './grammars/audio-video'
 import markdownItDialogue from './grammars/dialogue'
 import markdownItFootnotePlugin from './grammars/footnotes'
-import markdownItFrontmatterPlugin from './grammars/frontmatter'
 import markdownItGallery from './grammars/gallery'
 import markdownItIframe from './grammars/iframe'
 import markdownItImage from './grammars/image'
@@ -31,15 +22,12 @@ import markdownItSection from './grammars/section'
 import markdownItSpread from './grammars/spread'
 import markdownItVimeo from './grammars/vimeo'
 import { legacyHost } from './legacy-host'
-import markdownItFootnote, { Counter } from './parsers/footnotes'
-import { markGalleryItems } from './parsers/gallery'
+import { inlineClaims, markdownItOptions, useParse } from './parser'
+
+export { createFootnoteNumbering, type RenderEnv } from './env'
 
 const LINE_BREAK = '\n'
 const SPACE = ' '
-
-// The env of one render: the directive rule's diagnostics and tree, and the
-// document the grammars read and write (b-ber-lib's `DocumentEnv`)
-export type RenderEnv = DirectiveEnv & DocumentEnv
 
 // A document's XHTML, and everything rendering it collected for the build
 export interface RenderedDocument extends DocumentResult {
@@ -47,45 +35,13 @@ export interface RenderedDocument extends DocumentResult {
   diagnostics: Diagnostic[]
 }
 
-// The book's footnote numbering, which the build makes once and passes to
-// every document it renders (see b-ber-lib's `FootnoteNumbering`)
-export const createFootnoteNumbering = (): FootnoteNumbering => new Counter()
-
-const emptyResult = (): DocumentResult => ({
-  figures: [],
-  footnotes: [],
-  guide: [],
-  frontMatter: [],
-  remoteAssets: [],
-})
-
-// What a document is taken to be when its render is given less, as in tests:
-// an epub of `_project` with no media, the first document of its book
-const defaultDocument = (fileName: string): DocumentInput => ({
-  fileName,
-  title: fileName,
-  target: getTarget('epub'),
-  images: (name) => path.join('_project', '_images', name),
-  audio: [],
-  video: [],
-  media: {},
-  groupFootnotes: true,
-  figuresBefore: 0,
-  footnotesBefore: 0,
-  footnotes: createFootnoteNumbering(),
-})
-
-// The env of a render or a parse, with what it does not give taken from
-// `defaultDocument`
-const withDefaults = (
-  fileName: string,
-  env: Partial<RenderEnv> & { document?: Partial<DocumentInput> }
-): RenderEnv => {
-  env.document = { ...defaultDocument(fileName), ...env.document }
-  env.result ??= emptyResult()
-  env.diagnostics ??= []
-  env.file ??= `_markdown/${fileName}.md`
-  return env as RenderEnv
+// Each single-line directive's grammar, by the family its claim names
+const INLINE_GRAMMARS = {
+  figure: markdownItImage,
+  'audio-video': markdownItAudioVideo,
+  vimeo: markdownItVimeo,
+  iframe: markdownItIframe,
+  logo: markdownItLogo,
 }
 
 export class MarkdownRenderer {
@@ -98,10 +54,7 @@ export class MarkdownRenderer {
   constructor(host: DirectiveHost = legacyHost()) {
     // Instance of MarkdownIt class
     this.markdownIt = new MarkdownIt({
-      html: true,
-      xhtmlOut: true,
-      breaks: false,
-      linkify: false,
+      ...markdownItOptions,
 
       // Syntax highlighting using highlight.js
       highlight: (str: string, lang: string): string => {
@@ -126,41 +79,25 @@ export class MarkdownRenderer {
       },
     }
 
-    // b-ber-parser-gallery marked gallery items once a gallery's or a
-    // spread's tokens were complete, inside every gallery
-    const galleryItems = (state: MarkdownIt.StateBlock) => {
-      const { isOpen, isClose } = blockSpan('gallery')
-      markGalleryItems(
-        this.markdownIt,
-        state.tokens,
-        isOpen,
-        isClose,
-        state.env as RenderEnv
-      )
-    }
-
-    // The single-line directives, in the order their plugins were registered
-    const inline = (
-      [
-        ['figure', markdownItImage],
-        ['audio-video', markdownItAudioVideo],
-        ['vimeo', markdownItVimeo],
-        ['iframe', markdownItIframe],
-        ['logo', markdownItLogo],
-      ] as const
-    ).map(([family, grammar]) => {
-      const { validate, render } = grammar.renderer(reference)
-      return { family, validate, render }
+    // The parse, as the parse entry has it, with the notes page rendered from
+    // each document's footnotes (./parser.ts)
+    useParse(this.markdownIt, {
+      host,
+      footnotes: markdownItFootnotePlugin(this),
     })
+
+    // Each single-line directive renders with its grammar, claimed as the
+    // parse claims it
+    const inline = inlineClaims.map((claim) => ({
+      ...claim,
+      render: INLINE_GRAMMARS[claim.family].renderer(reference).render,
+    }))
 
     const section = markdownItSection.renderer()
     const pullquote = markdownItPullquote.renderer(reference)
 
-    // The directive rule takes every directive over from its parser
-    // (TASK-174 and TASK-175), at the place in the rule order the first of
-    // them had, and renders each with its grammar as before
-    this.markdownIt.use(directives, {
-      host,
+    // Every directive renders with its grammar, from the tree
+    treeRender(this.markdownIt, {
       blocks: {
         section: section.render,
         pullquote: pullquote.render,
@@ -168,6 +105,7 @@ export class MarkdownRenderer {
         gallery: markdownItGallery.renderer({}).render,
         spread: markdownItSpread.renderer().render,
       },
+      inline,
       // A `media` line is resolved for the target being built when it
       // renders. It used to be spliced into the Markdown before the parse
       media: (type, id, env: RenderEnv) =>
@@ -178,41 +116,7 @@ export class MarkdownRenderer {
           media: env.document.media,
         }),
       nested: (env: RenderEnv) => nestedEnv(env),
-      afterBlock: { gallery: galleryItems, spread: galleryItems },
-      inline,
     })
-
-    // markdown-it-front-matter calls back with the front matter alone, from
-    // inside its block rule. Its rule is wrapped so that the callback is given
-    // the env of the parse it is in; nothing is kept once the rule returns
-    const frontMatter = markdownItFrontmatterPlugin()
-    let parsing: RenderEnv | undefined
-    markdownItFrontmatter(
-      {
-        block: {
-          ruler: {
-            before: (beforeName, ruleName, rule, options) =>
-              this.markdownIt.block.ruler.before(
-                beforeName,
-                ruleName,
-                (state, startLine, endLine, silent) => {
-                  const outer = parsing
-                  parsing = state.env as RenderEnv
-                  try {
-                    return rule(state, startLine, endLine, silent)
-                  } finally {
-                    parsing = outer
-                  }
-                },
-                options
-              ),
-          },
-        },
-      } as MarkdownIt.MarkdownIt,
-      (meta) => frontMatter(meta, parsing as RenderEnv)
-    )
-
-    this.markdownIt.use(markdownItFootnote, markdownItFootnotePlugin(this))
   }
 
   template(meta: string, fileName: string): string {

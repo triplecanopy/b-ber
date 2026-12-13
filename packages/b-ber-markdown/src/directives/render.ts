@@ -21,7 +21,7 @@ import type {
 import type MarkdownIt from 'markdown-it'
 import { h, serialize } from '../xhtml'
 import type { Family, InlineFamily } from './registry'
-import { INLINE_TOKEN, type InlineClaim } from './rule'
+import { EXIT_MARK, INLINE_TOKEN, type InlineClaim, LINE_INVALID } from './rule'
 import { liftTree, mediaLine } from './tree'
 import {
   type DirectiveEnv,
@@ -191,4 +191,25 @@ export function renderTokens(
 
   const tree = liftTree(tokens)
   return serialize(h.fragment(tree.children.map(renderNode)))
+}
+
+// The render half of the directive grammar. Every render, a nested one
+// included, renders from the tree. A block is built whole at its node, so its
+// `directive_close` draws nothing of its own, nor does an `exit` that closes
+// nothing. The closes were drawn from `state.cursor` until TASK-175, and from
+// a render call of their own until TASK-176
+export function treeRender(
+  md: MarkdownIt.MarkdownIt,
+  options: TreeRenderOptions
+): void {
+  md.renderer.rules[EXIT_MARK] = () => ''
+  md.renderer.rules[LINE_INVALID] = () => ''
+  md.renderer.render = (tokens, rendererOptions, env) =>
+    renderTokens(
+      md,
+      tokens,
+      rendererOptions,
+      (env ?? {}) as DirectiveEnv,
+      options
+    )
 }
