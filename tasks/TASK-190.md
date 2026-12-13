@@ -50,8 +50,10 @@ expected to render differently.
       unnecessary, and the rule's reproduction of the old shape
 - [x] Tests for tight lists and `maxNesting` around directive blocks
 - [x] `bber check`'s diagnostics are unchanged (TASK-178's agreement test)
-- [ ] Golden output unchanged (the kitchen-sink builds were diffed by hand
-      and are identical; the Playwright golden test is still to run); GitLab
+- [x] Golden output unchanged (the kitchen-sink builds were diffed by hand
+      and are identical, and the Playwright golden test passes for epub, web,
+      reader, sample and xml; the full e2e suite, `cli` and `chromium`, is
+      52 passed and 6 skipped, 2026-12-13); GitLab
       differential (per file and per book) and the `bber check` corpus run
       unchanged
 
