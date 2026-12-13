@@ -25,6 +25,7 @@ describe('withConfigFlags', () => {
     expect(names).toEqual([
       'src',
       'theme',
+      'url',
       'dist',
       'noindex',
       'footnotes.numbering',

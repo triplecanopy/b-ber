@@ -40,6 +40,8 @@ describe('templates.Project', () => {
     expect(Project.metadataYAML(projectPath).content).not.toMatch(/^\s+-/)
   })
 
+  // Except the target URLs, which follow `url` unless config.yml sets them
+  // (TASK-182)
   test('it writes a config file that mirrors default state', () => {
     const cwd = process.cwd()
     const projectDir = '/_project'
@@ -47,7 +49,8 @@ describe('templates.Project', () => {
     const yamlConfig = Project.configYAML(projectPath).content
     const configObj = YamlAdaptor.parse(yamlConfig)
 
-    expect(configObj).toEqual(state.config)
+    const { url: _reader, ...reader } = state.config.reader
+    expect(configObj).toEqual({ ...state.config, reader, web: {} })
   })
 
   // The exact text a new project's config.yml has: every default, under
@@ -61,12 +64,12 @@ describe('templates.Project', () => {
       [
         'src: _project',
         'theme: b-ber-theme-serif',
+        "url: 'http://localhost:4000/'",
         'dist: project',
         'noindex: false',
         'footnotes:',
         '  numbering: document',
         'reader:',
-        "  url: 'http://localhost:4000/project-reader'",
         '  layout: columns',
         '  downloads: []',
         '  controls:',
@@ -75,8 +78,7 @@ describe('templates.Project', () => {
         '    info: true',
         '    chapter: true',
         '    page: true',
-        'web:',
-        "  url: 'http://localhost:4000/project-web'",
+        'web: {}',
         'pdf:',
         '  calibre: {}',
         'deploy: {}',
@@ -93,7 +95,20 @@ describe('templates.Project', () => {
     const { reader } = YamlAdaptor.parse(yamlConfig)
 
     expect(reader.layout).toBe('scroll')
-    expect(reader.url).toBe('http://localhost:4000/project-reader')
+    expect(reader.url).toBeUndefined()
+  })
+
+  test('it writes a target URL the overrides set', () => {
+    const projectPath = path.join(process.cwd(), '/_project')
+    const yamlConfig = Project.configYAML(projectPath, {
+      url: 'https://example.com/book/',
+      web: { url: 'https://example.com/site/' },
+    }).content
+    const config = YamlAdaptor.parse(yamlConfig)
+
+    expect(config.url).toBe('https://example.com/book/')
+    expect(config.web.url).toBe('https://example.com/site/')
+    expect(config.reader.url).toBeUndefined()
   })
 
   test('javascripts() returns a file descriptor with application.js content', () => {
