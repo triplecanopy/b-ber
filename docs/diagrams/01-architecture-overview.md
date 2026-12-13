@@ -19,27 +19,27 @@ flowchart TD
         direction LR
         T_CLEAN["clean"] --> T_INIT["container\ncover\nscripts"]
         T_INIT --> T_STYLE["sass\ncopy"]
-        T_STYLE --> T_RENDER["render\nb-ber-markdown-renderer"]
+        T_STYLE --> T_RENDER["render\nb-ber-markdown"]
         T_RENDER --> T_POST["loi\nfootnotes\ninject"]
         T_POST --> T_PKG["opf\nb-ber-templates"]
         T_PKG --> T_FMT["format task\nepub · pdf · web · xml · mobi · reader"]
     end
 
-    subgraph MDR["Markdown rendering (inside render step)"]
+    subgraph MDR["b-ber-markdown (inside render step)"]
         MI["markdown-it\nparsing engine"]
-        GRAM["grammar-* (14 pkgs)\ncustom directive → HTML/XML"]
-        PARS["parser-* (5 pkgs)\nfootnotes · figures · gallery\nsection · dialogue"]
-        MI -->|"plugins"| GRAM
-        MI -->|"plugins"| PARS
+        PARSE["parse: directive rule,\nstructure pass, tree\n(/parse entry)"]
+        GRAM["src/grammars/*\ncustom directive → XHTML"]
+        MI -->|"rules"| PARSE
+        PARSE -->|"tree"| GRAM
     end
 
     subgraph FOUNDATION["Shared foundation (used by all layers above)"]
         direction LR
         LIB["b-ber-lib\nutility functions · State singleton"]
         LOG["b-ber-logger"]
-        SHAPES["b-ber-shapes-*\ndata contracts for directives,\nDublin Core, build sequences"]
+        SHAPES["b-ber-shapes-dublin-core\nDublin Core data contracts"]
         THEMES["b-ber-theme-*\nbase SCSS (serif · sans)"]
-        VAL["b-ber-validator"]
+        VAL["b-ber-validator\nbber check, on b-ber-markdown/parse"]
     end
 
     subgraph OUTPUT["_project/builds/"]
@@ -71,7 +71,7 @@ flowchart TD
 
 - [Package dependency graph](02-package-dependencies.md) — full internal dep map
 - [Build pipeline](03-build-pipeline.md) — step ordering and State flow
-- [Markdown rendering layer](04-markdown-rendering-layer.md) — grammar/parser detail
+- [Markdown rendering layer](04-markdown-rendering-layer.md) — the parse and the render
 - [Reader React](05-reader-react.md) — browser reader component tree
 - [Tooling matrix](06-tooling-matrix.md) — versions and build tooling per package
 - [External dependencies](07-external-dependencies.md) — version audit and staleness flags

@@ -2,10 +2,10 @@
 
 ## What This Is
 
-`b-ber-validator` is what `bber check` runs: a thin layer over the parse the build runs (TASK-178). `check(source, file)` parses a Markdown file with b-ber-markdown-renderer's `/parse` entry and returns its diagnostics; `report(source, diagnostic)` formats one as TASK-161 specifies. There is no grammar here. One grammar decides what is valid, so `bber check` and the build cannot disagree about a document (#797). The `validate` task in `b-ber-tasks` calls both.
+`b-ber-validator` is what `bber check` runs: a thin layer over the parse the build runs (TASK-178). `check(source, file)` parses a Markdown file with b-ber-markdown's `/parse` entry and returns its diagnostics; `report(source, diagnostic)` formats one as TASK-161 specifies. There is no grammar here. One grammar decides what is valid, so `bber check` and the build cannot disagree about a document (#797). The `validate` task in `b-ber-tasks` calls both.
 
 ```
-source → check (b-ber-markdown-renderer/parse: the build's parse, pureHost) → Diagnostic[] → report → text
+source → check (b-ber-markdown/parse: the build's parse, pureHost) → Diagnostic[] → report → text
 ```
 
 ## Key Files
@@ -31,8 +31,8 @@ Additional standards for this package:
 
 - All source files are `.ts`.
 - The build step (`npm run build`) runs `npm test` first; a failing test prevents the build from completing.
-- **Import the parse only from `@canopycanopycanopy/b-ber-markdown-renderer/parse`.** It is the one entry point this package depends on, so consolidating the directive packages (TASK-179) renames one import. Never import the renderer's main entry, the directive internals, or a grammar package here.
-- **No grammar here.** A new diagnostic, or a change to what one says, belongs in the parse (b-ber-markdown-renderer's `src/directives/`), where the build sees it too.
+- **Import the parse only from `@canopycanopycanopy/b-ber-markdown/parse`.** It is the one entry point this package depends on, and it loads none of the render half (TASK-179). Never import the package's main entry or its internals here.
+- **No grammar here.** A new diagnostic, or a change to what one says, belongs in the parse (b-ber-markdown's `src/directives/`), where the build sees it too.
 - The tests run against the renderer's **built** `/parse` entry, as published; build it first.
 - `report` returns text and writes nothing. The caller decides where it goes; `validate` writes it to stdout, because the logger trims each line of a message and would move the carets.
 - `check` throws where the build's parse throws on something other than the directive structure (a `figure` with no `source`; front matter with a `type` and no `title`). Those are not diagnostics yet (TASK-161's `missing-attribute`).

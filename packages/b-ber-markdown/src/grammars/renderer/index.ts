@@ -48,7 +48,7 @@ const renderer = <R>({
     // Ids used to be recorded in `state.cursor` here, which threw on a
     // duplicate and told the exit apart from another block's. The build's
     // directive rule does both now, per file (TASK-175), and no longer calls
-    // this, which b-ber-markdown-renderer's parsers did
+    // this, which b-ber-markdown's parsers did
     return Boolean(type)
   },
 })

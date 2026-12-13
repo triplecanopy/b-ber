@@ -26,7 +26,7 @@ read it through `State`.
 | `src/targets.ts`                 | Each target's build: its steps, in order, and what passes between them |
 | `src/step.ts`                    | `step(ctx, name, fn)`: one step, between the logger's start and stop events |
 | `src/context.ts`                 | What tasks read from the context: source and output paths, metadata, b-ber-lib's version |
-| `src/render/index.ts`            | Converts Markdown source files to XHTML via `b-ber-markdown-renderer` |
+| `src/render/index.ts`            | Converts Markdown source files to XHTML via `b-ber-markdown` |
 | `src/opf/Opf.ts`                 | Generates the EPUB OPF package document                               |
 | `src/opf/ManifestAndMetadata.ts` | Builds OPF manifest and Dublin Core metadata sections                 |
 | `src/opf/Navigation.ts`          | Builds NCX / navigation document                                      |

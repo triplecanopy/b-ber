@@ -11,7 +11,7 @@ Visual reference for the b-ber monorepo architecture. All diagrams use
 | [01-architecture-overview.md](01-architecture-overview.md) | Architecture Overview | What does b-ber do end-to-end, and what packages are involved? |
 | [02-package-dependencies.md](02-package-dependencies.md) | Package Dependency Graph | Which packages depend on which other packages in the monorepo? |
 | [03-build-pipeline.md](03-build-pipeline.md) | Build Pipeline | In what order do build steps run, and what does each step do? |
-| [04-markdown-rendering-layer.md](04-markdown-rendering-layer.md) | Markdown Rendering Layer | How do grammar and parser packages transform Markdown into EPUB XHTML? |
+| [04-markdown-rendering-layer.md](04-markdown-rendering-layer.md) | Markdown Rendering Layer | How does b-ber-markdown parse Markdown and its directives and render EPUB XHTML? |
 | [05-reader-react.md](05-reader-react.md) | Reader React | How does the browser reader work internally (components, store, pagination)? |
 | [06-tooling-matrix.md](06-tooling-matrix.md) | Tooling Matrix | What build tool / test runner / Node target does each package use? What is out of date? |
 | [07-external-dependencies.md](07-external-dependencies.md) | External Dependencies | Which deps are stale, deprecated, conflicting, or should be consolidated? |
@@ -28,10 +28,10 @@ test setup, and open issues.
 | [pkg/b-ber-tasks.md](pkg/b-ber-tasks.md) | b-ber-tasks | High (build orchestrator) |
 | [pkg/b-ber-cli.md](pkg/b-ber-cli.md) | b-ber-cli | High (entry point) |
 | [pkg/b-ber-reader-react.md](pkg/b-ber-reader-react.md) | b-ber-reader-react | High (user-facing reader) |
-| [pkg/b-ber-markdown-renderer.md](pkg/b-ber-markdown-renderer.md) | b-ber-markdown-renderer | High (rendering pipeline) |
+| [pkg/b-ber-markdown.md](pkg/b-ber-markdown.md) | b-ber-markdown | High (parse and rendering) |
 
-Grammar and parser packages share a common structure; their per-package pages
-will be added in a follow-up batch (TASK-017).
+The grammar and parser packages are part of b-ber-markdown since TASK-179
+(5.0), so they have no pages of their own.
 
 ## How to read these diagrams
 

@@ -42,7 +42,7 @@ const figure = (
   if (isIframe(type) || isVimeo(type)) {
     format = type
   } else if (isImage(mime)) {
-    // Only b-ber-grammar-image sets an image MIME type, and it always sets the
+    // Only the image grammar sets an image MIME type, and it always sets the
     // pixel dimensions
     format = getImageOrientation(width as number, height as number)
   } else if (isAudio(mime)) {

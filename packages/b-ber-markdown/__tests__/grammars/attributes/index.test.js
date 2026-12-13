@@ -198,7 +198,7 @@ describe('b-ber-grammar-attributes', () => {
   })
 })
 
-// For elements built with b-ber-markdown-renderer's builder (TASK-176)
+// For elements built with b-ber-markdown's builder (TASK-176)
 describe('attributesList, attributesQuery and commentLines', () => {
   it('gives the attributes attributesString writes, unescaped', () => {
     const obj = {

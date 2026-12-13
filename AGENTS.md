@@ -47,8 +47,8 @@ packages in this Lerna-managed monorepo.
 Author writes Markdown + YAML config + SCSS overrides
   → b-ber-cli orchestrates the build
   → b-ber-tasks runs ordered build steps (parse → render → package)
-  → b-ber-grammar-* transforms custom directives into HTML/XML
-  → b-ber-parser-* handles specific content types (figures, footnotes, etc.)
+  → b-ber-markdown parses the Markdown and its directives into a tree and
+    renders it as XHTML (its /parse entry alone serves b-ber-validator)
   → b-ber-lib provides shared utilities across all build steps
   → b-ber-templates generates EPUB container/manifest files
   → b-ber-theme-* provides base SCSS (serif, sans)
@@ -73,47 +73,25 @@ Author writes Markdown + YAML config + SCSS overrides
 | `b-ber-lib`               | `lib`               | Shared utilities used across the build pipeline               |
 | `b-ber-logger`            | `logger`            | Logging utility; use this instead of `console.log`            |
 | `b-ber-tasks`             | `tasks`             | Ordered build task definitions (parse, render, package, etc.) |
-| `b-ber-markdown-renderer` | `markdown-renderer` | Converts Markdown source to intermediate HTML                 |
 | `b-ber-validator`         | `validator`         | Validates OPF/NCX/spine output against EPUB spec              |
 
-### Grammar (directive transformers)
+### Markdown and directives
 
-These packages each handle one custom Markdown directive type. They transform
-b-ber-extended Markdown into the HTML/XML structures required for EPUB output.
+| Package          | Scope token | Purpose                                                                  |
+| ---------------- | ----------- | ------------------------------------------------------------------------ |
+| `b-ber-markdown` | `markdown`  | Parses Markdown and b-ber's directives into a tree; renders it as XHTML |
 
-| Package                     | Scope token           | Directive handled                          |
-| --------------------------- | --------------------- | ------------------------------------------ |
-| `b-ber-grammar-attributes`  | `grammar-attributes`  | Inline attribute blocks                    |
-| `b-ber-grammar-audio-video` | `grammar-audio-video` | Audio and video embeds                     |
-| `b-ber-grammar-dialogue`    | `grammar-dialogue`    | Dialogue markup                            |
-| `b-ber-grammar-footnotes`   | `grammar-footnotes`   | Footnote definitions and references        |
-| `b-ber-grammar-frontmatter` | `grammar-frontmatter` | Front matter (title page, copyright, etc.) |
-| `b-ber-grammar-gallery`     | `grammar-gallery`     | Image gallery layouts                      |
-| `b-ber-grammar-iframe`      | `grammar-iframe`      | Inline frame embeds                        |
-| `b-ber-grammar-image`       | `grammar-image`       | Single image directives                    |
-| `b-ber-grammar-logo`        | `grammar-logo`        | Logo/wordmark blocks                       |
-| `b-ber-grammar-media`       | `grammar-media`       | General media container                    |
-| `b-ber-grammar-pullquote`   | `grammar-pullquote`   | Pull-quote blocks                          |
-| `b-ber-grammar-renderer`    | `grammar-renderer`    | Core grammar rendering engine              |
-| `b-ber-grammar-section`     | `grammar-section`     | Section/chapter boundaries                 |
-| `b-ber-grammar-spread`      | `grammar-spread`      | Full-bleed spread images                   |
-| `b-ber-grammar-vimeo`       | `grammar-vimeo`       | Vimeo video embeds                         |
-
-### Parsers (content-type handlers)
-
-| Package                  | Scope token        | Purpose                                 |
-| ------------------------ | ------------------ | --------------------------------------- |
-| `b-ber-parser-dialogue`  | `parser-dialogue`  | Parses dialogue markup into HTML        |
-| `b-ber-parser-figure`    | `parser-figure`    | Parses figure/caption structures        |
-| `b-ber-parser-footnotes` | `parser-footnotes` | Parses footnote markers and definitions |
-| `b-ber-parser-gallery`   | `parser-gallery`   | Parses gallery directive content        |
-| `b-ber-parser-section`   | `parser-section`   | Parses section/chapter boundary markers |
+It holds what were 22 packages before 5.0 (TASK-179): the 15 `b-ber-grammar-*`
+packages (now `src/grammars/<name>`), the 5 `b-ber-parser-*` packages
+(`src/parsers/<name>`), `b-ber-shapes-directives` (`src/shapes`) and
+`b-ber-markdown-renderer`. Its `/parse` entry is the parse alone, loading no
+render code; b-ber-validator depends on that only. The old packages are
+deprecated on npm with the 5.0 release, and their scope tokens are retired.
 
 ### Shapes (data schemas)
 
 | Package                    | Scope token          | Purpose                                    |
 | -------------------------- | -------------------- | ------------------------------------------ |
-| `b-ber-shapes-directives`  | `shapes-directives`  | Data shapes for custom directive arguments |
 | `b-ber-shapes-dublin-core` | `shapes-dublin-core` | Dublin Core metadata schemas               |
 
 ### Templates and resources

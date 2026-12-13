@@ -1,5 +1,5 @@
 // pullquote and blockquote, each built whole as elements (TASK-176), where
-// b-ber-markdown-renderer's directive rule closes it (TASK-175)
+// b-ber-markdown's directive rule closes it (TASK-175)
 
 import type {
   BlockRender,

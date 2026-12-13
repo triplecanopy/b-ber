@@ -339,7 +339,7 @@ const attributesString = (
   reference?: Record<string, unknown>
 ): string => _buildAttrString(obj, reference)
 
-// The attributes for an element built with b-ber-markdown-renderer's builder,
+// The attributes for an element built with b-ber-markdown's builder,
 // in order, unescaped: the serializer escapes them (TASK-176). They are the
 // ones `attributesString` writes
 const attributesList = (

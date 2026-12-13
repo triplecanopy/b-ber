@@ -1,12 +1,12 @@
-// The shapes of the figures that b-ber-grammar-* directives add to
-// `state.figures`, which b-ber-tasks' `loi` task (and b-ber-grammar-image, for
+// The shapes of the figures that b-ber-markdown's directives add to
+// `state.figures`, which b-ber-tasks' `loi` task (and the image grammar, for
 // inline figures) hand to the templates in this directory. Each variant
 // describes what its template needs, which is the contract a directive has to
 // meet, not everything a directive happens to add.
 
 // Fields common to every figure, whichever directive produced it
 interface FigureBase {
-  // An HTML id, from b-ber-grammar-attributes' `htmlId`
+  // An HTML id, from b-ber-markdown's `htmlId`
   id: string
   // Path of the image, media file, iframe URL or Vimeo ID
   source: string
@@ -48,7 +48,7 @@ export interface MediaFigureData extends FigureBase {
 export interface IframeFigureData extends FigureBase {
   ref: string
   title: string
-  // Either may be a number: b-ber-grammar-iframe defaults `height` to 150
+  // Either may be a number: the iframe grammar defaults `height` to 150
   width: number | string
   height: number | string
   poster: string

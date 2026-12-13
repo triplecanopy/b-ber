@@ -1,14 +1,22 @@
-# `@canopycanopycanopy/b-ber-markdown-renderer`
+# `@canopycanopycanopy/b-ber-markdown`
 
-`b-ber-markdown-renderer` converts Markdown source files into XHTML for b-ber builds. It configures a `markdown-it` instance and registers all b-ber grammar plugins (section, pullquote, logo, image, audio/video, Vimeo, iframe, dialogue, gallery, spread, footnotes, frontmatter) as `markdown-it` plugins. It also runs a pre-processing step for media directives before handing content to `markdown-it`. The package exports a single `markdownRenderer` singleton; the `b-ber-tasks` render task calls `markdownRenderer.render(fileName, data)` to produce XHTML for each chapter.
+Markdown and b-ber's directives: the parse, the grammars and the XHTML
+render. `b-ber-markdown` configures a `markdown-it` instance with b-ber's
+directive rule and the grammars (section, pullquote, dialogue, gallery,
+spread, figure, audio and video, Vimeo, iframe, logo, media, footnotes,
+front matter), parses a document into a tree and renders it as XHTML.
 
-## Key exports
+Since 5.0 it replaces 22 packages, now deprecated: `b-ber-markdown-renderer`,
+the `b-ber-grammar-*` and `b-ber-parser-*` packages, and
+`b-ber-shapes-directives`.
 
-| Export                                    | Purpose                                                   |
-| ----------------------------------------- | --------------------------------------------------------- |
-| `markdownRenderer` (default)              | Singleton `MarkdownRenderer` instance                     |
-| `markdownRenderer.render(fileName, data)` | Runs pre-processing then renders Markdown to XHTML string |
-| `markdownRenderer.prepare(data)`          | Pre-processes raw Markdown (media directive expansion)    |
+## Entry points
+
+| Import                                           | Purpose                                                                                       |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| `@canopycanopycanopy/b-ber-markdown` (default)   | The `markdownRenderer` singleton; `renderDocument(document, source)` returns a document's XHTML and what it collected |
+| `@canopycanopycanopy/b-ber-markdown` (named)     | `MarkdownRenderer`, `createFootnoteNumbering`, and the `RenderEnv` and `RenderedDocument` types |
+| `@canopycanopycanopy/b-ber-markdown/parse`       | `parse(source, file)`: the build's parse without the render, returning the diagnostics and the tree; `locate` and the diagnostic types. Loads no render code |
 
 ## Dev
 

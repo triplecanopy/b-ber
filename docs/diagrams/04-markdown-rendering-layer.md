@@ -1,139 +1,83 @@
 # Markdown Rendering Layer
 
-How `b-ber-markdown-renderer` composes grammar and parser packages to
-transform extended Markdown into EPUB-compatible XHTML.
+How `b-ber-markdown` parses extended Markdown into a tree and renders it as
+EPUB-compatible XHTML. Until 5.0 this was 22 packages (`grammar-*`,
+`parser-*`, `shapes-directives` and `markdown-renderer`); TASK-179 made them
+one, with the old packages as directories under `src/`.
 
 ## Package composition
 
 ```mermaid
 graph TD
-    subgraph MDR["b-ber-markdown-renderer"]
-        MDIT["markdown-it\nparsing engine"]
-
-        subgraph BLOCK["Block-level grammar plugins"]
-            gr-sec["grammar-section\n::: section:id / ::: exit:id"]
-            gr-img["grammar-image\n::: image:id"]
-            gr-gal["grammar-gallery\n::: gallery:id"]
-            gr-spr["grammar-spread\n::: spread:id"]
-            gr-dial["grammar-dialogue\n::: dialogue:id"]
-            gr-av["grammar-audio-video\n::: audio:id / video:id"]
-            gr-iframe["grammar-iframe\n::: iframe:id"]
-            gr-logo["grammar-logo\n::: logo:id"]
-            gr-vim["grammar-vimeo\n::: vimeo:id"]
-            gr-pq["grammar-pullquote\n::: pullquote:id"]
-            gr-media["grammar-media\n::: media:id"]
+    subgraph PKG["b-ber-markdown"]
+        subgraph PARSE_HALF["The parse (src/parser.ts): what /parse loads"]
+            MDIT["markdown-it"]
+            RULES["directives/rules.ts\nblock rule · structure pass · tree"]
+            CLAIMS["grammars/*/claim.ts\nsingle-line claims: figure, audio-video,\nvimeo, iframe, logo"]
+            ATTR["grammars/attributes\nattribute parsing"]
+            FM["grammars/frontmatter\nguide items, metadata"]
+            P_FN["parsers/footnotes\nfootnote rules, Counter"]
+            P_GAL["parsers/gallery\ngallery items"]
+            SHAPES["shapes\ndirective names and attributes"]
+            MDIT --> RULES & FM & P_FN
+            RULES --> CLAIMS & P_GAL & SHAPES
+            P_GAL --> ATTR
         end
 
-        subgraph INLINE["Inline grammar plugins"]
-            gr-fn["grammar-footnotes\n[^ref]"]
-            gr-fm["grammar-frontmatter\nYAML front matter"]
+        subgraph RENDER_HALF["The render (src/index.ts): MarkdownRenderer"]
+            TREE_R["directives/render.ts\ntreeRender: renders from the tree"]
+            XHTML["xhtml.ts\nh() and serialize"]
+            GRAMS["grammars/*\nsection · pullquote · dialogue · gallery\nspread · image · audio-video · vimeo\niframe · logo · media · footnotes"]
+            TREE_R --> XHTML & GRAMS
         end
 
-        subgraph PARSER_PLUGINS["Parser plugins (markdown-it rules)"]
-            p-fn["parser-footnotes\nfootnote_def · footnote_ref\nfootnote_inline"]
-            p-gal["parser-gallery\ngallery figure parsing"]
-        end
-
-        MDIT --> BLOCK
-        MDIT --> INLINE
-        MDIT --> PARSER_PLUGINS
+        RENDER_HALF -->|"useParse, then treeRender"| PARSE_HALF
     end
 
-    subgraph PRIM["Grammar primitives"]
-        gr-rend["grammar-renderer\ncreateRenderer factory\nvalidates open/close pairs\ntracks cursor in State"]
-        gr-attr["grammar-attributes\nparses attribute blocks\n{ .class #id key=val }"]
-    end
-
-    subgraph PARSERS_STANDALONE["Standalone parsers (called by grammar packages)"]
-        p-sec["parser-section\nsection boundary markers"]
-        p-fig["parser-figure\nfigure / caption structures"]
-        p-dial["parser-dialogue\ndialogue markup"]
-    end
-
-    subgraph FOUNDATION["Shared foundation"]
-        lib["b-ber-lib · State"]
+    subgraph FOUNDATION["Other packages"]
+        lib["b-ber-lib\nDocumentEnv · node and render types"]
         log["b-ber-logger"]
-        shapes-dir["shapes-directives"]
-        tpl["b-ber-templates"]
+        tpl["b-ber-templates\nfigure markup"]
     end
 
-    %% Grammar packages depend on primitives
-    gr-sec & gr-gal & gr-spr & gr-dial --> gr-rend
-    gr-sec & gr-img & gr-gal & gr-spr & gr-dial & gr-av & gr-iframe & gr-logo & gr-vim & gr-pq --> gr-attr
-
-    %% Grammar packages depend on parsers
-    gr-sec & gr-pq --> p-sec
-    gr-img & gr-av & gr-iframe & gr-logo & gr-vim --> p-fig
-    gr-gal & gr-spr --> p-gal
-    gr-dial --> p-dial
-
-    %% Parser plugins depend on parsers
-    p-gal --> gr-attr
-
-    %% All depend on foundation
-    gr-rend & gr-attr --> lib & log & shapes-dir
-    p-sec & p-fig & p-dial --> lib & log & shapes-dir & tpl
-    p-fn & p-gal --> lib & log & shapes-dir & tpl
-    gr-fn & gr-fm --> lib
-    gr-media --> lib & log & shapes-dir
+    PARSE_HALF --> lib & log
+    GRAMS --> lib & log & tpl
+    VAL["b-ber-validator\n(bber check)"] -->|"/parse"| PARSE_HALF
+    TASKS["b-ber-tasks\n(render task)"] -->|"renderDocument"| RENDER_HALF
 ```
 
-## Directive syntax → HTML transformation
-
-Custom directives use a fenced-block syntax (three or more colons). The
-`grammar-renderer` factory enforces that every open directive has a matching
-close and that IDs are unique within a document.
+## A document, from source to XHTML
 
 ```mermaid
 flowchart LR
-    subgraph SOURCE["Markdown source"]
-        MD["::: section:chapter-01 {'title':'Chapter One'}\n\nContent paragraph.\n\n::: exit:chapter-01"]
+    MD["::: chapter:ch-01\n\nContent.\n\n::: exit:ch-01"] --> RULE
+
+    subgraph PARSE["parse"]
+        RULE["block rule\ndirective_open … directive_close\n(a real pair, closed at its exit)"]
+        STRUCT["structure pass\ndiagnostics, node on each token"]
+        LIFT["liftTree\nenv.tree"]
+        RULE --> STRUCT --> LIFT
     end
 
-    SOURCE --> TOKENISE
-
-    subgraph TOKENISE["markdown-it tokenisation"]
-        T1["fence_open token\ninfo = 'section:chapter-01 {...}'"]
-        T2["inline token\n'Content paragraph.'"]
-        T3["fence_close token\ninfo = 'exit:chapter-01'"]
+    subgraph RENDER["render (treeRender)"]
+        BLOCK["section grammar's render\ncalled at the opener"]
+        KIDS["children: markdown-it's rules"]
+        BUILD["the block, built whole\nfrom its children"]
+        BLOCK --> KIDS --> BUILD
     end
 
-    subgraph VALIDATE["grammar-renderer validateOpen()"]
-        V1["match markerOpen regex\nextract type + id"]
-        V2["check State.cursor\nfor duplicate id"]
-        V3["State.add('cursor', {type, id})\nif valid open"]
-        V1 --> V2 --> V3
-    end
-
-    subgraph RENDER_FN["grammar-section render()"]
-        R1["read id + attrs from token.info"]
-        R2["look up section metadata\nin State.spine"]
-        R3["emit: <section epub:type='...' id='...'>"]
-    end
-
-    T1 --> VALIDATE --> RENDER_FN --> HTML
-
-    subgraph HTML["XHTML output"]
-        H1["<section epub:type='chapter' id='chapter-01'>\n  <p>Content paragraph.</p>\n</section>"]
-    end
-
-    T2 --> HTML
-    T3 --> |"emit </section>"| HTML
+    LIFT --> BLOCK
+    BUILD --> OUT["serialize → XHTML"]
 ```
 
-## State mutations during rendering
+## Per-document state
 
-`b-ber-lib/State` is a shared mutable singleton. Grammar and parser plugins
-read from and write to it during rendering:
-
-| Plugin            | Reads                            | Writes                           |
-| ----------------- | -------------------------------- | -------------------------------- |
-| grammar-section   | `State.spine` (chapter metadata) | `State.cursor` (open directives) |
-| grammar-image     | `State.loi` (figure list)        | `State.loi`                      |
-| grammar-footnotes | —                                | `State.footnotes`                |
-| parser-footnotes  | `State.config.group_footnotes`   | `State.footnotes`                |
-| grammar-renderer  | `State.cursor`                   | `State.cursor` (add/remove)      |
-| All grammar-\*    | `State.build` (epub/web/pdf)     | —                                |
+Nothing in the package imports `State` (TASK-177). Each render's env carries
+b-ber-lib's `DocumentEnv`: `env.document` (what the build tells the
+grammars, read only: the file, the target, images, media, footnote
+numbering) and `env.result` (what the document collects: figures,
+footnotes, guide items, front matter, remote assets). Diagnostics go to
+`env.diagnostics`.
 
 ## See also
 
@@ -143,4 +87,5 @@ read from and write to it during rendering:
 - [Reader React](05-reader-react.md) — browser reader component tree
 - [Tooling matrix](06-tooling-matrix.md) — versions and build tooling per package
 - [External dependencies](07-external-dependencies.md) — version audit and staleness flags
+- [Package page: b-ber-markdown](pkg/b-ber-markdown.md)
 - [Diagram index](README.md)

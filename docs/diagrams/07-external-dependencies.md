@@ -1,5 +1,9 @@
 # External Dependencies
 
+> The `grammar-*`, `parser-*`, `shapes-directives` and `markdown-renderer`
+> packages named in this audit are one package, `b-ber-markdown`, since
+> TASK-179 (5.0).
+
 Version audit for key external dependencies across the monorepo.
 Groups by concern and flags staleness, deprecation, and consolidation targets.
 

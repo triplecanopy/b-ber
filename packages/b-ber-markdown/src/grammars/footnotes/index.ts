@@ -4,8 +4,8 @@ import {
   nestedEnv,
 } from '@canopycanopycanopy/b-ber-lib'
 
-// `self` is b-ber-markdown-renderer's MarkdownRenderer, which cannot be
-// imported here without a dependency cycle
+// `self` is the MarkdownRenderer (../../index.ts), which cannot be imported
+// here without an import cycle: it imports this module
 export default function markdownItFootnotePlugin(self: {
   // The parts of markdown-it's Renderer this plugin calls
   markdownIt: {

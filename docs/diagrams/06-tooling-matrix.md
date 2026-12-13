@@ -1,5 +1,9 @@
 # Tooling Matrix
 
+> The `grammar-*`, `parser-*`, `shapes-directives` and `markdown-renderer`
+> packages named in this audit are one package, `b-ber-markdown`, since
+> TASK-179 (5.0).
+
 Per-package audit of Node.js target, transpiler, test runner, module format,
 and build tooling. Use this to spot packages that are out of date or out of
 sync with the expected post-TASK-008 state.
@@ -147,7 +151,7 @@ converted in parallel batches.
 - [Architecture overview](01-architecture-overview.md) — data flow from source to output
 - [Package dependency graph](02-package-dependencies.md) — full internal dep map
 - [Build pipeline](03-build-pipeline.md) — step ordering and State flow
-- [Markdown rendering layer](04-markdown-rendering-layer.md) — grammar/parser detail
+- [Markdown rendering layer](04-markdown-rendering-layer.md) — the parse and the render
 - [Reader React](05-reader-react.md) — browser reader component tree
 - [External dependencies](07-external-dependencies.md) — version audit and staleness flags
 - [Diagram index](README.md)
