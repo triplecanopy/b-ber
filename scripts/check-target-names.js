@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 
-// Fails on a comparison with a target's name in render code: the grammar,
-// parser, renderer and template packages. Those branch on the target's
-// features (`state.target.features`, TASK-164), so that what a target
-// supports is declared once, in b-ber-lib's `Target.ts`, rather than spread
-// over 28 `state.build === 'reader'` checks as it was.
+// Fails on a comparison with a target's name in render code: b-ber-markdown
+// (the grammars, parsers and renderer) and b-ber-templates. Those branch on
+// the target's features (`state.target.features`, TASK-164), so that what a
+// target supports is declared once, in b-ber-lib's `Target.ts`, rather than
+// spread over 28 `state.build === 'reader'` checks as it was.
 //
-// Using the name as an identifier is fine: grammar-media's key into
+// Using the name as an identifier is fine: the media grammar's key into
 // media.yml, a log message. Comparing it is not.
 //
 //   node scripts/check-target-names.js
@@ -19,7 +19,7 @@ const ROOT = path.resolve(__dirname, '..')
 const TARGETS = ['epub', 'mobi', 'pdf', 'web', 'reader', 'sample', 'xml']
 
 // The packages whose source renders output
-const RENDER_PACKAGE = /^b-ber-(grammar-.+|parser-.+|markdown-renderer|templates)$/
+const RENDER_PACKAGE = /^b-ber-(markdown|templates)$/
 
 // The scaffold `bber new` writes is a project's own script, which may branch
 // on `window.bber.env`: that is one of the four places a target's name is

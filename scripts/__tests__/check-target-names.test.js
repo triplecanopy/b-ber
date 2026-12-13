@@ -41,14 +41,14 @@ describe('check-target-names renderSources', () => {
     path.relative(path.resolve(__dirname, '..', '..'), file)
   )
 
-  test('reads the grammar, parser, renderer and template packages', () => {
-    for (const pkg of [
-      'b-ber-grammar-section',
-      'b-ber-parser-figure',
-      'b-ber-markdown-renderer',
-      'b-ber-templates',
+  test('reads the grammars, parsers, renderer and templates', () => {
+    for (const dir of [
+      'b-ber-markdown/src/grammars/section',
+      'b-ber-markdown/src/parsers/figure',
+      'b-ber-markdown/src/directives',
+      'b-ber-templates/src',
     ]) {
-      expect(files.some((f) => f.startsWith(`packages/${pkg}/src/`))).toBe(true)
+      expect(files.some((f) => f.startsWith(`packages/${dir}/`))).toBe(true)
     }
   })
 

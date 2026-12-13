@@ -2,7 +2,7 @@
 // the build report the same diagnostics. #797 was a disagreement between them,
 // when b-ber-validator had a grammar of its own.
 //
-// The build's side is the build's renderer (b-ber-markdown-renderer's
+// The build's side is the build's renderer (b-ber-markdown's
 // singleton, with the host that throws), whose env collects the diagnostics
 // of the document's parse. Where the build stops on a duplicate or missing
 // id, `check` reports an error at the line the build names, and goes on.
@@ -10,8 +10,8 @@
 import path from 'node:path'
 import { types } from 'node:util'
 import log from '@canopycanopycanopy/b-ber-logger'
-import markdownRenderer from '@canopycanopycanopy/b-ber-markdown-renderer'
-import { locate } from '@canopycanopycanopy/b-ber-markdown-renderer/parse'
+import markdownRenderer from '@canopycanopycanopy/b-ber-markdown'
+import { locate } from '@canopycanopycanopy/b-ber-markdown/parse'
 import fs from 'fs-extra'
 import * as mocks from '../__mocks__'
 import { check } from '../src'

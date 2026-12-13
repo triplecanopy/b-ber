@@ -1,4 +1,4 @@
-import { locate } from '@canopycanopycanopy/b-ber-markdown-renderer/parse'
+import { locate } from '@canopycanopycanopy/b-ber-markdown/parse'
 import * as mocks from '../__mocks__'
 import { check, report } from '../src'
 

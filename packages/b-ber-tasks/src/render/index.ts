@@ -12,7 +12,7 @@ import log from '@canopycanopycanopy/b-ber-logger'
 import MarkdownRenderer, {
   createFootnoteNumbering,
   type RenderedDocument,
-} from '@canopycanopycanopy/b-ber-markdown-renderer'
+} from '@canopycanopycanopy/b-ber-markdown'
 import type { FigureData } from '@canopycanopycanopy/b-ber-templates/figures'
 import Xhtml from '@canopycanopycanopy/b-ber-templates/Xhtml'
 import fs from 'fs-extra'

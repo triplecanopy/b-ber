@@ -2,7 +2,7 @@ import {
   type Diagnostic,
   locate,
   type Span,
-} from '@canopycanopycanopy/b-ber-markdown-renderer/parse'
+} from '@canopycanopycanopy/b-ber-markdown/parse'
 import { paint, type Style } from './colors'
 
 export interface ReportOptions {
