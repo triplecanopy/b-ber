@@ -47,8 +47,8 @@ packages in this Lerna-managed monorepo.
 Author writes Markdown + YAML config + SCSS overrides
   → b-ber-cli orchestrates the build
   → b-ber-tasks runs ordered build steps (parse → render → package)
-  → b-ber-grammar-* transforms custom directives into HTML/XML
-  → b-ber-parser-* handles specific content types (figures, footnotes, etc.)
+  → b-ber-markdown parses the Markdown and its directives into a tree and
+    renders it as XHTML (its /parse entry alone serves b-ber-validator)
   → b-ber-lib provides shared utilities across all build steps
   → b-ber-templates generates EPUB container/manifest files
   → b-ber-theme-* provides base SCSS (serif, sans)
@@ -73,47 +73,25 @@ Author writes Markdown + YAML config + SCSS overrides
 | `b-ber-lib`               | `lib`               | Shared utilities used across the build pipeline               |
 | `b-ber-logger`            | `logger`            | Logging utility; use this instead of `console.log`            |
 | `b-ber-tasks`             | `tasks`             | Ordered build task definitions (parse, render, package, etc.) |
-| `b-ber-markdown-renderer` | `markdown-renderer` | Converts Markdown source to intermediate HTML                 |
 | `b-ber-validator`         | `validator`         | Validates OPF/NCX/spine output against EPUB spec              |
 
-### Grammar (directive transformers)
+### Markdown and directives
 
-These packages each handle one custom Markdown directive type. They transform
-b-ber-extended Markdown into the HTML/XML structures required for EPUB output.
+| Package          | Scope token | Purpose                                                                  |
+| ---------------- | ----------- | ------------------------------------------------------------------------ |
+| `b-ber-markdown` | `markdown`  | Parses Markdown and b-ber's directives into a tree; renders it as XHTML |
 
-| Package                     | Scope token           | Directive handled                          |
-| --------------------------- | --------------------- | ------------------------------------------ |
-| `b-ber-grammar-attributes`  | `grammar-attributes`  | Inline attribute blocks                    |
-| `b-ber-grammar-audio-video` | `grammar-audio-video` | Audio and video embeds                     |
-| `b-ber-grammar-dialogue`    | `grammar-dialogue`    | Dialogue markup                            |
-| `b-ber-grammar-footnotes`   | `grammar-footnotes`   | Footnote definitions and references        |
-| `b-ber-grammar-frontmatter` | `grammar-frontmatter` | Front matter (title page, copyright, etc.) |
-| `b-ber-grammar-gallery`     | `grammar-gallery`     | Image gallery layouts                      |
-| `b-ber-grammar-iframe`      | `grammar-iframe`      | Inline frame embeds                        |
-| `b-ber-grammar-image`       | `grammar-image`       | Single image directives                    |
-| `b-ber-grammar-logo`        | `grammar-logo`        | Logo/wordmark blocks                       |
-| `b-ber-grammar-media`       | `grammar-media`       | General media container                    |
-| `b-ber-grammar-pullquote`   | `grammar-pullquote`   | Pull-quote blocks                          |
-| `b-ber-grammar-renderer`    | `grammar-renderer`    | Core grammar rendering engine              |
-| `b-ber-grammar-section`     | `grammar-section`     | Section/chapter boundaries                 |
-| `b-ber-grammar-spread`      | `grammar-spread`      | Full-bleed spread images                   |
-| `b-ber-grammar-vimeo`       | `grammar-vimeo`       | Vimeo video embeds                         |
-
-### Parsers (content-type handlers)
-
-| Package                  | Scope token        | Purpose                                 |
-| ------------------------ | ------------------ | --------------------------------------- |
-| `b-ber-parser-dialogue`  | `parser-dialogue`  | Parses dialogue markup into HTML        |
-| `b-ber-parser-figure`    | `parser-figure`    | Parses figure/caption structures        |
-| `b-ber-parser-footnotes` | `parser-footnotes` | Parses footnote markers and definitions |
-| `b-ber-parser-gallery`   | `parser-gallery`   | Parses gallery directive content        |
-| `b-ber-parser-section`   | `parser-section`   | Parses section/chapter boundary markers |
+It holds what were 22 packages before 5.0 (TASK-179): the 15 `b-ber-grammar-*`
+packages (now `src/grammars/<name>`), the 5 `b-ber-parser-*` packages
+(`src/parsers/<name>`), `b-ber-shapes-directives` (`src/shapes`) and
+`b-ber-markdown-renderer`. Its `/parse` entry is the parse alone, loading no
+render code; b-ber-validator depends on that only. The old packages are
+deprecated on npm with the 5.0 release, and their scope tokens are retired.
 
 ### Shapes (data schemas)
 
 | Package                    | Scope token          | Purpose                                    |
 | -------------------------- | -------------------- | ------------------------------------------ |
-| `b-ber-shapes-directives`  | `shapes-directives`  | Data shapes for custom directive arguments |
 | `b-ber-shapes-dublin-core` | `shapes-dublin-core` | Dublin Core metadata schemas               |
 
 ### Templates and resources
@@ -470,6 +448,21 @@ Two workflows split the halves so neither needs a protection bypass:
 | -------- | ------- | ---- |
 | [`release-prepare.yml`](.github/workflows/release-prepare.yml) | manual (`workflow_dispatch`, pick `patch`/`minor`/`major`) | builds, tests, bumps versions, pushes `release/x.y.z`, opens a PR |
 | [`release-publish.yml`](.github/workflows/release-publish.yml) | push to `main` | rebuilds, tests, `lerna publish from-package`, tags `vx.y.z` |
+
+### Versioning
+
+Semver, with every package moving in lockstep (lerna's fixed mode).
+
+**The next release is `5.0.0`** (decided 2026-12-13). `main` has held
+breaking changes since `4.0.3`: #865 removed a published package, #866
+changed b-ber-validator's API, and TASK-179 replaces the 22 directive
+packages with b-ber-markdown. So pick **`major`** when cutting it.
+
+**Breaking changes merge when they are ready.** There is no holding branch
+and no "merge only once 5.0 is next" rule, which an older plan
+(TASK-160/161) used to keep `main` releasable as 4.x. Breaking work merged
+after `5.0.0` is cut waits for the next major. A fix that 4.x users need
+without upgrading is cut from the `v4.0.3` tag on a branch of its own.
 
 ### To cut a release
 

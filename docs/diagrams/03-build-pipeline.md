@@ -14,7 +14,7 @@ flowchart LR
     SASS["sass\ncompile SCSS\n→ CSS"] --> COPY
     COPY["copy\nassets + fonts\nto dist/"] --> SCRIPTS
     SCRIPTS["scripts\ncopy JS\nto dist/"] --> RENDER
-    RENDER["render\nMarkdown → XHTML\n(markdown-renderer)"] --> LOI
+    RENDER["render\nMarkdown → XHTML\n(b-ber-markdown)"] --> LOI
     LOI["loi\nlist of\nillustrations"] --> FOOTNOTES
     FOOTNOTES["footnotes\ncollect + write\nnotes.xhtml"] --> INJECT
     INJECT["inject\npatch xhtml\n(nav, ncx refs)"] --> OPF
@@ -45,11 +45,12 @@ flowchart TD
         FILES["glob .md files\nfrom _project/"]
         FILES --> |"one file at a time"| MDR
 
-        subgraph MDR["b-ber-markdown-renderer"]
-            MDIT["markdown-it instance\n+ registered plugins"]
-            MDIT --> GRAM["grammar-* plugins\nparse custom directives\n::: section:ch-01\n::: exit:ch-01"]
-            MDIT --> PARS["parser-* plugins\nfootnote markers\nfigure refs\nsection boundaries"]
-            GRAM & PARS --> XHTML["rendered XHTML string"]
+        subgraph MDR["b-ber-markdown"]
+            MDIT["markdown-it instance\n+ the parse's rules (parser.ts)"]
+            MDIT --> PARS["directive rule, footnotes,\nfront matter, gallery items\n::: chapter:ch-01\n::: exit:ch-01"]
+            PARS --> TREE["tree"]
+            TREE --> GRAM["src/grammars/*\nbuild each directive"]
+            GRAM --> XHTML["rendered XHTML string"]
         end
 
         XHTML --> WRITE["write .xhtml\nto dist/OPS/"]
@@ -74,7 +75,7 @@ flowchart TD
 
 - [Architecture overview](01-architecture-overview.md) — data flow from source to output
 - [Package dependency graph](02-package-dependencies.md) — full internal dep map
-- [Markdown rendering layer](04-markdown-rendering-layer.md) — grammar/parser detail
+- [Markdown rendering layer](04-markdown-rendering-layer.md) — the parse and the render
 - [Reader React](05-reader-react.md) — browser reader component tree
 - [Tooling matrix](06-tooling-matrix.md) — versions and build tooling per package
 - [External dependencies](07-external-dependencies.md) — version audit and staleness flags

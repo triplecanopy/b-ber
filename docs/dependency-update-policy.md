@@ -122,7 +122,7 @@ node ../../../b-ber-cli/dist/index.js check          # validates the project's M
 
 | Import site is in… | Check by hand |
 | ------------------ | ------------- |
-| `b-ber-grammar-*`, `b-ber-parser-*`, `b-ber-markdown-renderer` | The directive's output in a built EPUB or the reader (images, figures, footnotes, …) |
+| `b-ber-markdown` | The directive's output in a built EPUB or the reader (images, figures, footnotes, …) |
 | `b-ber-tasks/src/<task>/` | The build step it names (`cover`, `sass`, `opf`, `web`, `reader`, …) |
 | `b-ber-templates` | The generated container, OPF and NCX files, and figure markup |
 | `b-ber-lib` | Config and YAML loading: start a fresh project with `bber new`, then build it |

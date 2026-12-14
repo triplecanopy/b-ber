@@ -293,7 +293,7 @@ export const generateWebpubManifest = (
   return manifest
 }
 
-// b-ber-grammar-* utilities
+// Utilities the b-ber-grammar-* packages used (now b-ber-markdown's grammars)
 export const validatePosterImage = (asset: string, type: string): string => {
   const assetPath = state.src.images(asset)
 

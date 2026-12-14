@@ -2,9 +2,9 @@
 // grammars use, shared so that each package does not declare its own.
 //
 // They are declared here rather than imported from markdown-it because only
-// b-ber-markdown-renderer depends on markdown-it. Importing its types anywhere
+// b-ber-markdown depends on markdown-it. Importing its types anywhere
 // else makes tsdown inline all of them (~39 kB) into that package's
-// dist/index.d.ts. b-ber-markdown-renderer registers every plugin on a real
+// dist/index.d.ts. b-ber-markdown registers every plugin on a real
 // MarkdownIt instance, which is where these are checked against markdown-it's
 // own types.
 
@@ -21,13 +21,13 @@ export interface DirectiveToken {
   map: [number, number] | null
 }
 
-// A token pushed by b-ber-parser-figure. It stores the caption's markdown
+// A token pushed by b-ber-markdown's figure parser (parsers/figure). It stores the caption's markdown
 // source on `children`, where markdown-it keeps child tokens
 export interface FigureToken extends DirectiveToken {
   children?: string | null
 }
 
-// Book-wide footnote numbering: b-ber-parser-footnotes' `Counter`. Under
+// Book-wide footnote numbering: b-ber-markdown's footnote `Counter`. Under
 // `group_footnotes: false` the notes are numbered across the whole book, so
 // one is made per build and carries from one document to the next (five
 // published books rely on it). `page` is how many documents' footnotes the
@@ -111,9 +111,9 @@ export interface RendererInstance {
 
 // The XHTML a document renders to, built as a tree and serialized once
 // (TASK-176), so that every element b-ber writes is closed where it is
-// opened. b-ber-markdown-renderer's `xhtml` builds and serializes these. They
-// are declared here, with the rest of what the grammars and the renderer
-// share, because the grammars cannot depend on the renderer
+// opened. b-ber-markdown's `xhtml` builds and serializes these. They are
+// declared here, with the rest of what the grammars and the renderer share,
+// because the two were separate packages until TASK-179 made them one
 export type XhtmlNode =
   | XhtmlElement
   | XhtmlText
@@ -177,7 +177,7 @@ export interface XhtmlBuilder {
   fragment(children: XhtmlChild[]): XhtmlFragment
 }
 
-// How a block closed, as b-ber-markdown-renderer's directive rule decides it:
+// How a block closed, as b-ber-markdown's directive rule decides it:
 // at its own `exit`, at an outer block's `exit` that crossed it, or at the end
 // of its Markdown container
 export type ClosedBy = 'exit' | 'crossed-exit' | 'end'
@@ -224,7 +224,7 @@ export type InlineRender = (
   args: DirectiveRenderArgs<InlineDirective>
 ) => XhtmlNode
 
-// What b-ber-markdown-renderer passes to each grammar's `renderer` factory
+// What b-ber-markdown's renderer passes to each grammar's `renderer` factory
 export interface RendererReference {
   instance: RendererInstance
 }
@@ -350,8 +350,8 @@ export interface MarkdownItHost {
   renderer: { rules: Record<string, unknown> }
 }
 
-// What a grammar's `renderer` passes to b-ber-parser-section,
-// b-ber-parser-dialogue or b-ber-parser-gallery as the plugin's options
+// What a grammar's `renderer` passes to b-ber-markdown's section, dialogue or
+// gallery parser plugin as its options
 export interface ContainerPluginOptions {
   marker?: string
   minMarkers?: number
@@ -362,8 +362,8 @@ export interface ContainerPluginOptions {
   render: unknown
 }
 
-// What a grammar's `renderer` passes to b-ber-parser-figure as the plugin's
-// options
+// What a grammar's `renderer` passes to b-ber-markdown's figure parser
+// plugin as its options
 export interface FigurePluginOptions {
   // Called with the text after the marker and its line number; a falsy
   // result means the line is not this directive

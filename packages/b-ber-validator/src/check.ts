@@ -1,7 +1,7 @@
 import {
   type Diagnostic,
   parse,
-} from '@canopycanopycanopy/b-ber-markdown-renderer/parse'
+} from '@canopycanopycanopy/b-ber-markdown/parse'
 
 // What is wrong with a file's directives, in source order: the diagnostics of
 // the parse the build runs, so that `bber check` and the build cannot
@@ -9,6 +9,6 @@ import {
 // names it: `_markdown/<name>.md`.
 //
 // It throws where the build's parse throws on something other than the
-// directive structure (see b-ber-markdown-renderer's `parse`)
+// directive structure (see b-ber-markdown's `parse`)
 export const check = (source: string, file: string): Diagnostic[] =>
   parse(source, file).diagnostics

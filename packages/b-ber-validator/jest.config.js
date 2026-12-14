@@ -1,4 +1,4 @@
-// The parse is b-ber-markdown-renderer's built `/parse` entry, which
+// The parse is b-ber-markdown's built `/parse` entry, which
 // b-ber-validator depends on as it is published: the tests run against what
 // `bber check` runs. Build it first (`npm run build` does, in order)
 module.exports = {

@@ -12,37 +12,8 @@ graph LR
         tasks["b-ber-tasks"]
     end
 
-    subgraph RENDERING["Rendering pipeline"]
-        mdr["b-ber-markdown-renderer"]
-    end
-
-    subgraph GRAMMAR["Grammar packages (directive transformers)"]
-        gr-sec["grammar-section"]
-        gr-img["grammar-image"]
-        gr-gal["grammar-gallery"]
-        gr-spr["grammar-spread"]
-        gr-dial["grammar-dialogue"]
-        gr-av["grammar-audio-video"]
-        gr-iframe["grammar-iframe"]
-        gr-logo["grammar-logo"]
-        gr-vim["grammar-vimeo"]
-        gr-pq["grammar-pullquote"]
-        gr-fn["grammar-footnotes"]
-        gr-fm["grammar-frontmatter"]
-        gr-media["grammar-media"]
-    end
-
-    subgraph GRAMMAR_PRIM["Grammar primitives"]
-        gr-rend["grammar-renderer"]
-        gr-attr["grammar-attributes"]
-    end
-
-    subgraph PARSERS["Parser packages (content handlers)"]
-        p-sec["parser-section"]
-        p-fig["parser-figure"]
-        p-fn["parser-footnotes"]
-        p-gal["parser-gallery"]
-        p-dial["parser-dialogue"]
+    subgraph RENDERING["Markdown and directives"]
+        md["b-ber-markdown\n(grammars, parsers, shapes,\nrenderer; /parse entry)"]
     end
 
     subgraph CORE["Core library"]
@@ -53,7 +24,6 @@ graph LR
 
     subgraph FOUNDATION["Foundation (leaf nodes — no internal deps)"]
         log["b-ber-logger"]
-        shapes-dir["shapes-directives"]
         shapes-dc["shapes-dublin-core"]
         theme-serif["theme-serif"]
         theme-sans["theme-sans"]
@@ -64,44 +34,16 @@ graph LR
 
     %% Entry / orchestration
     cli --> tasks & lib & log & tpl
-    tasks --> lib & log & mdr & reader & res & tpl & val
+    tasks --> lib & log & md & reader & res & tpl & val
 
-    %% Rendering pipeline
-    mdr --> gr-sec & gr-img & gr-gal & gr-spr & gr-dial
-    mdr --> gr-av & gr-iframe & gr-logo & gr-vim & gr-pq
-    mdr --> gr-fn & gr-fm & gr-media
-    mdr --> p-fn & p-gal
-
-    %% Grammar primitives
-    gr-rend --> lib & log & shapes-dir
-    gr-attr --> lib & log & shapes-dir
-
-    %% Grammar packages
-    gr-sec --> gr-attr & gr-rend & lib & log & p-sec & shapes-dir
-    gr-img --> gr-attr & lib & log & p-fig & shapes-dir & tpl
-    gr-gal --> gr-attr & gr-rend & lib & p-gal
-    gr-spr --> gr-attr & gr-rend & lib & log & p-gal
-    gr-dial --> gr-attr & gr-rend & p-dial
-    gr-av --> gr-attr & lib & log & p-fig & shapes-dir
-    gr-iframe --> gr-attr & lib & log & p-fig & shapes-dir
-    gr-logo --> gr-attr & lib & log & p-fig & shapes-dir
-    gr-vim --> gr-attr & lib & log & p-fig & shapes-dir
-    gr-pq --> gr-attr & lib & log & p-sec & shapes-dir
-    gr-fn --> lib
-    gr-fm --> lib
-    gr-media --> lib & log & shapes-dir
-
-    %% Parsers
-    p-sec --> lib & log & shapes-dir & tpl
-    p-fig --> lib & log & shapes-dir & tpl
-    p-fn --> lib & log & shapes-dir & tpl
-    p-gal --> gr-attr & lib & log & shapes-dir & tpl
-    p-dial --> lib & log & shapes-dir & tpl
+    %% Markdown and directives. Until 5.0 these were 22 packages
+    %% (grammar-*, parser-*, shapes-directives, markdown-renderer), TASK-179
+    md --> lib & log & tpl
 
     %% Core library
     lib --> log & shapes-dc & theme-serif & theme-sans
     tpl --> lib & log
-    val -.->|"no internal deps"| val
+    val -->|"/parse only"| md
 
     %% Theme
     theme-sans --> theme-serif
@@ -111,20 +53,18 @@ graph LR
 
 | Layer                  | Packages                                                                                                                             |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| 0 — leaf               | logger, shapes-directives, shapes-dublin-core, theme-serif, theme-sans, resources, reader, reader-react, validator |
+| 0 — leaf               | logger, shapes-dublin-core, theme-serif, theme-sans, resources, reader, reader-react                                                 |
 | 1 — core lib           | b-ber-lib (→ logger, shapes, themes), b-ber-templates (→ lib, logger)                                                                |
-| 2 — grammar primitives | grammar-renderer, grammar-attributes (→ lib, logger, shapes-directives)                                                              |
-| 3 — parsers            | parser-\* (→ lib, logger, shapes-directives, templates)                                                                              |
-| 4 — grammars           | grammar-_ (→ grammar-renderer, grammar-attributes, parser-_, lib, logger, shapes-directives)                                         |
-| 5 — rendering          | b-ber-markdown-renderer (→ all grammar-\*, parser-footnotes, parser-gallery)                                                         |
-| 6 — pipeline           | b-ber-tasks (→ markdown-renderer, lib, logger, templates, validator, resources, reader)                            |
-| 7 — entry              | b-ber-cli (→ tasks, lib, logger, templates)                                                                        |
+| 2 — markdown           | b-ber-markdown (→ lib, logger, templates): the grammars, parsers and directive shapes, which were 22 packages before 5.0 (TASK-179) |
+| 3 — validator          | b-ber-validator (→ b-ber-markdown's `/parse` entry only)                                                                             |
+| 4 — pipeline           | b-ber-tasks (→ markdown, lib, logger, templates, validator, resources, reader)                                                       |
+| 5 — entry              | b-ber-cli (→ tasks, lib, logger, templates)                                                                                          |
 
 ## See also
 
 - [Architecture overview](01-architecture-overview.md) — data flow from source to output
 - [Build pipeline](03-build-pipeline.md) — step ordering and State flow
-- [Markdown rendering layer](04-markdown-rendering-layer.md) — grammar/parser detail
+- [Markdown rendering layer](04-markdown-rendering-layer.md) — the parse and the render
 - [Reader React](05-reader-react.md) — browser reader component tree
 - [Tooling matrix](06-tooling-matrix.md) — versions and build tooling per package
 - [External dependencies](07-external-dependencies.md) — version audit and staleness flags

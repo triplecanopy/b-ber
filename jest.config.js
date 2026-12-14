@@ -69,60 +69,17 @@ module.exports = {
     // Other TS-migrated packages — bypass stale dist/ artifacts
     '^@canopycanopycanopy/b-ber-logger$':
       '<rootDir>/packages/b-ber-logger/src/index.ts',
-    '^@canopycanopycanopy/b-ber-shapes-directives$':
-      '<rootDir>/packages/b-ber-shapes-directives/src/index.ts',
     '^@canopycanopycanopy/b-ber-shapes-dublin-core$':
       '<rootDir>/packages/b-ber-shapes-dublin-core/src/index.ts',
-    // Grammar packages
-    '^@canopycanopycanopy/b-ber-grammar-attributes$':
-      '<rootDir>/packages/b-ber-grammar-attributes/src/index.ts',
-    '^@canopycanopycanopy/b-ber-grammar-audio-video$':
-      '<rootDir>/packages/b-ber-grammar-audio-video/src/index.ts',
-    '^@canopycanopycanopy/b-ber-grammar-dialogue$':
-      '<rootDir>/packages/b-ber-grammar-dialogue/src/index.ts',
-    '^@canopycanopycanopy/b-ber-grammar-footnotes$':
-      '<rootDir>/packages/b-ber-grammar-footnotes/src/index.ts',
-    '^@canopycanopycanopy/b-ber-grammar-frontmatter$':
-      '<rootDir>/packages/b-ber-grammar-frontmatter/src/index.ts',
-    '^@canopycanopycanopy/b-ber-grammar-gallery$':
-      '<rootDir>/packages/b-ber-grammar-gallery/src/index.ts',
-    '^@canopycanopycanopy/b-ber-grammar-iframe$':
-      '<rootDir>/packages/b-ber-grammar-iframe/src/index.ts',
-    '^@canopycanopycanopy/b-ber-grammar-image$':
-      '<rootDir>/packages/b-ber-grammar-image/src/index.ts',
-    '^@canopycanopycanopy/b-ber-grammar-logo$':
-      '<rootDir>/packages/b-ber-grammar-logo/src/index.ts',
-    '^@canopycanopycanopy/b-ber-grammar-media$':
-      '<rootDir>/packages/b-ber-grammar-media/src/index.ts',
-    '^@canopycanopycanopy/b-ber-grammar-pullquote$':
-      '<rootDir>/packages/b-ber-grammar-pullquote/src/index.ts',
-    '^@canopycanopycanopy/b-ber-grammar-renderer$':
-      '<rootDir>/packages/b-ber-grammar-renderer/src/index.ts',
-    '^@canopycanopycanopy/b-ber-grammar-section$':
-      '<rootDir>/packages/b-ber-grammar-section/src/index.ts',
-    '^@canopycanopycanopy/b-ber-grammar-spread$':
-      '<rootDir>/packages/b-ber-grammar-spread/src/index.ts',
-    '^@canopycanopycanopy/b-ber-grammar-vimeo$':
-      '<rootDir>/packages/b-ber-grammar-vimeo/src/index.ts',
     // Templates package and its subpath imports (used by b-ber-tasks)
     '^@canopycanopycanopy/b-ber-templates/(.+)$':
       '<rootDir>/packages/b-ber-templates/src/$1',
     '^@canopycanopycanopy/b-ber-templates$':
       '<rootDir>/packages/b-ber-templates/src/index.ts',
-    // Markdown renderer
-    '^@canopycanopycanopy/b-ber-markdown-renderer$':
-      '<rootDir>/packages/b-ber-markdown-renderer/src/index.ts',
-    // Parser packages
-    '^@canopycanopycanopy/b-ber-parser-dialogue$':
-      '<rootDir>/packages/b-ber-parser-dialogue/src/index.ts',
-    '^@canopycanopycanopy/b-ber-parser-figure$':
-      '<rootDir>/packages/b-ber-parser-figure/src/index.ts',
-    '^@canopycanopycanopy/b-ber-parser-footnotes$':
-      '<rootDir>/packages/b-ber-parser-footnotes/src/index.ts',
-    '^@canopycanopycanopy/b-ber-parser-gallery$':
-      '<rootDir>/packages/b-ber-parser-gallery/src/index.ts',
-    '^@canopycanopycanopy/b-ber-parser-section$':
-      '<rootDir>/packages/b-ber-parser-section/src/index.ts',
+    // The directive parse, the grammars and the render (TASK-179). Its `/parse`
+    // subpath is left to resolve to the built entry, as b-ber-validator runs it
+    '^@canopycanopycanopy/b-ber-markdown$':
+      '<rootDir>/packages/b-ber-markdown/src/index.ts',
   },
   testEnvironment: 'jest-environment-jsdom-global',
   testMatch: [

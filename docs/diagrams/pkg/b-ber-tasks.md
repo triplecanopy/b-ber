@@ -15,7 +15,7 @@ graph LR
 
     tasks --> lib["b-ber-lib"]
     tasks --> log["b-ber-logger"]
-    tasks --> mdr["b-ber-markdown-renderer"]
+    tasks --> mdr["b-ber-markdown"]
     tasks --> reader["b-ber-reader (legacy)"]
     tasks --> res["b-ber-resources"]
     tasks --> tpl["b-ber-templates"]
@@ -60,7 +60,7 @@ src/
   opf/              — writes OPF manifest + NCX spine (via b-ber-templates)
   pdf/              — wkhtmltopdf wrapper
   reader/           — builds legacy b-ber-reader bundle
-  render/           — Markdown → XHTML (via b-ber-markdown-renderer)
+  render/           — Markdown → XHTML (via b-ber-markdown)
   sample/           — slices a preview EPUB
   sass/             — compiles SCSS to CSS
   scripts/          — copies JavaScript assets

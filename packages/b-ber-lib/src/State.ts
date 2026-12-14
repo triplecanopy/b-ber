@@ -50,7 +50,7 @@ export interface MediaEntry {
   [attribute: string]: unknown
 }
 
-// The rendered footnotes of one file, from b-ber-grammar-footnotes
+// The rendered footnotes of one file, from b-ber-markdown's footnotes grammar
 export interface FootnotesEntry {
   fileName: string
   title: string
