@@ -14,7 +14,7 @@ jobs:
     docker:
       # 24.22 or later: earlier 24.x ships the Brotli decoder flaw
       # CVE-2026-111497 (TASK-135).
-      - image: cimg/node:24.22
+      - image: cimg/node:24.23
     working_directory: ~/b-ber
     environment:
       NX_SKIP_NX_CACHE: "true"
