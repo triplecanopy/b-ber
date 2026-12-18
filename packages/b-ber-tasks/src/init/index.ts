@@ -1,5 +1,9 @@
 import path from 'node:path'
-import state from '@canopycanopycanopy/b-ber-lib/State'
+import {
+  type Config,
+  readConfig,
+  resolveConfig,
+} from '@canopycanopycanopy/b-ber-lib'
 import Theme from '@canopycanopycanopy/b-ber-lib/Theme'
 import { ensure } from '@canopycanopycanopy/b-ber-lib/utils'
 import log from '@canopycanopycanopy/b-ber-logger'
@@ -30,10 +34,11 @@ class Initializer {
     }
   }
 
-  createAssets = () => {
+  // `base` is the config the new project's config.yml starts from
+  createAssets = (base: Config) => {
     const files = [
       Project.tocYAML(this.path),
-      Project.configYAML(this.path, this.config),
+      Project.configYAML(this.path, this.config, base),
       Project.metadataYAML(this.path),
       ...Project.javascripts(this.path),
       ...Project.stylesheets(),
@@ -64,18 +69,21 @@ class Initializer {
     })
   }
 
-  // eslint-disable-next-line class-methods-use-this
-  setTheme() {
-    const { theme } = state.config
+  setTheme(base: Config) {
     process.chdir(this.name)
-    return Theme.set(theme, true)
+    return Theme.set(base.theme, base, true)
   }
 
   // Write default directories and files to the source directory
   start() {
-    return this.createAssets()
+    // The config of the directory `bber new` runs in: config.yml's defaults,
+    // or that directory's config.yml if it has one, as State gave it. The
+    // overrides given (`this.config`) are written over it
+    const base = resolveConfig(readConfig(process.cwd()))
+
+    return this.createAssets(base)
       .then(() => this.copyImages())
-      .then(() => this.setTheme())
+      .then(() => this.setTheme(base))
       .then(() => log.notice(`Created new project [${this.name}]`))
       .catch((err) => {
         throw log.error(err)

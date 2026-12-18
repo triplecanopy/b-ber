@@ -23,9 +23,9 @@ import {
   resolveConfig,
 } from './ConfigSchema'
 import Spine from './Spine'
-import type { BuildSettings, MediaEntry, ThemeModule } from './State'
+import type { BuildSettings, MediaEntry } from './State'
 import { targets } from './Target'
-import { builtInThemes, THEMES_DIRECTORY } from './themes'
+import { builtInThemes, THEMES_DIRECTORY, type ThemeModule } from './themes'
 import Yaml, { type MetadataEntry } from './Yaml'
 import YamlAdaptor from './YamlAdaptor'
 

@@ -1,3 +1,4 @@
+import { readConfig, resolveConfig } from '@canopycanopycanopy/b-ber-lib'
 import Theme from '@canopycanopycanopy/b-ber-lib/Theme'
 import { ensure } from '@canopycanopycanopy/b-ber-lib/utils'
 import type { Arguments, Argv } from 'yargs'
@@ -10,12 +11,14 @@ const describe = "Manage a project's theme"
 const handler = exitOnFailure(
   async (args: Arguments<{ command?: string; options?: string }>) => {
     await ensure()
+    // The project's config.yml, in the working directory
+    const config = resolveConfig(readConfig(process.cwd()))
     // `choices` in the builder restricts `command` to these two.
-    const command = args.command as 'set' | 'list'
-    const options = args.options as string
-    // Awaited rather than returned: yargs wants the handler to resolve to
-    // void, and discards the value either way.
-    await Theme[command](options)
+    if (args.command === 'list') {
+      Theme.list(config)
+      return
+    }
+    await Theme.set(args.options as string, config)
   }
 )
 

@@ -1,15 +1,8 @@
 import path from 'node:path'
-import state from '@canopycanopycanopy/b-ber-lib/State'
 import YamlAdaptor from '@canopycanopycanopy/b-ber-lib/YamlAdaptor'
 import fs from 'fs-extra'
+import { configDefaults } from '../../b-ber-lib/src/ConfigSchema'
 import Project from '../src/Project'
-
-jest.mock('@canopycanopycanopy/b-ber-lib/State', () => {
-  // eslint-disable-next-line global-require
-  const { configDefaults } = require('../../b-ber-lib/src/ConfigSchema')
-  const config = configDefaults()
-  return { config }
-})
 
 afterAll(() => fs.remove('_project'))
 
@@ -42,15 +35,26 @@ describe('templates.Project', () => {
 
   // Except the target URLs, which follow `url` unless config.yml sets them
   // (TASK-182)
-  test('it writes a config file that mirrors default state', () => {
+  test('it writes a config file that mirrors the defaults', () => {
     const cwd = process.cwd()
     const projectDir = '/_project'
     const projectPath = path.join(cwd, projectDir)
     const yamlConfig = Project.configYAML(projectPath).content
     const configObj = YamlAdaptor.parse(yamlConfig)
 
-    const { url: _reader, ...reader } = state.config.reader
-    expect(configObj).toEqual({ ...state.config, reader, web: {} })
+    const config = configDefaults()
+    const { url: _reader, ...reader } = config.reader
+    expect(configObj).toEqual({ ...config, reader, web: {} })
+  })
+
+  test('it writes the overrides over the base config given', () => {
+    const projectPath = path.join(process.cwd(), '/_project')
+    const base = { ...configDefaults(), theme: 'b-ber-theme-sans' }
+    const yamlConfig = Project.configYAML(projectPath, { dist: 'out' }, base)
+    const configObj = YamlAdaptor.parse(yamlConfig.content)
+
+    expect(configObj.theme).toBe('b-ber-theme-sans')
+    expect(configObj.dist).toBe('out')
   })
 
   // The exact text a new project's config.yml has: every default, under

@@ -1,11 +1,11 @@
 import path from 'node:path'
 import {
+  type Config,
   readConfig,
   readNavigation,
   resolveConfig,
   targets,
 } from '@canopycanopycanopy/b-ber-lib'
-import state from '@canopycanopycanopy/b-ber-lib/State'
 import YamlAdaptor from '@canopycanopycanopy/b-ber-lib/YamlAdaptor'
 import log from '@canopycanopycanopy/b-ber-logger'
 import fs from 'fs-extra'
@@ -41,13 +41,13 @@ const createFile = ({
 // The navigation files the page is listed in: the one the targets read
 // unless config.yml names another, then each target's own, as config.yml
 // names them (TASK-172). `toc.yml` and every `<target>.yml` until a project
-// names them
-const navigationFiles = (): string[] => {
-  // config.yml was reported when State read it
+// names them. `src` is the project's source directory
+const navigationFiles = (src: string): string[] => {
+  // The command reported config.yml's warnings when it read it
   const config = readNavigation(
     readConfig(process.cwd(), { warn: false }),
     {},
-    state.config.src
+    src
   )
   return uniq(
     [
@@ -59,9 +59,10 @@ const navigationFiles = (): string[] => {
   )
 }
 
-const writePageMeta = ({ fileName }: { fileName: string }) => {
-  const [shared, ...own] = navigationFiles()
-  const tocFile = state.src.root(shared)
+const writePageMeta = (src: string, { fileName }: { fileName: string }) => {
+  const root = (...args: string[]) => path.join(src, ...args)
+  const [shared, ...own] = navigationFiles(src)
+  const tocFile = root(shared)
   const pageMeta = (YamlAdaptor.load(tocFile) as string[]) || []
   const index = pageMeta.indexOf(fileName)
   const content = `\n- ${path.basename(fileName, '.md')}`
@@ -73,22 +74,22 @@ const writePageMeta = ({ fileName }: { fileName: string }) => {
   }
 
   return Promise.all(
-    [tocFile, ...own.map((file) => state.src.root(file))].map((file) =>
+    [tocFile, ...own.map((file) => root(file))].map((file) =>
       fs.appendFile(file, content)
     )
   ).then(() => ({ fileName }))
 }
 
 // `bber generate`: a new Markdown page, listed in the navigation. Not a build
-// step, so it reads the project through State. A plain function: it was a
-// method of an instance created when the module was imported
-const generate = (metadata: PageMetadata) => {
+// step: `config` is the project's resolved config, which names its source
+// directory
+const generate = (metadata: PageMetadata, { src }: Pick<Config, 'src'>) => {
   // TODO: ensure markdown dir
-  const markdownDir = state.src.markdown()
+  const markdownDir = path.join(src, '_markdown')
   return fs
     .mkdirp(markdownDir)
     .then(() => createFile({ markdownDir, metadata }))
-    .then((resp) => writePageMeta(resp))
+    .then((resp) => writePageMeta(src, resp))
     .then(({ fileName }) => log.notice(`Generated new page [${fileName}]`))
     .catch((err) => {
       throw log.error(err)

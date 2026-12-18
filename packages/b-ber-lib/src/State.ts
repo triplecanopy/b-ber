@@ -27,20 +27,11 @@ import {
 import type Spine from './Spine'
 import type SpineItem from './SpineItem'
 import { getTarget, type Target } from './Target'
+import type { ThemeModule } from './themes'
 import type Yaml from './Yaml'
 import type { MetadataEntry } from './Yaml'
 
-// What a theme package exports, whether built in or a user's theme loaded with
-// `require`
-export interface ThemeModule {
-  name: string
-  // Path of the theme's SCSS entry point
-  entry: string
-  // File names in the theme's `fonts` and `images` directories
-  fonts: string[]
-  images: string[]
-  npmPackage?: unknown
-}
+export type { ThemeModule }
 
 // One entry of media.yml, which maps a media ID to a directive for each build
 export interface MediaEntry {

@@ -36,7 +36,9 @@ describe('task: validate', () => {
   test('reports each valid file, then that the directives are valid', async () => {
     project = await createProject({ markdown: { one: VALID, two: 'Plain' } })
 
-    await expect(validate({ project: project.root })).resolves.toEqual({
+    await expect(
+      validate({ project: project.root, src: project.src })
+    ).resolves.toEqual({
       files: 2,
       errors: 0,
       warnings: 0,
@@ -51,7 +53,9 @@ describe('task: validate', () => {
   test('prints each diagnostic where it is, and counts them', async () => {
     project = await createProject({ markdown: { one: VALID, bad: WARNINGS } })
 
-    await expect(validate({ project: project.root })).resolves.toEqual({
+    await expect(
+      validate({ project: project.root, src: project.src })
+    ).resolves.toEqual({
       files: 2,
       errors: 0,
       warnings: 2,
@@ -88,7 +92,7 @@ describe('task: validate', () => {
       WARNINGS
     )
 
-    await validate({ project: project.root })
+    await validate({ project: project.root, src: project.src })
 
     expect(log.notice).toHaveBeenCalledWith('Directives valid in %s', '1 file')
   })
@@ -100,9 +104,9 @@ describe('task: validate', () => {
       markdown: { bad: ERRORS, worse: WARNINGS },
     })
 
-    await expect(validate({ project: project.root })).rejects.toThrow(
-      'Check failed: %s'
-    )
+    await expect(
+      validate({ project: project.root, src: project.src })
+    ).rejects.toThrow('Check failed: %s')
     expect(log.error).toHaveBeenCalledWith(
       'Check failed: %s',
       '1 error and 2 warnings in 2 files'
@@ -118,7 +122,7 @@ describe('task: validate', () => {
       project = await createProject({ markdown: { bad: WARNINGS } })
 
       await expect(
-        validate({ project: project.root, strict: true })
+        validate({ project: project.root, src: project.src, strict: true })
       ).rejects.toThrow()
       expect(log.error).toHaveBeenCalledWith(
         'Check failed (--strict): %s',
@@ -130,7 +134,7 @@ describe('task: validate', () => {
       project = await createProject({ markdown: { one: VALID } })
 
       await expect(
-        validate({ project: project.root, strict: true })
+        validate({ project: project.root, src: project.src, strict: true })
       ).resolves.toMatchObject({ errors: 0, warnings: 0 })
     })
   })
@@ -141,9 +145,9 @@ describe('task: validate', () => {
     project = await createProject()
     await fs.remove(path.join(project.src, '_markdown'))
 
-    await expect(validate({ project: project.root })).rejects.toThrow(
-      'Project path does not exist, aborting'
-    )
+    await expect(
+      validate({ project: project.root, src: project.src })
+    ).rejects.toThrow('Project path does not exist, aborting')
     expect(log.error).toHaveBeenCalledWith(
       'Project path does not exist, aborting'
     )
@@ -160,7 +164,7 @@ describe('task: validate', () => {
       },
     })
 
-    await validate({ project: project.root })
+    await validate({ project: project.root, src: project.src })
 
     expect(log.info).toHaveBeenCalledWith('Directives valid %s', 'closed.md')
     expect(printed()).toBe(

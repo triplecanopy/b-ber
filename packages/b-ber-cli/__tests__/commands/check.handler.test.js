@@ -69,13 +69,18 @@ describe('check builder', () => {
 describe('check handler', () => {
   it('validates the given project', () => {
     check.handler({ project: 'my-book' })
-    expect(validate).toHaveBeenCalledWith({ project: 'my-book', strict: false })
+    expect(validate).toHaveBeenCalledWith({
+      project: 'my-book',
+      src: '_project',
+      strict: false,
+    })
   })
 
   it('validates the working directory when no project is given', () => {
     check.handler({})
     expect(validate).toHaveBeenCalledWith({
       project: process.cwd(),
+      src: '_project',
       strict: false,
     })
   })
@@ -86,6 +91,7 @@ describe('check handler', () => {
     )
     expect(tasks.validate).toHaveBeenCalledWith({
       project: 'my-book',
+      src: '_project',
       strict: false,
     })
   })
@@ -96,6 +102,7 @@ describe('check handler', () => {
     )
     expect(tasks.validate).toHaveBeenCalledWith({
       project: 'my-book',
+      src: '_project',
       strict: true,
     })
   })

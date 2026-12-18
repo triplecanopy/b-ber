@@ -238,6 +238,7 @@ describe('the logger’s flags', () => {
 
     expect(tasks.validate).toHaveBeenCalledWith({
       project: 'book',
+      src: '_project',
       strict: false,
     })
   })
