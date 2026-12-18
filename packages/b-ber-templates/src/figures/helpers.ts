@@ -1,6 +1,7 @@
-import { Html, State as state, utils } from '@canopycanopycanopy/b-ber-lib'
+import { Html, utils } from '@canopycanopycanopy/b-ber-lib'
 import uniq from 'lodash/uniq'
 import type {
+  FigureContext,
   FigureTemplateData,
   IframeFigureData,
   ImageFigureData,
@@ -219,7 +220,7 @@ export const iframe = (data: IframeFigureData) =>
     .replace(/%REF%/g, data.ref)
     .replace(/%SECTION_CLOSE%/g, data.inline ? '' : '</section>')
 
-export const vimeo = (data: VimeoFigureData) =>
+export const vimeo = (data: VimeoFigureData, { target }: FigureContext) =>
   `
     %SECTION_OPEN%
       <div class="figure__large figure__large--vimeo figure__large--%ASPECT_RATIO%">
@@ -255,7 +256,7 @@ export const vimeo = (data: VimeoFigureData) =>
     // attribute
     .replace(
       /%POSTER_IMAGE_ELEMENT%/,
-      data.poster && !state.target.features.readerRuntime
+      data.poster && !target.features.readerRuntime
         ? `<img src="${data.poster}" alt="Poster Image" />`
         : ''
     )
@@ -263,7 +264,7 @@ export const vimeo = (data: VimeoFigureData) =>
 
     .replace(
       /%SUPPORT_CLASS_NAME%/,
-      state.target.features.liveEmbeds ? 'supported' : 'unsupported'
+      target.features.liveEmbeds ? 'supported' : 'unsupported'
     )
     .replace(/%ASPECT_RATIO_CLASS_NAME%/, data.aspectRatioClassName)
     .replace(
@@ -293,17 +294,20 @@ export const figure = ({
     applyInlineClasses,
   })
 
-export const unsupported = ({
-  data,
-  applyInlineClasses = false,
-  linkImages = true,
-}: {
-  data: UnsupportedFigureData
-  applyInlineClasses?: boolean
-  linkImages?: boolean
-}) => {
+export const unsupported = (
+  {
+    data,
+    applyInlineClasses = false,
+    linkImages = true,
+  }: {
+    data: UnsupportedFigureData
+    applyInlineClasses?: boolean
+    linkImages?: boolean
+  },
+  { images }: FigureContext
+) => {
   const source = data.poster.slice(data.poster.lastIndexOf('/') + 1)
-  const { width, height } = getImageDimensions(state.src.images(source))
+  const { width, height } = getImageDimensions(images(source))
   const ratioName = getImageOrientation(width, height)
 
   return figureTemplate({

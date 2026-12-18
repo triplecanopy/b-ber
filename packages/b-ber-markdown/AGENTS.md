@@ -64,17 +64,17 @@ Every render, a nested one included, renders from the tree (`directives/render.t
 
 ## Per-document state is in `env`
 
-Nothing in the grammars, the parsers or this package imports `State` (TASK-177). Each render's env carries b-ber-lib's `DocumentEnv`:
+Nothing in the grammars, the parsers or this package reads global build state (TASK-177; b-ber-lib's `State` was deleted in TASK-173). Each render's env carries b-ber-lib's `DocumentEnv`:
 
 - **`env.document`** is what the build tells the grammars, read only: the file name and its spine title, the target (render code branches on `target.features`), the project's images and media files, media.yml, `group_footnotes`, how many figures and footnote pages the earlier documents gave, and the book's footnote numbering.
-- **`env.result`** is what the document collects for the build, in source order: figures, footnotes, guide items, front matter and remote assets. `renderDocument` returns it with the XHTML and the diagnostics; the render task writes it where State holds it (b-ber-tasks' `render`).
+- **`env.result`** is what the document collects for the build, in source order: figures, footnotes, guide items, front matter and remote assets. `renderDocument` returns it with the XHTML and the diagnostics; the render task adds it to the build's context (b-ber-tasks' `render`).
 - **A nested render** (a caption, a gallery item's caption, a resolved `media` line, the notes page) gets `nestedEnv(env)`: the same document and result, and none of markdown-it's own env keys, as a nested render always started without them.
 - **No module-level state outlives a render.** The footnote numbering is book-wide on purpose, so the build makes one per render task (`createFootnoteNumbering`) and passes it in every document; TASK-166 moves it onto the build context. markdown-it-front-matter's callback gets no env, so its rule is wrapped to hand the callback the env of the parse it is in, for the length of the rule's call.
 - `render(fileName, data)` without a document renders as the first document of an epub with no media (tests).
 
 ## The parse entry loads no render code
 
-`/parse` (`src/parse.ts`) imports only `src/parser.ts`, `src/env.ts` and the directive rule's modules, so it loads no grammar's render, no `xhtml.ts` or tree render, no b-ber-templates and no highlight.js (TASK-161's requirement, met in TASK-179). `__tests__/parse-entry.test.js` fails if it does. It still loads b-ber-lib's single bundle (the attribute helpers, `GuideItem`, `YamlAdaptor`, the env's `getTarget`), and with it `State` until TASK-173 deletes it.
+`/parse` (`src/parse.ts`) imports only `src/parser.ts`, `src/env.ts` and the directive rule's modules, so it loads no grammar's render, no `xhtml.ts` or tree render, no b-ber-templates and no highlight.js (TASK-161's requirement, met in TASK-179). `__tests__/parse-entry.test.js` fails if it does. It still loads b-ber-lib's single bundle (the attribute helpers, `GuideItem`, `YamlAdaptor`, the env's `getTarget`), which reads nothing from the project when it loads (TASK-173).
 
 - Anything a parse needs goes in `src/parser.ts` or a module it imports, never in `src/index.ts`. A new single-line directive gets a `claim.ts` and an entry in `inlineClaims`.
 - The renderer calls `useParse` and then adds the render; it never registers a parse rule of its own, so the build and `bber check` cannot parse differently.

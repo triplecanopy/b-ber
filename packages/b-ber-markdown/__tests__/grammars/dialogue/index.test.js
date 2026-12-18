@@ -1,13 +1,6 @@
 import dialogue from '../../../src/grammars/dialogue'
 import { h, serialize } from '../../../src/xhtml'
 
-jest.mock('@canopycanopycanopy/b-ber-lib/State', () => ({
-  add: jest.fn(),
-  remove: jest.fn(),
-  indexOf: jest.fn(() => -1),
-  contains: jest.fn(() => false),
-}))
-
 jest.mock('@canopycanopycanopy/b-ber-logger', () => ({
   error: jest.fn(),
   warn: jest.fn(),

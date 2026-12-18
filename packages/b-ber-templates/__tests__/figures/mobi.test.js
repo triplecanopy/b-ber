@@ -1,14 +1,14 @@
 import fs from 'fs-extra'
+import { targets } from '../../../b-ber-lib/src/Target'
 import mobi from '../../src/figures/mobi'
 
-jest.mock('@canopycanopycanopy/b-ber-lib/State', () => ({
-  build: 'mobi',
-  // The poster's dimensions are read from a real 10x10 image
-  src: {
-    images: (file) =>
-      require('node:path').join(__dirname, '../fixtures/images/square', file),
-  },
-}))
+// What the templates read from the build. The poster's dimensions are read
+// from a real 10x10 image
+const ctx = {
+  target: targets.mobi,
+  images: (file) =>
+    require('node:path').join(__dirname, '../fixtures/images/square', file),
+}
 
 afterAll(() => fs.remove('_project'))
 
@@ -31,31 +31,31 @@ describe('templates.mobi', () => {
     const dataFiguresPage = { ...data, inline: false }
     const dataPagebreakBefore = { ...data, classes: 'break-before' }
 
-    expect(mobi.portrait(data)).toMatchSnapshot()
-    expect(mobi.landscape(data)).toMatchSnapshot()
-    expect(mobi['portrait-high'](data)).toMatchSnapshot()
-    expect(mobi.square(data)).toMatchSnapshot()
-    expect(mobi.audio(data)).toMatchSnapshot()
-    expect(mobi.video(data)).toMatchSnapshot()
-    expect(mobi.iframe(data)).toMatchSnapshot()
-    expect(mobi.vimeo(data)).toMatchSnapshot()
+    expect(mobi.portrait(data, ctx)).toMatchSnapshot()
+    expect(mobi.landscape(data, ctx)).toMatchSnapshot()
+    expect(mobi['portrait-high'](data, ctx)).toMatchSnapshot()
+    expect(mobi.square(data, ctx)).toMatchSnapshot()
+    expect(mobi.audio(data, ctx)).toMatchSnapshot()
+    expect(mobi.video(data, ctx)).toMatchSnapshot()
+    expect(mobi.iframe(data, ctx)).toMatchSnapshot()
+    expect(mobi.vimeo(data, ctx)).toMatchSnapshot()
 
-    expect(mobi.portrait(dataFiguresPage)).toMatchSnapshot()
-    expect(mobi.landscape(dataFiguresPage)).toMatchSnapshot()
-    expect(mobi['portrait-high'](dataFiguresPage)).toMatchSnapshot()
-    expect(mobi.square(dataFiguresPage)).toMatchSnapshot()
-    expect(mobi.audio(dataFiguresPage)).toMatchSnapshot()
-    expect(mobi.video(dataFiguresPage)).toMatchSnapshot()
-    expect(mobi.iframe(dataFiguresPage)).toMatchSnapshot()
-    expect(mobi.vimeo(dataFiguresPage)).toMatchSnapshot()
+    expect(mobi.portrait(dataFiguresPage, ctx)).toMatchSnapshot()
+    expect(mobi.landscape(dataFiguresPage, ctx)).toMatchSnapshot()
+    expect(mobi['portrait-high'](dataFiguresPage, ctx)).toMatchSnapshot()
+    expect(mobi.square(dataFiguresPage, ctx)).toMatchSnapshot()
+    expect(mobi.audio(dataFiguresPage, ctx)).toMatchSnapshot()
+    expect(mobi.video(dataFiguresPage, ctx)).toMatchSnapshot()
+    expect(mobi.iframe(dataFiguresPage, ctx)).toMatchSnapshot()
+    expect(mobi.vimeo(dataFiguresPage, ctx)).toMatchSnapshot()
 
-    expect(mobi.portrait(dataPagebreakBefore)).toMatchSnapshot()
-    expect(mobi.landscape(dataPagebreakBefore)).toMatchSnapshot()
-    expect(mobi['portrait-high'](dataPagebreakBefore)).toMatchSnapshot()
-    expect(mobi.square(dataPagebreakBefore)).toMatchSnapshot()
-    expect(mobi.audio(dataPagebreakBefore)).toMatchSnapshot()
-    expect(mobi.video(dataPagebreakBefore)).toMatchSnapshot()
-    expect(mobi.iframe(dataPagebreakBefore)).toMatchSnapshot()
-    expect(mobi.vimeo(dataPagebreakBefore)).toMatchSnapshot()
+    expect(mobi.portrait(dataPagebreakBefore, ctx)).toMatchSnapshot()
+    expect(mobi.landscape(dataPagebreakBefore, ctx)).toMatchSnapshot()
+    expect(mobi['portrait-high'](dataPagebreakBefore, ctx)).toMatchSnapshot()
+    expect(mobi.square(dataPagebreakBefore, ctx)).toMatchSnapshot()
+    expect(mobi.audio(dataPagebreakBefore, ctx)).toMatchSnapshot()
+    expect(mobi.video(dataPagebreakBefore, ctx)).toMatchSnapshot()
+    expect(mobi.iframe(dataPagebreakBefore, ctx)).toMatchSnapshot()
+    expect(mobi.vimeo(dataPagebreakBefore, ctx)).toMatchSnapshot()
   })
 })

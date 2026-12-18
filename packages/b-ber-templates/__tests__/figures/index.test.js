@@ -6,14 +6,9 @@ import figure from '../../src/figures'
 import epub from '../../src/figures/epub'
 import mobi from '../../src/figures/mobi'
 
-jest.mock('@canopycanopycanopy/b-ber-lib/State', () => ({
-  build: 'epub',
-  get target() {
-    return jest
-      .requireActual('../../../b-ber-lib/src/Target')
-      .getTarget(this.build)
-  },
-}))
+// An image's template reads nothing from the build's context
+const images = (file) => file
+const ctx = { target: targets.epub, images }
 
 // A landscape image: epub links it to its chapter, mobi does not
 const image = {
@@ -30,14 +25,20 @@ const image = {
 
 describe('figure', () => {
   test("renders with the target's own table", () => {
-    expect(figure(image, targets.mobi)).toBe(mobi.landscape(image))
-    expect(figure(image, targets.mobi)).not.toBe(epub.landscape(image))
+    expect(figure(image, { target: targets.mobi, images })).toBe(
+      mobi.landscape(image, ctx)
+    )
+    expect(figure(image, { target: targets.mobi, images })).not.toBe(
+      epub.landscape(image, ctx)
+    )
   })
 
   test.each(['pdf', 'sample', 'xml'])(
     "%s renders with epub's table",
     (name) => {
-      expect(figure(image, targets[name])).toBe(epub.landscape(image))
+      expect(figure(image, { target: targets[name], images })).toBe(
+        epub.landscape(image, ctx)
+      )
     }
   )
 })

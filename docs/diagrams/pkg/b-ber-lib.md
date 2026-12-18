@@ -1,7 +1,8 @@
 # b-ber-lib
 
 Shared utility library used across all build pipeline packages. Provides the
-`State` singleton (the shared mutable build state), configuration loading,
+build's context (`loadProject`, `createBuildContext`; the `State` singleton
+until TASK-173), configuration loading,
 YAML/HTML helpers, and the EPUB spine/manifest data model.
 
 **Last updated:** 2026-06-19
@@ -36,7 +37,7 @@ monorepo dependency map.
 | TypeScript | no |
 
 **Note on build output:** Unlike most packages that emit to `dist/`, `b-ber-lib`
-transpiles in-place: `src/State.js` becomes `./State.js` at the package root.
+transpiles in-place: `src/Theme.js` becomes `./Theme.js` at the package root.
 The `clean` script removes all root-level `.js` files before each build.
 This is an unusual pattern — it means the package root is polluted with build
 artefacts, which `git` must ignore. It is a migration friction point for TASK-008.

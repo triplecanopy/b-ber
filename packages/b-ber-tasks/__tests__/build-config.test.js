@@ -1,14 +1,10 @@
 // Whether a build's own section of config.yml (`epub:`, `web:`, ...) applies
 // to that build. The project is loaded from a real config.yml the way the CLI
-// loads it (b-ber-lib's loadProject), and a task that reads the config runs in
-// the build's context.
+// loads it (b-ber-lib's loadProject), and a task that reads the config is
+// given the build's context.
 
 import path from 'node:path'
-import {
-  createBuildContext,
-  loadProject,
-  runInBuildContext,
-} from '@canopycanopycanopy/b-ber-lib'
+import { createBuildContext, loadProject } from '@canopycanopycanopy/b-ber-lib'
 import YamlAdaptor from '@canopycanopycanopy/b-ber-lib/YamlAdaptor'
 import fs from 'fs-extra'
 import inject from '../src/inject'
@@ -46,7 +42,7 @@ describe('per-build config sections', () => {
     const context = createBuildContext(loadProject(project.root), 'web')
     await robots(context.settings.dist)
 
-    await runInBuildContext(context, () => inject(context))
+    await inject(context)
 
     expect(context.config.noindex).toBe(true)
     expect(await page(context.settings.dist)).toContain(
@@ -63,7 +59,7 @@ describe('per-build config sections', () => {
     const context = createBuildContext(loadProject(project.root), 'reader')
     await robots(context.settings.dist)
 
-    await runInBuildContext(context, () => inject(context))
+    await inject(context)
 
     expect(context.config.noindex).toBe(false)
     expect(await page(context.settings.dist)).toContain(

@@ -1,8 +1,9 @@
 import crypto from 'node:crypto'
 import path from 'node:path'
 import {
+  type Config,
+  configDefaults,
   mergeConfig,
-  State as state,
   YamlAdaptor,
 } from '@canopycanopycanopy/b-ber-lib'
 import applicationJs from './application.js'
@@ -49,9 +50,12 @@ class Project {
     return result
   }
 
+  // `config` is written over `base`, a resolved config: the defaults unless
+  // given
   static configYAML(
     src: string,
-    config: Record<string, unknown> = {}
+    config: Record<string, unknown> = {},
+    base: Config = configDefaults()
   ): { relativePath: string; absolutePath: string; content: string } {
     return {
       relativePath: Project.relativePath(src, '..', 'config.yml'),
@@ -60,9 +64,7 @@ class Project {
       // bucket), which YAML cannot write
       content: YamlAdaptor.dump(
         JSON.parse(
-          JSON.stringify(
-            mergeConfig(Project.withoutTargetURLs(state.config), config)
-          )
+          JSON.stringify(mergeConfig(Project.withoutTargetURLs(base), config))
         )
       ),
     }

@@ -63,7 +63,7 @@ graph LR
 ## See also
 
 - [Architecture overview](01-architecture-overview.md) — data flow from source to output
-- [Build pipeline](03-build-pipeline.md) — step ordering and State flow
+- [Build pipeline](03-build-pipeline.md) — step ordering and data flow
 - [Markdown rendering layer](04-markdown-rendering-layer.md) — the parse and the render
 - [Reader React](05-reader-react.md) — browser reader component tree
 - [Tooling matrix](06-tooling-matrix.md) — versions and build tooling per package

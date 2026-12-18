@@ -10,7 +10,7 @@ import fs from 'fs-extra'
 import findIndex from 'lodash/findIndex'
 import isPlainObject from 'lodash/isPlainObject'
 import isString from 'lodash/isString'
-import { bookMetadata } from '../context'
+import { bookMetadata, dist } from '../context'
 
 const fileExtension = '.xhtml'
 
@@ -21,7 +21,7 @@ const writeXML = (ctx: BuildContext, str: string) => {
   return fs.writeFile(filePath, str, 'utf8')
 }
 
-const parseHTMLFiles = (files: string[]) =>
+const parseHTMLFiles = (ctx: BuildContext, files: string[]) =>
   new Promise<string>((resolve) => {
     const content = files
       .reduce((acc: string[], curr: string) => {
@@ -38,7 +38,12 @@ const parseHTMLFiles = (files: string[]) =>
       }, [])
       .join('<pagebreak></pagebreak>')
 
-    const parser = new HtmlToXmlParser({ content, onEndCallback: resolve })
+    const parser = new HtmlToXmlParser({
+      content,
+      onEndCallback: resolve,
+      images: dist(ctx).images,
+      media: dist(ctx).media,
+    })
     parser.parse()
   })
 
@@ -63,7 +68,7 @@ const xml = (
     files.splice(figuresTitlePageIndex + 1, 0, ...pages)
   }
 
-  return parseHTMLFiles(files)
+  return parseHTMLFiles(ctx, files)
     .then((str) => writeXML(ctx, str))
     .catch((err) => {
       throw log.error(err)

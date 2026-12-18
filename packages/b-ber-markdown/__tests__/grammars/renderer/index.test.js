@@ -1,8 +1,6 @@
 import log from '@canopycanopycanopy/b-ber-logger'
 import renderer from '../../../src/grammars/renderer'
 
-jest.mock('@canopycanopycanopy/b-ber-lib/State', () => ({}))
-
 jest.mock('@canopycanopycanopy/b-ber-logger', () => ({
   // Returns an Error, as the real log.error does, so that a site's
   // `throw log.error(...)` throws one rather than undefined

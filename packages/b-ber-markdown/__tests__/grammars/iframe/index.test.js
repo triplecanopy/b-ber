@@ -37,10 +37,7 @@ jest.mock('@canopycanopycanopy/b-ber-lib', () => ({
 }))
 
 jest.mock('@canopycanopycanopy/b-ber-lib/utils', () => ({
-  createUnsupportedInline: jest.fn(() => '<div class="unsupported"></div>'),
   getMediaType: jest.fn((type) => type.replace(/-.*$/, '')),
-  renderCaption: jest.fn(() => ''),
-  renderPosterImage: jest.fn(() => ''),
   ensureSource: jest.fn(),
 }))
 
@@ -135,7 +132,8 @@ describe('b-ber-grammar-iframe', () => {
     expect(result).toContain('<iframe src="https://example.com/embed"')
   })
 
-  // b-ber-lib's ensureSupportedClassNames and ensurePoster read State
+  // From the target the render's document names, which b-ber-lib's
+  // ensureSupportedClassNames read from State until TASK-177
   it('marks the embed as supported where the target has live embeds', () => {
     const config = iframe.renderer({ instance, context })
     const node = { info: 'iframe:a source:x', line: 0 }

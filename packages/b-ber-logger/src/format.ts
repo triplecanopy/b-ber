@@ -181,8 +181,9 @@ export class Formatter {
   }
 }
 
-// The parts of b-ber-lib's State the summary reads. Structural, because
-// b-ber-lib depends on this package and cannot be imported here
+// The parts of the build the summary reads, which b-ber-tasks passes with
+// `done`. Structural, because b-ber-lib depends on this package and cannot
+// be imported here
 interface NavigationEntry {
   title?: string
   name?: string

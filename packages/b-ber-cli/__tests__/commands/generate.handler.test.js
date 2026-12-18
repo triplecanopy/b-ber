@@ -13,10 +13,6 @@ jest.mock('@canopycanopycanopy/b-ber-tasks', () => ({
   generate: jest.fn(),
 }))
 
-jest.mock('@canopycanopycanopy/b-ber-lib/State', () =>
-  require('../helpers/cli').createMockState()
-)
-
 jest.mock('@canopycanopycanopy/b-ber-lib/utils', () => ({
   ensure: jest.fn(),
   fail: jest.fn(),
@@ -45,10 +41,10 @@ describe('generate handler', () => {
     await generate.handler({ title: 'Chapter One', type: 'bodymatter' })
 
     expect(ensure).toHaveBeenCalledWith()
-    expect(generateTask).toHaveBeenCalledWith({
-      title: 'Chapter One',
-      type: 'bodymatter',
-    })
+    expect(generateTask).toHaveBeenCalledWith(
+      { title: 'Chapter One', type: 'bodymatter' },
+      expect.objectContaining({ src: '_project' })
+    )
     expect(ensure.mock.invocationCallOrder[0]).toBeLessThan(
       generateTask.mock.invocationCallOrder[0]
     )
@@ -65,10 +61,11 @@ describe('generate handler', () => {
     await flushPromises()
 
     expect(utils.ensure).toHaveBeenCalled()
-    expect(tasks.generate).toHaveBeenCalledWith({
-      title: 'Chapter One',
-      type: 'frontmatter',
-    })
+    // With the config.yml of the working directory, which names the source
+    expect(tasks.generate).toHaveBeenCalledWith(
+      { title: 'Chapter One', type: 'frontmatter' },
+      expect.objectContaining({ src: '_project' })
+    )
   })
 
   describe('when the task fails', () => {

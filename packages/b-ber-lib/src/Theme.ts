@@ -5,10 +5,14 @@ import path from 'node:path'
 import log from '@canopycanopycanopy/b-ber-logger'
 import fs from 'fs-extra'
 import uniq from 'lodash/uniq'
-import state, { type ThemeModule } from './State'
-import { builtInThemes, THEMES_DIRECTORY } from './themes'
+import type { Config } from './ConfigSchema'
+import { builtInThemes, THEMES_DIRECTORY, type ThemeModule } from './themes'
 import { safeWrite } from './utils'
 import YamlAdaptor from './YamlAdaptor'
+
+// What the theme commands read from the project's config: its source
+// directory, which a theme's files are copied into, and the theme it uses
+export type ThemeConfig = Pick<Config, 'src' | 'theme'>
 
 // get any themes installed via npm.
 const getVendorThemes = (): string[] => {
@@ -70,8 +74,10 @@ const getThemeList = (
   return { text, duplicates }
 }
 
-const getThemes = (): { current: string; themes: string[] } => {
-  const current = state.config.theme ? (state.config.theme as string) : ''
+const getThemes = (
+  config: ThemeConfig
+): { current: string; themes: string[] } => {
+  const current = config.theme ? config.theme : ''
   const userThemes = getUserThemes()
   const vendorThemes = getVendorThemes()
   const themes = [
@@ -83,24 +89,25 @@ const getThemes = (): { current: string; themes: string[] } => {
   return { current, themes }
 }
 
-const createProjectThemeDirectory = (name: string): Promise<unknown> =>
-  fs
-    .mkdirp(path.resolve(state.config.src as string, '_stylesheets', name))
-    .catch((err) => {
-      throw log.error(err)
-    })
+const createProjectThemeDirectory = (
+  name: string,
+  { src }: ThemeConfig
+): Promise<unknown> =>
+  fs.mkdirp(path.resolve(src, '_stylesheets', name)).catch((err) => {
+    throw log.error(err)
+  })
 
-const copyThemeAssets = (theme: ThemeModule): Promise<unknown> => {
+const copyThemeAssets = (
+  theme: ThemeModule,
+  { src }: ThemeConfig
+): Promise<unknown> => {
   const themePath = path.dirname(theme.entry)
   const themeSettings = path.join(themePath, '_settings.scss')
-  const settingsPath = path.resolve(
-    state.src.stylesheets(theme.name, '_settings.scss')
-  )
-  const overridesPath = path.resolve(
-    state.src.stylesheets(theme.name, '_overrides.scss')
-  )
-  const fontsPath = path.resolve(state.src.fonts())
-  const imagesPath = path.resolve(state.src.images())
+  const stylesheets = path.join(src, '_stylesheets', theme.name)
+  const settingsPath = path.resolve(stylesheets, '_settings.scss')
+  const overridesPath = path.resolve(stylesheets, '_overrides.scss')
+  const fontsPath = path.resolve(src, '_fonts')
+  const imagesPath = path.resolve(src, '_images')
 
   return fs
     .copy(themeSettings, settingsPath, { overwrite: false })
@@ -137,9 +144,11 @@ const updateConfig = (name: string): Promise<void> => {
   return fs.writeFile(configPath, config_)
 }
 
+// `config` is the project's resolved config. The commands are run in the
+// project's directory, which the paths in it are relative to
 class Theme {
-  static list = (): void => {
-    const { current, themes } = getThemes()
+  static list = (config: ThemeConfig): void => {
+    const { current, themes } = getThemes(config)
     const { text, duplicates } = getThemeList(themes, current)
 
     log.notice('The following themes are available:', '\n', text)
@@ -153,7 +162,11 @@ class Theme {
     }
   }
 
-  static set = (name: string, force = false): Promise<unknown> => {
+  static set = (
+    name: string,
+    config: ThemeConfig,
+    force = false
+  ): Promise<unknown> => {
     let theme: ThemeModule
 
     const cwd = process.cwd()
@@ -180,8 +193,8 @@ class Theme {
       }
     }
 
-    return createProjectThemeDirectory(name)
-      .then(() => copyThemeAssets(theme))
+    return createProjectThemeDirectory(name, config)
+      .then(() => copyThemeAssets(theme, config))
       .then(() => updateConfig(name))
       .then(() => !force && log.notice(`Updated theme [${name}]`))
       .catch((err) => {

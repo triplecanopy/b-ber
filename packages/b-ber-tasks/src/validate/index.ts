@@ -1,5 +1,4 @@
 import path from 'node:path'
-import state from '@canopycanopycanopy/b-ber-lib/State'
 import log from '@canopycanopycanopy/b-ber-logger'
 import { check, report } from '@canopycanopycanopy/b-ber-validator'
 import fs from 'fs-extra'
@@ -22,17 +21,16 @@ const count = (n: number, noun: string): string =>
 // highlights `[text]`, which would move the carets off the spans they mark
 const validate = async ({
   project,
+  src,
   strict = false,
 }: {
   project: string
+  // The project's source directory, config.yml's `src`, relative to `project`
+  src: string
   // Fail on warnings too, for CI (`bber check --strict`)
   strict?: boolean
 }): Promise<ValidateResult> => {
-  const markdownPath = path.resolve(
-    process.cwd(),
-    project,
-    state.src.markdown()
-  )
+  const markdownPath = path.resolve(process.cwd(), project, src, '_markdown')
 
   // Awaited: the promise alone is always truthy, so the check never fired
   // and a missing project failed in readdir instead (#736)

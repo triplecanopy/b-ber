@@ -5,7 +5,6 @@ import {
   createBuildContext,
   loadProject,
   type Project,
-  runInBuildContext,
 } from '@canopycanopycanopy/b-ber-lib'
 import log from '@canopycanopycanopy/b-ber-logger'
 import { create } from 'browser-sync' // eslint-disable-line import/no-unresolved
@@ -26,7 +25,7 @@ const rebuild = (project: Project, target: string, url: string) => () => {
   ctx.config.web.url = '/'
   ctx.config.reader.url = url
 
-  return runInBuildContext(ctx, () => build(ctx))
+  return build(ctx)
 }
 
 // Browsersync's own `files` option takes exactly this {match, fn} shape, so the

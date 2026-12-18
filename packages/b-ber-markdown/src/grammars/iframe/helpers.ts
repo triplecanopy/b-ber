@@ -26,9 +26,9 @@ import {
 // this same `utils` object.
 const { ensureSource, getMediaType } = utils
 
-// b-ber-lib's `ensurePoster` and `ensureSupportedClassNames`, which read the
-// project's images and the target from `State`, taking them from the
-// document instead (TASK-177)
+// What b-ber-lib's `ensurePoster` and `ensureSupportedClassNames` did, with
+// the project's images and the target taken from the document rather than
+// `State` (TASK-177). b-ber-lib's were removed with `State` (TASK-173)
 function ensurePoster(
   obj: { poster?: string },
   type: string,

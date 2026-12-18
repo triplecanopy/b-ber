@@ -4,22 +4,19 @@ import pkg from '../package.json'
 
 jest.mock('../src/app', () => ({ __esModule: true, default: jest.fn() }))
 
-const flushPromises = () => new Promise((resolve) => setTimeout(resolve, 0))
-
 const interopDefault = (mod) => (mod?.__esModule ? mod.default : mod)
 
-// The binary loads the app with a dynamic import, which runs after
-// isolateModules has returned, so it gets the app from the shared registry
-const app = require('../src/app').default
-
+// The binary imports the app, so each run gets the mock from its own
+// registry
 const runBin = (args) => {
   const savedArgv = process.argv
   process.argv = ['node', 'bber', ...args]
-  const modules = { app }
+  const modules = {}
   try {
     jest.isolateModules(() => {
       modules.log = interopDefault(require('@canopycanopycanopy/b-ber-logger'))
       modules.configure = jest.spyOn(modules.log, 'configure')
+      modules.app = require('../src/app').default
       require('../src/index')
     })
   } finally {
@@ -32,7 +29,6 @@ let on
 let savedExitCode
 
 beforeEach(() => {
-  app.mockClear()
   savedExitCode = process.exitCode
   jest.spyOn(console, 'log').mockImplementation(() => undefined)
   // The binary installs process-wide handlers; keep them off the test runner
@@ -47,33 +43,26 @@ afterEach(() => {
 })
 
 describe('bber binary', () => {
-  it.each(['--version', '-v'])(
-    'prints the package version for %s',
-    async (flag) => {
-      const { app, configure } = runBin([flag])
-      await flushPromises()
-      expect(console.log).toHaveBeenCalledWith(pkg.version)
-      expect(app).not.toHaveBeenCalled()
-      expect(configure).not.toHaveBeenCalled()
-    }
-  )
+  it.each(['--version', '-v'])('prints the package version for %s', (flag) => {
+    const { app, configure } = runBin([flag])
+    expect(console.log).toHaveBeenCalledWith(pkg.version)
+    expect(app).not.toHaveBeenCalled()
+    expect(configure).not.toHaveBeenCalled()
+  })
 
-  it('hands every other invocation to the yargs app', async () => {
+  it('hands every other invocation to the yargs app', () => {
     const { app } = runBin(['build', 'epub'])
-    await flushPromises()
     expect(app).toHaveBeenCalledTimes(1)
     expect(console.log).not.toHaveBeenCalled()
   })
 
-  it('configures the logger from the command line before loading the app', async () => {
+  it('configures the logger from the command line before running the app', () => {
     const { app, configure } = runBin(['build', '--quiet', '--no-color'])
     expect(configure).toHaveBeenCalledWith({
       logLevel: 0,
       boringOutput: true,
       reporter: 'lines',
     })
-    expect(app).not.toHaveBeenCalled()
-    await flushPromises()
     expect(configure.mock.invocationCallOrder[0]).toBeLessThan(
       app.mock.invocationCallOrder[0]
     )

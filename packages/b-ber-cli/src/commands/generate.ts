@@ -1,3 +1,4 @@
+import { readConfig, resolveConfig } from '@canopycanopycanopy/b-ber-lib'
 import { ensure } from '@canopycanopycanopy/b-ber-lib/utils'
 import { generate } from '@canopycanopycanopy/b-ber-tasks'
 import type { Arguments, Argv } from 'yargs'
@@ -29,7 +30,9 @@ const builder = (yargs: Argv) =>
 const handler = exitOnFailure(
   async (argv: Arguments<{ title?: string; type?: string }>) => {
     await ensure()
-    await generate({ title: argv.title as string, type: argv.type })
+    // The project's config.yml, in the working directory
+    const config = resolveConfig(readConfig(process.cwd()))
+    await generate({ title: argv.title as string, type: argv.type }, config)
   }
 )
 

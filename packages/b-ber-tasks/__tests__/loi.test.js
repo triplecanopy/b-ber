@@ -1,5 +1,4 @@
 import path from 'node:path'
-import state from '@canopycanopycanopy/b-ber-lib/State'
 import log from '@canopycanopycanopy/b-ber-logger'
 import fs from 'fs-extra'
 import loi from '../src/loi'
@@ -93,20 +92,22 @@ describe('task: loi', () => {
         }),
       ])
       // Returned, not written to the build's collections
-      expect(state.loi).toEqual([])
-      expect(state.guide).toEqual([])
+      expect(project.ctx.settings.loi).toEqual([])
+      expect(project.ctx.settings.guide).toEqual([])
     })
 
-    // A new list, as `state.add` made it: the toc the build captured keeps
+    // A new list, as State's `add` made it: the toc the build captured keeps
     // its own, without the page
     test('adds the title page to the nested spine but not to the toc', async () => {
       await build({ images: { 'a.png': [400, 300] } })
 
-      expect(state.spine.nested.map((e) => e.fileName)).toEqual([
+      expect(project.ctx.settings.spine.nested.map((e) => e.fileName)).toEqual([
         'chapter',
         'figures-titlepage',
       ])
-      expect(state.toc.map((e) => e.fileName)).toEqual(['chapter'])
+      expect(project.ctx.settings.toc.map((e) => e.fileName)).toEqual([
+        'chapter',
+      ])
     })
 
     test('the title page is the Figures heading alone', async () => {
@@ -122,7 +123,7 @@ describe('task: loi', () => {
     test('adds the title page to the spine as a TOC that lists it would (#757)', async () => {
       await build({ images: { 'a.png': [400, 300] } })
 
-      const entry = state.spine.flattened.find(
+      const entry = project.ctx.settings.spine.flattened.find(
         (e) => e.fileName === 'figures-titlepage'
       )
       expect(entry).toMatchObject({

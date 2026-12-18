@@ -1,6 +1,6 @@
 # `@canopycanopycanopy/b-ber-tasks`
 
-`b-ber-tasks` defines every individual build step in the b-ber pipeline. Each task is an async function (Promise-based) that reads from and writes to the shared `State` object in `b-ber-lib`. `b-ber-cli` composes these tasks into ordered sequences to produce EPUB, Mobi, PDF, web, reader, and XML builds. The package also includes tasks for serving the output locally via browser-sync, deploying to remote hosts, and generating the full-text Lunr search index.
+`b-ber-tasks` defines every individual build step in the b-ber pipeline. Each task is an async function that takes the build's context (b-ber-lib's `BuildContext`) and what earlier steps returned, and returns what later steps need. `b-ber-cli` composes these tasks into ordered sequences to produce EPUB, Mobi, PDF, web, reader, and XML builds. The package also includes tasks for serving the output locally via browser-sync, deploying to remote hosts, and generating the full-text Lunr search index.
 
 ## Key exports
 

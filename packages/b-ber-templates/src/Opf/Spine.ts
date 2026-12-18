@@ -1,7 +1,7 @@
 import path from 'node:path'
 import {
   type SpineItem,
-  State as state,
+  type Target,
   utils,
 } from '@canopycanopycanopy/b-ber-lib'
 import log from '@canopycanopycanopy/b-ber-logger'
@@ -26,15 +26,19 @@ class Spine {
   }
 
   // `loi` is the figure pages, which follow the figures titlepage. b-ber-tasks'
-  // `loi` step returns them; they used to be read from `state.loi`
-  static items(data: SpineEntry[], loi: SpineEntry[]) {
+  // `loi` step returns them. `target` is the one being built
+  static items(
+    data: SpineEntry[],
+    loi: SpineEntry[],
+    target: Pick<Target, 'name' | 'features'>
+  ) {
     return data.reduce((acc, curr) => {
       const { fileName } = curr
 
       if (curr.linear === false) {
-        if (!state.target.features.nonLinearSpine) {
+        if (!target.features.nonLinearSpine) {
           log.info(
-            `opf templates/spine omitting non-linear asset [${fileName}] for ${state.build} build`
+            `opf templates/spine omitting non-linear asset [${fileName}] for ${target.name} build`
           )
           return acc
         }

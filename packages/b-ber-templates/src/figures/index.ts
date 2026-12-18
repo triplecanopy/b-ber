@@ -1,13 +1,9 @@
-import {
-  type FigureTemplateSet,
-  type Target,
-  utils,
-} from '@canopycanopycanopy/b-ber-lib'
+import { type FigureTemplateSet, utils } from '@canopycanopycanopy/b-ber-lib'
 import log from '@canopycanopycanopy/b-ber-logger'
 import epub from './epub'
 import mobi from './mobi'
 import reader from './reader'
-import type { FigureData, FigureTemplates } from './types'
+import type { FigureContext, FigureData, FigureTemplates } from './types'
 import web from './web'
 
 const { getImageOrientation } = utils
@@ -31,10 +27,7 @@ const isVimeo = (type: string | undefined) => type === 'vimeo'
 
 // Renders a figure with the target's own table. pdf, sample and xml name
 // epub's, where they used to fall back on it silently
-const figure = (
-  data: FigureData,
-  target: Pick<Target, 'figureTemplates'>
-): string => {
+const figure = (data: FigureData, ctx: FigureContext): string => {
   const { width, height, mime, type } = data
 
   let format: string | null = null
@@ -60,11 +53,12 @@ const figure = (
   // `format` is derived from the data's own MIME type or directive, so the
   // template it selects is the one that accepts this data
   return (
-    figures[target.figureTemplates][format as keyof FigureTemplates] as (
-      data: FigureData
+    figures[ctx.target.figureTemplates][format as keyof FigureTemplates] as (
+      data: FigureData,
+      ctx: FigureContext
     ) => string
-  )(data)
+  )(data, ctx)
 }
 
-export type { FigureData }
+export type { FigureContext, FigureData }
 export default figure

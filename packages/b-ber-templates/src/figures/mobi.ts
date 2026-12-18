@@ -11,8 +11,8 @@ const mobi: FigureTemplates = {
   square: (data) => figure({ data, ratioName: 'square', linkImages: false }),
   audio: (data) => media({ ...data, applyInlineClasses: true }),
   video: (data) => media({ ...data, applyInlineClasses: true }),
-  iframe: (data) => unsupported({ data, applyInlineClasses: true }),
-  vimeo: (data) => unsupported({ data, applyInlineClasses: true }),
+  iframe: (data, ctx) => unsupported({ data, applyInlineClasses: true }, ctx),
+  vimeo: (data, ctx) => unsupported({ data, applyInlineClasses: true }, ctx),
 }
 
 export default mobi

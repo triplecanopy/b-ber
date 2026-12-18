@@ -1,4 +1,3 @@
-import state from '@canopycanopycanopy/b-ber-lib/State'
 import log from '@canopycanopycanopy/b-ber-logger'
 import { resolve } from '../../../src/grammars/media'
 
@@ -10,69 +9,67 @@ jest.mock('@canopycanopycanopy/b-ber-logger', () => ({
   ),
 }))
 
-jest.mock('@canopycanopycanopy/b-ber-lib/State', () => ({
-  build: 'epub',
-  media: {
-    foo: {
-      mobi: {
-        type: 'figure',
-        source: 'my-image.jpg',
-        classes: 'foo bar baz',
-      },
-      xml: { type: 'figure', source: 'my-image.jpg', classes: 'foo bar baz' },
-      pdf: { type: 'figure', source: 'my-image.jpg', classes: 'foo bar baz' },
-      reader: {
-        type: 'vimeo',
-        source: 76979871,
-        color: 'f00',
-        controls: 'yes',
-        poster: 'my-image.jpg',
-        classes: 'myfoo',
-        caption: 'here is a caption',
-      },
-      epub: {
-        type: 'video',
-        source: 'demo-video',
-        controls: 'yes',
-        poster: 'my-image.jpg',
-        classes: 'myfoo',
-        caption: 'here is a caption',
-      },
+// media.yml: a media id, then a target, then the directive it becomes
+const media = {
+  foo: {
+    mobi: {
+      type: 'figure',
+      source: 'my-image.jpg',
+      classes: 'foo bar baz',
     },
-    bar: {
-      mobi: {
-        type: 'figure',
-        source: 'my-image.jpg',
-        classes: 'foo bar baz',
-      },
-      xml: { type: 'figure', source: 'my-image.jpg', classes: 'foo bar baz' },
-      pdf: { type: 'figure', source: 'my-image.jpg', classes: 'foo bar baz' },
-      reader: {
-        type: 'vimeo',
-        source: 76979871,
-        color: 'f00',
-        controls: 'yes',
-        poster: 'my-image.jpg',
-        classes: 'mybar',
-        caption: 'here is a caption',
-      },
-      epub: {
-        type: 'video',
-        source: 'demo-video',
-        controls: 'yes',
-        poster: 'my-image.jpg',
-        classes: 'mybar',
-        caption: 'here is a caption',
-      },
+    xml: { type: 'figure', source: 'my-image.jpg', classes: 'foo bar baz' },
+    pdf: { type: 'figure', source: 'my-image.jpg', classes: 'foo bar baz' },
+    reader: {
+      type: 'vimeo',
+      source: 76979871,
+      color: 'f00',
+      controls: 'yes',
+      poster: 'my-image.jpg',
+      classes: 'myfoo',
+      caption: 'here is a caption',
+    },
+    epub: {
+      type: 'video',
+      source: 'demo-video',
+      controls: 'yes',
+      poster: 'my-image.jpg',
+      classes: 'myfoo',
+      caption: 'here is a caption',
     },
   },
-}))
+  bar: {
+    mobi: {
+      type: 'figure',
+      source: 'my-image.jpg',
+      classes: 'foo bar baz',
+    },
+    xml: { type: 'figure', source: 'my-image.jpg', classes: 'foo bar baz' },
+    pdf: { type: 'figure', source: 'my-image.jpg', classes: 'foo bar baz' },
+    reader: {
+      type: 'vimeo',
+      source: 76979871,
+      color: 'f00',
+      controls: 'yes',
+      poster: 'my-image.jpg',
+      classes: 'mybar',
+      caption: 'here is a caption',
+    },
+    epub: {
+      type: 'video',
+      source: 'demo-video',
+      controls: 'yes',
+      poster: 'my-image.jpg',
+      classes: 'mybar',
+      caption: 'here is a caption',
+    },
+  },
+}
 
 // `resolve` gives exactly the line and caption the pre-pass used to splice
 // into the Markdown for each target (TASK-175)
 describe('b-ber-grammar-media resolve', () => {
   const resolveFor = (build, id = 'foo', type = 'media') =>
-    resolve({ type, id, build, media: state.media })
+    resolve({ type, id, build, media })
 
   it('resolves to the directive media.yml names for the target, with its caption', () => {
     expect(resolveFor('epub')).toEqual({
@@ -107,7 +104,7 @@ describe('b-ber-grammar-media resolve', () => {
         type: 'media',
         id: undefined,
         build: 'epub',
-        media: state.media,
+        media,
       })
     ).toThrow('Missing ID [undefined]')
     expect(spy).toHaveBeenCalled()
@@ -117,7 +114,7 @@ describe('b-ber-grammar-media resolve', () => {
     const spy = jest.spyOn(log, 'error')
     expect(() => resolveFor('epub', 'xyz')).toThrow('Missing ID [xyz]')
     expect(() =>
-      resolve({ type: 'media', id: 'foo', build: 'sample', media: state.media })
+      resolve({ type: 'media', id: 'foo', build: 'sample', media })
     ).toThrow('Missing build type [sample]')
     expect(spy).toHaveBeenCalled()
   })

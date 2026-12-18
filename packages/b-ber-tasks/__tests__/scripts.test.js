@@ -1,5 +1,4 @@
 import path from 'node:path'
-import state from '@canopycanopycanopy/b-ber-lib/State'
 import log from '@canopycanopycanopy/b-ber-logger'
 import fs from 'fs-extra'
 import scripts from '../src/scripts'
@@ -53,8 +52,8 @@ describe('task: scripts', () => {
 
     await scripts(project.ctx)
 
-    expect(await fs.readdir(out())).toEqual([`${state.hash}.js`])
-    const js = await fs.readFile(out(`${state.hash}.js`), 'utf8')
+    expect(await fs.readdir(out())).toEqual([`${project.ctx.hash}.js`])
+    const js = await fs.readFile(out(`${project.ctx.hash}.js`), 'utf8')
     expect(js).toBe('var first=1,second=2;')
   })
 

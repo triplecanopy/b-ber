@@ -1,14 +1,14 @@
 import fs from 'fs-extra'
+import { targets } from '../../../b-ber-lib/src/Target'
 import epub from '../../src/figures/epub'
 
-jest.mock('@canopycanopycanopy/b-ber-lib/State', () => ({
-  build: 'epub',
-  // The poster's dimensions are read from a real 100x150 image
-  src: {
-    images: (file) =>
-      require('node:path').join(__dirname, '../fixtures/images/portrait', file),
-  },
-}))
+// What the templates read from the build. The poster's dimensions are read
+// from a real 100x150 image
+const ctx = {
+  target: targets.epub,
+  images: (file) =>
+    require('node:path').join(__dirname, '../fixtures/images/portrait', file),
+}
 
 afterAll(() => fs.remove('_project'))
 
@@ -34,29 +34,29 @@ describe('templates.epub', () => {
     const dataFiguresPage = { ...data, inline: false }
     const dataPagebreakBefore = { ...data, classes: 'break-before' }
 
-    expect(epub.portrait(data)).toMatchSnapshot()
-    expect(epub.landscape(data)).toMatchSnapshot()
-    expect(epub['portrait-high'](data)).toMatchSnapshot()
-    expect(epub.square(data)).toMatchSnapshot()
-    expect(epub.audio(data)).toMatchSnapshot()
-    expect(epub.video(data)).toMatchSnapshot()
-    expect(epub.iframe(data)).toMatchSnapshot()
+    expect(epub.portrait(data, ctx)).toMatchSnapshot()
+    expect(epub.landscape(data, ctx)).toMatchSnapshot()
+    expect(epub['portrait-high'](data, ctx)).toMatchSnapshot()
+    expect(epub.square(data, ctx)).toMatchSnapshot()
+    expect(epub.audio(data, ctx)).toMatchSnapshot()
+    expect(epub.video(data, ctx)).toMatchSnapshot()
+    expect(epub.iframe(data, ctx)).toMatchSnapshot()
 
-    expect(epub.portrait(dataFiguresPage)).toMatchSnapshot()
-    expect(epub.landscape(dataFiguresPage)).toMatchSnapshot()
-    expect(epub['portrait-high'](dataFiguresPage)).toMatchSnapshot()
-    expect(epub.square(dataFiguresPage)).toMatchSnapshot()
-    expect(epub.audio(dataFiguresPage)).toMatchSnapshot()
-    expect(epub.video(dataFiguresPage)).toMatchSnapshot()
-    expect(epub.iframe(dataFiguresPage)).toMatchSnapshot()
+    expect(epub.portrait(dataFiguresPage, ctx)).toMatchSnapshot()
+    expect(epub.landscape(dataFiguresPage, ctx)).toMatchSnapshot()
+    expect(epub['portrait-high'](dataFiguresPage, ctx)).toMatchSnapshot()
+    expect(epub.square(dataFiguresPage, ctx)).toMatchSnapshot()
+    expect(epub.audio(dataFiguresPage, ctx)).toMatchSnapshot()
+    expect(epub.video(dataFiguresPage, ctx)).toMatchSnapshot()
+    expect(epub.iframe(dataFiguresPage, ctx)).toMatchSnapshot()
 
-    expect(epub.portrait(dataPagebreakBefore)).toMatchSnapshot()
-    expect(epub.landscape(dataPagebreakBefore)).toMatchSnapshot()
-    expect(epub['portrait-high'](dataPagebreakBefore)).toMatchSnapshot()
-    expect(epub.square(dataPagebreakBefore)).toMatchSnapshot()
-    expect(epub.audio(dataPagebreakBefore)).toMatchSnapshot()
-    expect(epub.video(dataPagebreakBefore)).toMatchSnapshot()
-    expect(epub.iframe(dataPagebreakBefore)).toMatchSnapshot()
+    expect(epub.portrait(dataPagebreakBefore, ctx)).toMatchSnapshot()
+    expect(epub.landscape(dataPagebreakBefore, ctx)).toMatchSnapshot()
+    expect(epub['portrait-high'](dataPagebreakBefore, ctx)).toMatchSnapshot()
+    expect(epub.square(dataPagebreakBefore, ctx)).toMatchSnapshot()
+    expect(epub.audio(dataPagebreakBefore, ctx)).toMatchSnapshot()
+    expect(epub.video(dataPagebreakBefore, ctx)).toMatchSnapshot()
+    expect(epub.iframe(dataPagebreakBefore, ctx)).toMatchSnapshot()
   })
 
   test('vimeo() renders unsupported figure markup using poster image', () => {
@@ -76,6 +76,6 @@ describe('templates.epub', () => {
       title: 'test-title',
       aspectRatioClassName: 'aspect-ratio-16-9',
     }
-    expect(epub.vimeo(data)).toMatchSnapshot()
+    expect(epub.vimeo(data, ctx)).toMatchSnapshot()
   })
 })

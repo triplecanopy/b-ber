@@ -1,17 +1,13 @@
-// loadProject, config layering, BuildContext and State's shim over it
-// (TASK-163). Each test runs in a real temporary project, because State and
-// the loaders read relative to the working directory.
+// loadProject, config layering and BuildContext (TASK-163, TASK-173). Each
+// test runs in a real temporary project, because the loaders read relative
+// to the working directory.
 
 import os from 'node:os'
 import path from 'node:path'
 import { setImmediate as nextTurn } from 'node:timers/promises'
 import log from '@canopycanopycanopy/b-ber-logger'
 import fs from 'fs-extra'
-import {
-  createBuildContext,
-  currentBuildContext,
-  runBuild,
-} from '../src/BuildContext'
+import { createBuildContext, runBuild } from '../src/BuildContext'
 import { loadProject } from '../src/Project'
 
 jest.mock('@canopycanopycanopy/b-ber-logger')
@@ -85,6 +81,17 @@ describe('createBuildContext', () => {
     expect(context.target.name).toBe('epub')
     expect(context.config.dist).toBe('out')
     expect(context.settings.dist).toBe('out-epub')
+  })
+
+  it("resolves the config with the target's section", async () => {
+    // Ignored since 2019 until TASK-163
+    await writeProject(root, {
+      config: { noindex: false, epub: { noindex: true } },
+    })
+    const project = loadProject(root)
+
+    expect(createBuildContext(project, 'epub').config.noindex).toBe(true)
+    expect(createBuildContext(project, 'web').config.noindex).toBe(false)
   })
 
   it('gives every context its own hash and collections', async () => {
@@ -189,128 +196,6 @@ describe('navigation', () => {
     )
   })
 })
-
-describe('State inside a BuildContext', () => {
-  let state
-
-  beforeEach(() =>
-    writeProject(root, { config: { noindex: false, epub: { noindex: true } } })
-  )
-
-  // A fresh State per test. State and BuildContext must share one
-  // AsyncLocalStorage, so both come from the same isolated registry
-  const isolatedContext = () => {
-    const api = {}
-    jest.isolateModules(() => {
-      /* eslint-disable global-require */
-      state = require('../src/State').default
-      const context = require('../src/BuildContext')
-      api.createBuildContext = context.createBuildContext
-      api.runInBuildContext = context.runInBuildContext
-      api.currentBuildContext = context.currentBuildContext
-      api.loadProject = require('../src/Project').loadProject
-      /* eslint-enable global-require */
-    })
-    return api
-  }
-
-  it('reads the build, its config and its paths from the context', async () => {
-    const api = isolatedContext()
-    const context = api.createBuildContext(api.loadProject(root), 'epub')
-
-    await api.runInBuildContext(context, async () => {
-      expect(state.build).toBe('epub')
-      // The `epub:` section applies: ignored since 2019 until TASK-163
-      expect(state.config.noindex).toBe(true)
-      expect(state.distDir).toBe('project-epub')
-      expect(state.dist.text('a.xhtml')).toBe(
-        path.join('project-epub', 'OPS', 'text', 'a.xhtml')
-      )
-    })
-  })
-
-  it('reads the target from the context, and from `build` outside one (TASK-164)', async () => {
-    const api = isolatedContext()
-    const context = api.createBuildContext(api.loadProject(root), 'reader')
-
-    await api.runInBuildContext(context, async () => {
-      expect(state.target.name).toBe('reader')
-      expect(state.target.features.figuresOn).toBe('titlepage')
-    })
-
-    state.update('build', 'mobi')
-    expect(state.target.name).toBe('mobi')
-  })
-
-  it("writes a build's collections to its context, not the instance", async () => {
-    const api = isolatedContext()
-    const context = api.createBuildContext(api.loadProject(root), 'web')
-
-    await api.runInBuildContext(context, async () => {
-      state.add('figures', { id: 'f1' })
-      state.update('loi', ['page'])
-    })
-
-    expect(context.settings.figures).toEqual([{ id: 'f1' }])
-    expect(context.settings.loi).toEqual(['page'])
-    expect(api.currentBuildContext()).toBeUndefined()
-  })
-
-  it('keeps two interleaved builds apart', async () => {
-    const api = isolatedContext()
-    const project = api.loadProject(root)
-    const seen = { epub: [], web: [] }
-
-    const build = (target) => {
-      const context = api.createBuildContext(project, target)
-      // Three steps, handing the event loop to the other build after each
-      const step = (i) => async () => {
-        state.add('figures', `${target}-${i}`)
-        await nextTurn()
-        seen[target].push([
-          state.build,
-          state.config.noindex,
-          state.figures.length,
-        ])
-      }
-      return api.runInBuildContext(context, () =>
-        [0, 1, 2]
-          .reduce((chain, i) => chain.then(step(i)), Promise.resolve())
-          .then(() => context)
-      )
-    }
-
-    const [epub, web] = await Promise.all([build('epub'), build('web')])
-
-    expect(seen.epub).toEqual([
-      ['epub', true, 1],
-      ['epub', true, 2],
-      ['epub', true, 3],
-    ])
-    expect(seen.web).toEqual([
-      ['web', false, 1],
-      ['web', false, 2],
-      ['web', false, 3],
-    ])
-    expect(epub.settings.figures).toEqual(['epub-0', 'epub-1', 'epub-2'])
-    expect(web.settings.figures).toEqual(['web-0', 'web-1', 'web-2'])
-  })
-
-  it('resets a build without changing which target is building', async () => {
-    const api = isolatedContext()
-    const context = api.createBuildContext(api.loadProject(root), 'epub')
-    const { hash } = context
-
-    await api.runInBuildContext(context, async () => {
-      state.update('config.noindex', false)
-      state.reset()
-      expect(state.build).toBe('epub')
-      expect(state.config.noindex).toBe(true)
-    })
-    expect(context.hash).not.toBe(hash)
-  })
-})
-
 describe('runBuild', () => {
   it('builds each target in turn, each in its own context', async () => {
     await writeProject(root)
@@ -319,7 +204,6 @@ describe('runBuild', () => {
 
     await runBuild(project, ['epub', 'web'], async (context) => {
       order.push(`start ${context.target.name}`)
-      expect(currentBuildContext()).toBe(context)
       await nextTurn()
       order.push(`end ${context.target.name}`)
     })
@@ -342,58 +226,17 @@ describe('runBuild', () => {
   })
 })
 
-describe("State's own builds, outside a context", () => {
-  const { argv } = process
-  afterEach(() => {
-    process.argv = argv
-  })
-
-  it("reads each target's navigation file, as a build does", async () => {
-    await writeProject(root, { config: { epub: { navigation: 'e.yml' } } })
-    await fs.outputFile(path.join(root, '_project', 'e.yml'), '- e\n')
-    await fs.outputFile(path.join(root, '_project', 'reader.yml'), '- r\n')
-    process.argv = [argv[0], 'bber', 'build']
-    let state
-    jest.isolateModules(() => {
-      // eslint-disable-next-line global-require
-      state = require('../src/State').default
-    })
-    const names = (build) =>
-      state.builds[build].spine.flattened.map(({ fileName }) => fileName)
-
-    expect(names('epub')).toEqual(['e'])
-    expect(names('reader')).toEqual(['r'])
-    expect(names('web')).toEqual([])
-  })
-})
-
-describe('importing State', () => {
-  const { argv } = process
-  afterEach(() => {
-    process.argv = argv
-  })
-
-  it('reads and writes nothing until it is used', async () => {
+describe('importing b-ber-lib', () => {
+  it('reads and writes nothing', async () => {
     await writeProject(root)
-    // State loads its theme only for a command that works in a project
-    process.argv = [argv[0], 'bber', 'build']
-    let state
     jest.isolateModules(() => {
       // eslint-disable-next-line global-require
-      state = require('../src/State').default
+      require('../src')
     })
 
-    // State's theme loader creates the themes directory, so it is the sign
-    // that the project has been loaded
-    expect(fs.existsSync(path.join(root, 'themes'))).toBe(false)
-
-    // Reading the config reads config.yml and nothing else. A module that
-    // reads an option on import must not load the whole project (TASK-163)
-    expect(state.config.src).toBe('_project')
+    // Reading the theme creates the themes directory, and the media loader
+    // `_media`: neither happens until a project is loaded
     expect(fs.existsSync(path.join(root, 'themes'))).toBe(false)
     expect(fs.existsSync(path.join(root, '_project', '_media'))).toBe(false)
-
-    expect(state.theme.name).toBe('b-ber-theme-serif')
-    expect(fs.existsSync(path.join(root, 'themes'))).toBe(true)
   })
 })

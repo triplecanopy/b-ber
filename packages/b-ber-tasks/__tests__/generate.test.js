@@ -27,7 +27,10 @@ describe('task: generate', () => {
   test('writes a Markdown file with the front matter given', async () => {
     project = await createProject()
 
-    await generate({ title: 'Chapter One', type: 'bodymatter', section: '' })
+    await generate(
+      { title: 'Chapter One', type: 'bodymatter', section: '' },
+      { src: project.src }
+    )
 
     // Named after the title; empty values are left out
     expect(await markdown('Chapter-One.md')).toBe(
@@ -39,7 +42,7 @@ describe('task: generate', () => {
     project = await createProject()
     await fs.remove(path.join(project.src, '_markdown'))
 
-    await generate({ title: 'one' })
+    await generate({ title: 'one' }, { src: project.src })
 
     expect(await markdown('one.md')).toBe('---\ntitle: one\n---\n')
   })
@@ -47,7 +50,7 @@ describe('task: generate', () => {
   test('appends the page to toc.yml', async () => {
     project = await createProject({ toc: ['intro'] })
 
-    await generate({ title: 'Chapter One' })
+    await generate({ title: 'Chapter One' }, { src: project.src })
 
     expect(yml('toc.yml')).toEqual(['intro', 'Chapter-One'])
   })
@@ -58,7 +61,7 @@ describe('task: generate', () => {
     project = await createProject({ toc: ['intro'] })
     await fs.writeFile(path.join(project.src, 'web.yml'), '- cover\n- intro')
 
-    await generate({ title: 'one' })
+    await generate({ title: 'one' }, { src: project.src })
 
     expect(yml('toc.yml')).toEqual(['intro', 'one'])
     expect(yml('web.yml')).toEqual(['cover', 'intro', 'one'])
@@ -86,7 +89,7 @@ describe('task: generate', () => {
         ['reader-toc.yml']
       )
 
-      await generate({ title: 'one' })
+      await generate({ title: 'one' }, { src: project.src })
 
       expect(yml('toc.yml')).toEqual(['intro', 'one'])
       expect(yml('reader-toc.yml')).toEqual(['intro', 'one'])
@@ -95,7 +98,7 @@ describe('task: generate', () => {
     test('appends to the top-level file, in place of toc.yml', async () => {
       await inProject('navigation: contents.yml\n', ['contents.yml'])
 
-      await generate({ title: 'one' })
+      await generate({ title: 'one' }, { src: project.src })
 
       expect(yml('contents.yml')).toEqual(['intro', 'one'])
       expect(yml('toc.yml')).toEqual(['intro'])
@@ -104,7 +107,7 @@ describe('task: generate', () => {
     test('leaves a <target>.yml the config does not name alone', async () => {
       await inProject('reader:\n  navigation: toc.yml\n', ['reader.yml'])
 
-      await generate({ title: 'one' })
+      await generate({ title: 'one' }, { src: project.src })
 
       expect(yml('toc.yml')).toEqual(['intro', 'one'])
       expect(yml('reader.yml')).toEqual(['intro'])
@@ -128,9 +131,11 @@ describe('task: generate', () => {
     })
 
     let done = false
-    const generated = generate({ title: 'one' }).then(() => {
-      done = true
-    })
+    const generated = generate({ title: 'one' }, { src: project.src }).then(
+      () => {
+        done = true
+      }
+    )
     await new Promise((resolve) => setTimeout(resolve, 50))
     expect(done).toBe(false)
     release()
@@ -141,9 +146,9 @@ describe('task: generate', () => {
   test('rejects, through log.error, when the file already exists', async () => {
     project = await createProject({ toc: ['one'], markdown: { one: 'Text' } })
 
-    await expect(generate({ title: 'one' })).rejects.toThrow(
-      `_markdown${path.sep}one.md already exists, aborting`
-    )
+    await expect(
+      generate({ title: 'one' }, { src: project.src })
+    ).rejects.toThrow(`_markdown${path.sep}one.md already exists, aborting`)
     expect(await markdown('one.md')).toBe('Text')
     expect(yml('toc.yml')).toEqual(['one'])
   })
@@ -156,7 +161,7 @@ describe('task: generate', () => {
   test('lists a page twice when the TOC already has it (defect)', async () => {
     project = await createProject({ toc: ['one'] })
 
-    await generate({ title: 'one' })
+    await generate({ title: 'one' }, { src: project.src })
 
     expect(yml('toc.yml')).toEqual(['one', 'one'])
   })

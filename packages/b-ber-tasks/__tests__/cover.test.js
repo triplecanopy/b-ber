@@ -6,11 +6,11 @@
 // path and loads the cover font over XHR, which never completes.
 
 import path from 'node:path'
-import state from '@canopycanopycanopy/b-ber-lib/State'
 import { getImageDimensions } from '@canopycanopycanopy/b-ber-lib/utils'
 import YamlAdaptor from '@canopycanopycanopy/b-ber-lib/YamlAdaptor'
 import log from '@canopycanopycanopy/b-ber-logger'
 import fs from 'fs-extra'
+import { readMetadata } from '../../b-ber-lib/src/Project'
 import { png } from './helpers/files'
 import { returnReportedErrors } from './helpers/log'
 import { createProject } from './helpers/project'
@@ -46,7 +46,7 @@ afterEach(async () => {
   project = undefined
 })
 
-// A project with a metadata.yml, loaded the way State loads it at startup
+// A project with a metadata.yml, loaded the way `loadProject` loads it
 const setup = async ({ build = 'epub', metadata = METADATA } = {}) => {
   project = await createProject({ build, chdir: true })
   await fs.ensureDir(path.join(project.src, '_images'))
@@ -54,7 +54,7 @@ const setup = async ({ build = 'epub', metadata = METADATA } = {}) => {
     path.join(project.src, 'metadata.yml'),
     YamlAdaptor.dump(metadata)
   )
-  state.loadMetadata()
+  project.ctx.project.metadata = readMetadata(project.src)
 }
 
 const images = () => fs.readdir(path.join(project.src, '_images'))
@@ -226,7 +226,7 @@ describe('task: cover', () => {
       png(600, 900)
     )
     await fs.move(path.join(project.root, '_project'), 'book')
-    state.config.src = 'book'
+    project.ctx.config.src = 'book'
 
     await cover(project.ctx)
 
@@ -239,7 +239,7 @@ describe('task: cover', () => {
   // project whose metadata.yml lacks either, and lists no cover, throws a
   // TypeError inside pureimage's font-loading callback. Nothing catches it
   // there, so the task never settles; the CLI's uncaught-exception handler
-  // exits. The task is imported afresh here, against a State that has loaded
+  // exits. The task is imported afresh here, run in a context that has loaded
   // such a project, and the callback is wrapped so the test sees the error.
   test(
     'never settles when metadata.yml has no publisher (defect)',
@@ -253,12 +253,6 @@ describe('task: cover', () => {
       })
       let isolatedCover
       jest.isolateModules(() => {
-        const isolatedState =
-          require('@canopycanopycanopy/b-ber-lib/State').default
-        isolatedState.update('build', 'epub')
-        isolatedState.update('builds.epub', { dist: project.dist })
-        isolatedState.loadMetadata()
-
         const PureImage = require('pureimage')
         const registerFont = PureImage.registerFont
         jest.spyOn(PureImage, 'registerFont').mockImplementation((...args) => {

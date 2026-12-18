@@ -3,10 +3,6 @@ import { noExtraArguments } from '../../src/lib/arguments'
 
 jest.mock('@canopycanopycanopy/b-ber-tasks', () => ({}))
 
-jest.mock('@canopycanopycanopy/b-ber-lib/State', () =>
-  require('../helpers/cli').createMockState()
-)
-
 jest.mock('@canopycanopycanopy/b-ber-templates/Project', () => ({}))
 
 // A yargs stand-in that records every call and returns itself, so that any

@@ -40,4 +40,5 @@ Additional standards for this package:
 - Template methods must return either a plain string or a Vinyl `File` object — not both interchangeably within the same class
 - `{% body %}` is the placeholder convention used by the pipeline; do not change it
 - Snapshot tests must be updated (`jest --updateSnapshot`) whenever template output intentionally changes
+- Templates read nothing from a global: what they need from the build is an argument (TASK-173). The Ncx takes the metadata, the Toc and Ncx the spine (for titles), the OPF spine the target, `Project.configYAML` the config it writes over, and every figure template a `FigureContext` (the target, and the path of a file in the project's `_images`). b-ber-markdown's `DocumentInput` is a `FigureContext`
 - Figure templates must handle all supported media types: image orientations (portrait, landscape, portrait-high, square), audio, video, iframe, vimeo

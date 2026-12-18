@@ -11,10 +11,6 @@ import {
 
 jest.mock('@canopycanopycanopy/b-ber-tasks', () => ({}))
 
-jest.mock('@canopycanopycanopy/b-ber-lib/State', () =>
-  require('../helpers/cli').createMockState()
-)
-
 jest.mock('@canopycanopycanopy/b-ber-lib/utils', () => ({
   ensure: jest.fn(),
   fail: jest.fn(),
@@ -47,14 +43,21 @@ describe('theme handler', () => {
     await theme.handler({ command: 'set', options: 'b-ber-theme-sans' })
 
     expect(ensure).toHaveBeenCalledWith()
-    expect(Theme.set).toHaveBeenCalledWith('b-ber-theme-sans')
+    // With the config.yml of the working directory, which names the source
+    // and the current theme
+    expect(Theme.set).toHaveBeenCalledWith(
+      'b-ber-theme-sans',
+      expect.objectContaining({ src: '_project', theme: 'b-ber-theme-serif' })
+    )
     expect(Theme.list).not.toHaveBeenCalled()
   })
 
   it('bber theme list lists the themes', async () => {
     await theme.handler({ command: 'list' })
 
-    expect(Theme.list).toHaveBeenCalledWith(undefined)
+    expect(Theme.list).toHaveBeenCalledWith(
+      expect.objectContaining({ theme: 'b-ber-theme-serif' })
+    )
     expect(Theme.set).not.toHaveBeenCalled()
   })
 
@@ -88,7 +91,10 @@ describe('theme handler', () => {
       await flushPromises()
 
       expect(utils.ensure).toHaveBeenCalled()
-      expect(isolatedTheme.set).toHaveBeenCalledWith('b-ber-theme-sans')
+      expect(isolatedTheme.set).toHaveBeenCalledWith(
+        'b-ber-theme-sans',
+        expect.objectContaining({ src: '_project' })
+      )
     })
 
     it('rejects a command that is not set or list', () => {

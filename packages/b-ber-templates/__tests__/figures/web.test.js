@@ -1,16 +1,10 @@
 import fs from 'fs-extra'
+import { targets } from '../../../b-ber-lib/src/Target'
 import web from '../../src/figures/web'
 
-// epub, State's default. These rendered with no build before, which acted as epub
-jest.mock('@canopycanopycanopy/b-ber-lib/State', () => ({
-  build: 'epub',
-  // The real target of `build`, as State gives it
-  get target() {
-    return jest
-      .requireActual('../../../b-ber-lib/src/Target')
-      .getTarget(this.build)
-  },
-}))
+// What the templates read from the build: epub, which these have always
+// rendered with. They rendered with no build before, which acted as epub
+const ctx = { target: targets.epub, images: (file) => file }
 
 afterAll(() => fs.remove('_project'))
 
@@ -36,29 +30,29 @@ describe('templates.web', () => {
     const dataFiguresPage = { ...data, inline: false }
     const dataPagebreakBefore = { ...data, classes: 'break-before' }
 
-    expect(web.portrait(data)).toMatchSnapshot()
-    expect(web.landscape(data)).toMatchSnapshot()
-    expect(web['portrait-high'](data)).toMatchSnapshot()
-    expect(web.square(data)).toMatchSnapshot()
-    expect(web.audio(data)).toMatchSnapshot()
-    expect(web.video(data)).toMatchSnapshot()
-    expect(web.iframe(data)).toMatchSnapshot()
-    expect(web.vimeo(data)).toMatchSnapshot()
+    expect(web.portrait(data, ctx)).toMatchSnapshot()
+    expect(web.landscape(data, ctx)).toMatchSnapshot()
+    expect(web['portrait-high'](data, ctx)).toMatchSnapshot()
+    expect(web.square(data, ctx)).toMatchSnapshot()
+    expect(web.audio(data, ctx)).toMatchSnapshot()
+    expect(web.video(data, ctx)).toMatchSnapshot()
+    expect(web.iframe(data, ctx)).toMatchSnapshot()
+    expect(web.vimeo(data, ctx)).toMatchSnapshot()
 
-    expect(web.portrait(dataFiguresPage)).toMatchSnapshot()
-    expect(web.landscape(dataFiguresPage)).toMatchSnapshot()
-    expect(web['portrait-high'](dataFiguresPage)).toMatchSnapshot()
-    expect(web.square(dataFiguresPage)).toMatchSnapshot()
-    expect(web.audio(dataFiguresPage)).toMatchSnapshot()
-    expect(web.video(dataFiguresPage)).toMatchSnapshot()
-    expect(web.iframe(dataFiguresPage)).toMatchSnapshot()
+    expect(web.portrait(dataFiguresPage, ctx)).toMatchSnapshot()
+    expect(web.landscape(dataFiguresPage, ctx)).toMatchSnapshot()
+    expect(web['portrait-high'](dataFiguresPage, ctx)).toMatchSnapshot()
+    expect(web.square(dataFiguresPage, ctx)).toMatchSnapshot()
+    expect(web.audio(dataFiguresPage, ctx)).toMatchSnapshot()
+    expect(web.video(dataFiguresPage, ctx)).toMatchSnapshot()
+    expect(web.iframe(dataFiguresPage, ctx)).toMatchSnapshot()
 
-    expect(web.portrait(dataPagebreakBefore)).toMatchSnapshot()
-    expect(web.landscape(dataPagebreakBefore)).toMatchSnapshot()
-    expect(web['portrait-high'](dataPagebreakBefore)).toMatchSnapshot()
-    expect(web.square(dataPagebreakBefore)).toMatchSnapshot()
-    expect(web.audio(dataPagebreakBefore)).toMatchSnapshot()
-    expect(web.video(dataPagebreakBefore)).toMatchSnapshot()
-    expect(web.iframe(dataPagebreakBefore)).toMatchSnapshot()
+    expect(web.portrait(dataPagebreakBefore, ctx)).toMatchSnapshot()
+    expect(web.landscape(dataPagebreakBefore, ctx)).toMatchSnapshot()
+    expect(web['portrait-high'](dataPagebreakBefore, ctx)).toMatchSnapshot()
+    expect(web.square(dataPagebreakBefore, ctx)).toMatchSnapshot()
+    expect(web.audio(dataPagebreakBefore, ctx)).toMatchSnapshot()
+    expect(web.video(dataPagebreakBefore, ctx)).toMatchSnapshot()
+    expect(web.iframe(dataPagebreakBefore, ctx)).toMatchSnapshot()
   })
 })

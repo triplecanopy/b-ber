@@ -2,18 +2,14 @@
 import fs from 'fs-extra'
 import Toc from '../src/Toc'
 
-jest.mock('@canopycanopycanopy/b-ber-lib/State', () => ({
-  spine: {
-    frontMatter: new Map(),
-  },
-}))
+const spine = { frontMatter: new Map() }
 
 afterAll(() => fs.remove('_project'))
 
 describe('templates.Toc', () => {
   it('creates an anchor element', () => {
     const node = { in_toc: true, relativePath: 'test', title: 'Test' }
-    expect(Toc.item(node)).toMatchSnapshot()
+    expect(Toc.item(node, spine)).toMatchSnapshot()
   })
 
   it('creates an ordered list', () => {
@@ -32,7 +28,7 @@ describe('templates.Toc', () => {
         },
       ],
     }
-    expect(Toc.item(node)).toMatchSnapshot()
+    expect(Toc.item(node, spine)).toMatchSnapshot()
   })
 
   it('creates a nav element', () => {
@@ -53,6 +49,6 @@ describe('templates.Toc', () => {
         nodes,
       },
     ]
-    expect(Toc.items(data)).toMatchSnapshot()
+    expect(Toc.items(data, spine)).toMatchSnapshot()
   })
 })

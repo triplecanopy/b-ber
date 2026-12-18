@@ -1,5 +1,5 @@
-import state from '@canopycanopycanopy/b-ber-lib/State'
 import yargs from 'yargs'
+import pkg from '../package.json'
 import * as commands from './commands'
 import { knownCommand } from './lib/arguments'
 import { fail } from './lib/exit'
@@ -27,7 +27,7 @@ const printUsage = (): void => {
     Output, with any command: --quiet, --verbose, --debug,
     --log-level=<0-5>, --summary, --no-color
 
-    bber version ${state.version}
+    bber version ${pkg.version}
 `)
 }
 

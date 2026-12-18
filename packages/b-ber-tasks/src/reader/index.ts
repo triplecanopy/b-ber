@@ -5,6 +5,7 @@ import path from 'node:path'
 import {
   type BuildContext,
   type MetadataEntry,
+  type Spine,
   Url,
 } from '@canopycanopycanopy/b-ber-lib'
 import { generateWebpubManifest } from '@canopycanopycanopy/b-ber-lib/utils'
@@ -170,6 +171,7 @@ const writeBookManifest = (
 // its name when the identifier has a character outside [0-9a-zA-Z-] (#769)
 const writeWebpubManifest = (
   ctx: BuildContext,
+  spine: Spine,
   { outputDir, bookDir }: ReaderPaths
 ) => {
   const assetsDir = path.join(process.cwd(), outputDir, bookDir, 'OPS')
@@ -177,7 +179,8 @@ const writeWebpubManifest = (
     const manifest = generateWebpubManifest(
       files,
       readerURL(ctx),
-      dist(ctx).root()
+      dist(ctx).root(),
+      { spine, metadata: ctx.project.metadata }
     )
     // Returned, so that the task waits for it (#770)
     return fs.writeJson(dist(ctx).root('manifest.json'), manifest)
@@ -260,8 +263,12 @@ const updateAssetURLsWithAbsolutePaths = (ctx: BuildContext) => {
 }
 
 // Moves the epub's directory into `epub/<identifier>/`, beside the reader app
-// and the manifests it loads the book from
-const reader = (ctx: BuildContext): Promise<void> => {
+// and the manifests it loads the book from. The webpub manifest's reading
+// order is the spine's
+const reader = (
+  ctx: BuildContext,
+  { spine }: { spine: Spine }
+): Promise<void> => {
   const paths: ReaderPaths = {
     outputDir: dist(ctx).root(OUTPUT_DIR_NAME),
     // Once: with no identifier it is a random hash
@@ -276,7 +283,7 @@ const reader = (ctx: BuildContext): Promise<void> => {
     })
     .then(() => copyEpubToOutputDir(ctx, paths))
     .then(() => writeBookManifest(ctx, paths))
-    .then(() => writeWebpubManifest(ctx, paths))
+    .then(() => writeWebpubManifest(ctx, spine, paths))
     .then(() => copyReaderAppToOutputDir(ctx, paths))
     .then(() => injectServerDataIntoTemplate(ctx, paths))
     .then(() => updateAssetURLsWithAbsolutePaths(ctx))

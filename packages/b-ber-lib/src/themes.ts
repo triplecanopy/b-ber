@@ -1,6 +1,16 @@
 /* eslint-disable global-require */
 
-import type { ThemeModule } from './State'
+// What a theme package exports, whether built in or a user's theme loaded with
+// `require`
+export interface ThemeModule {
+  name: string
+  // Path of the theme's SCSS entry point
+  entry: string
+  // File names in the theme's `fonts` and `images` directories
+  fonts: string[]
+  images: string[]
+  npmPackage?: unknown
+}
 
 let cache: Record<string, ThemeModule> | undefined
 

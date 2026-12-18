@@ -9,7 +9,7 @@
 // own types.
 
 import type GuideItem from './GuideItem'
-import type { FootnotesEntry, MediaEntry } from './State'
+import type { FootnotesEntry, MediaEntry } from './Project'
 import type { Target } from './Target'
 
 // A token as the grammars' render rules read it

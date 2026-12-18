@@ -1,4 +1,3 @@
-import state from '@canopycanopycanopy/b-ber-lib/State'
 import log from '@canopycanopycanopy/b-ber-logger'
 import zipper from 'epub-zipper'
 import epub from '../src/epub'
@@ -59,7 +58,7 @@ describe('task: epub', () => {
 
   test('names the archive with an empty string when there is no identifier', async () => {
     // Restored by project.cleanup
-    state.metadata = { json: () => [] }
+    project.ctx.project.metadata = { json: () => [] }
 
     await epub(project.ctx)
 

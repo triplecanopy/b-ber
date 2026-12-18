@@ -1,10 +1,5 @@
 export type { BuildContext } from './BuildContext'
-export {
-  createBuildContext,
-  currentBuildContext,
-  runBuild,
-  runInBuildContext,
-} from './BuildContext'
+export { createBuildContext, runBuild } from './BuildContext'
 export { migrateConfig, migrateNavigation } from './ConfigMigration'
 export type {
   Config,
@@ -62,7 +57,14 @@ export type {
   XhtmlText,
 } from './markdown'
 export { nestedEnv, nextFigure } from './markdown'
-export type { MediaMap, Metadata, Project } from './Project'
+export type {
+  BuildSettings,
+  FootnotesEntry,
+  MediaEntry,
+  MediaMap,
+  Metadata,
+  Project,
+} from './Project'
 export {
   loadProject,
   parseConfig,
@@ -73,13 +75,6 @@ export type { NavigationEntry } from './Spine'
 export { default as Spine } from './Spine'
 export { default as SpineItem } from './SpineItem'
 export type {
-  BuildSettings,
-  FootnotesEntry,
-  MediaEntry,
-  ThemeModule,
-} from './State'
-export { default as State } from './State'
-export type {
   FigureTemplateSet,
   Target,
   TargetFeatures,
@@ -87,7 +82,9 @@ export type {
 } from './Target'
 export { getTarget, isTargetName, targets } from './Target'
 export { default as Template } from './Template'
+export type { ThemeConfig } from './Theme'
 export { default as Theme } from './Theme'
+export type { ThemeModule } from './themes'
 export { default as Url } from './Url'
 export * as utils from './utils'
 export type { MetadataEntry } from './Yaml'

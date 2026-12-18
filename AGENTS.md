@@ -401,8 +401,9 @@ These apply to all JavaScript/TypeScript in the monorepo.
 - **No polling.** Use observers, event listeners, or promise chains.
 - **No deprecated Node.js APIs.** Keep compatibility with the engine range in `package.json`.
 - **Render code branches on what a target supports, never on its name.**
-  Grammar, parser, renderer and template code reads `state.target.features`
-  (b-ber-lib's `Target.ts`, TASK-164), not `state.build === 'reader'`.
+  Grammar, parser, renderer and template code reads the target's `features`
+  (`ctx.target.features`, or `env.document.target` in a render; b-ber-lib's
+  `Target.ts`, TASK-164), not `target.name === 'reader'`.
   `npm run check:targets`, part of `npm test`, fails on a comparison with a
   target's name there. The names are still public in four places, so they are
   frozen: config.yml's `<target>:` sections, media.yml's keys, SCSS `$build`

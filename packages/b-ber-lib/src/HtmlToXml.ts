@@ -1,10 +1,13 @@
 import path from 'node:path'
 import { Parser } from 'htmlparser2'
-import state from './State'
 
 interface HtmlToXmlParserOptions {
   content: string
   onEndCallback: (output: string) => void
+  // The paths of a file in the build's `OPS/images` and `OPS/media`, which
+  // the XML's `href`s point at
+  images(name: string): string
+  media(name: string): string
 }
 
 class HtmlToXmlParser {
@@ -23,7 +26,12 @@ class HtmlToXmlParser {
   output: string
   tagList: string[]
 
-  constructor({ content, onEndCallback }: HtmlToXmlParserOptions) {
+  constructor({
+    content,
+    onEndCallback,
+    images,
+    media,
+  }: HtmlToXmlParserOptions) {
     this.customElementNames = {
       pullquote: true,
       blockquote: true,
@@ -136,12 +144,10 @@ class HtmlToXmlParser {
 
     this.elementAttributeTransformers = {
       img: {
-        src: (value) =>
-          `file://${path.resolve(state.dist.images(path.basename(value)))}`,
+        src: (value) => `file://${path.resolve(images(path.basename(value)))}`,
       },
       source: {
-        src: (value) =>
-          `file://${path.resolve(state.dist.media(path.basename(value)))}`,
+        src: (value) => `file://${path.resolve(media(path.basename(value)))}`,
       },
     }
 

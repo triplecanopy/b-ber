@@ -1,8 +1,7 @@
 // What the tasks read from the build they run in. Every task takes the
 // build's context as its first argument and reads the project, the target and
-// the config from it, never from `State` (TASK-165). Library code the tasks
-// call still reads `State`, which routes to the same context while the build
-// runs in it (TASK-163's shim), until TASK-173 removes it.
+// the config from it (TASK-165), and passes the library code it calls what
+// that reads (TASK-173).
 
 import path from 'node:path'
 import type { BuildContext } from '@canopycanopycanopy/b-ber-lib'
@@ -32,7 +31,7 @@ export const srcDir = (ctx: BuildContext): string => ctx.config.src
 // The target's output directory, `<dist>-<target>`
 export const distDir = (ctx: BuildContext): string => ctx.settings.dist
 
-// The same directories `State`'s `src` and `dist` helpers give
+// The project's source directories, and the target's output directories
 export const src = (
   ctx: BuildContext
 ): Record<
@@ -84,11 +83,11 @@ export const dist = (
   }
 }
 
-// `development` unless NODE_ENV says otherwise, as `state.env` was
+// `development` unless NODE_ENV says otherwise
 export const env = (): string => process.env.NODE_ENV || 'development'
 
-// b-ber-lib's version, which the OPF's generator and a generated cover print,
-// as `state.version` read it. Its package.json is beside the directory of its
+// b-ber-lib's version, which the OPF's generator and a generated cover print.
+// Its package.json is beside the directory of its
 // entry point, `dist/` when built (`src/` under Jest)
 export const libVersion = (): string =>
   fs.readJSONSync(
@@ -100,7 +99,7 @@ export const libVersion = (): string =>
   ).version as string
 
 // The value of one term of metadata.yml, as b-ber-lib's `getBookMetadata`
-// gives it from `State`: the empty string, with a warning, when it is missing
+// gives it: the empty string, with a warning, when it is missing
 export const bookMetadata = (ctx: BuildContext, term: string): string => {
   const entry = ctx.project.metadata.json().find((item) => item.term === term)
   if (entry?.value) return entry.value

@@ -68,7 +68,7 @@ src/
 ## See also
 
 - [Architecture overview](../01-architecture-overview.md) — data flow from source to output
-- [Build pipeline](../03-build-pipeline.md) — step ordering and State flow
+- [Build pipeline](../03-build-pipeline.md) — step ordering and data flow
 - [Tooling matrix](../06-tooling-matrix.md) — monorepo-wide tooling comparison
 - [External dependencies](../07-external-dependencies.md) — full staleness audit
 - [Package dependency graph](../02-package-dependencies.md) — full dep map

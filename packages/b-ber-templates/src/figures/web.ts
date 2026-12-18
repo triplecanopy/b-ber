@@ -9,7 +9,7 @@ const web: FigureTemplates = {
   audio: (data) => media({ ...data, applyInlineClasses: true }),
   video: (data) => media({ ...data, applyInlineClasses: true }),
   iframe: (data) => iframe({ ...data, applyInlineClasses: true }),
-  vimeo: (data) => vimeo({ ...data, applyInlineClasses: true }),
+  vimeo: (data, ctx) => vimeo({ ...data, applyInlineClasses: true }, ctx),
 }
 
 export default web

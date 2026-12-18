@@ -15,8 +15,8 @@ web(ctx, { spine, loi, toc }), xml(ctx, { spine, loi }), and the other packagers
 ```
 
 The spine is the context's (`ctx.settings.spine`), extended in place by loi
-and footnotes and reordered by opf, because b-ber-lib and the templates still
-read it through `State`.
+and footnotes and reordered by opf. The steps after them (the navigation
+templates, `generateWebpubManifest`, `xml`) are given that same object.
 
 ## Key Files
 
@@ -65,10 +65,10 @@ This package follows the monorepo-wide standards in the root AGENTS.md.
 Additional standards for this package:
 
 - All tasks return Promises. Do not use callbacks.
-- A build task takes the `BuildContext` as its first argument and never imports `State`. What it needs from an earlier step is an argument, and what a later step needs is its return value, passed on by the target's build in `src/targets.ts`. Library code the tasks call (b-ber-lib's utils, the templates, the grammars) still reads `State`, which routes to the same context while the build runs in it; that goes with TASK-173.
+- A build task takes the `BuildContext` as its first argument. What it needs from an earlier step is an argument, and what a later step needs is its return value, passed on by the target's build in `src/targets.ts`. Library code the tasks call (b-ber-lib's utils, the templates, the grammars) is passed what it reads: the target, the metadata, the spine, a path helper (`src(ctx)`, `dist(ctx)`), or for a render the document's env. There is no global build state: `State` was deleted in TASK-173.
 - No module-level mutable state and no instances created at import. Several targets will build at once in one process (TASK-166), and anything that outlives one call is shared between them.
 - A new step goes in a target's build in `src/targets.ts` and in that target's `steps` list, which the logger counts; `__tests__/targets.test.js` checks the two agree.
-- `init`, `generate` and `validate` are commands, not build steps: they run outside a build and still read the project through `State`.
+- `init`, `generate` and `validate` are commands, not build steps: they run outside a build. `generate` and `validate` are passed the project's source directory by the CLI, from the working directory's config.yml; `init` reads that config.yml itself, as the base of the new project's.
 - Some web-build files (`src/web/search.js`, `src/web/worker.js`, etc.) are excluded from tsdown compilation because they run in the browser; do not add ES module imports to those files.
 - The `copy.sh` script copies non-JS source assets (e.g., web worker scripts) into `dist/` during build. If you add new non-JS files, update `copy.sh`.
 

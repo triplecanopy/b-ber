@@ -1,3 +1,4 @@
+import pkg from '../package.json'
 import {
   flushPromises,
   mockProcessExit,
@@ -17,10 +18,6 @@ jest.mock('@canopycanopycanopy/b-ber-tasks', () => ({
   opf: jest.fn(),
   init: jest.fn(),
 }))
-
-jest.mock('@canopycanopycanopy/b-ber-lib/State', () =>
-  require('./helpers/cli').createMockState()
-)
 
 jest.mock('@canopycanopycanopy/b-ber-lib', () =>
   require('./helpers/cli').createMockBuildApi()
@@ -59,11 +56,11 @@ describe('bber', () => {
   it('prints the usage text when no command is given, without exiting', () => {
     // demandCommand fails into app.ts's showCustomHelp, which does not set
     // an exit status: `bber` alone ends with status 0.
-    const { state } = quietly([])
+    quietly([])
 
     expect(console.log).toHaveBeenCalledWith(expect.stringContaining(USAGE))
     expect(console.log).toHaveBeenCalledWith(
-      expect.stringContaining(`bber version ${state.version}`)
+      expect.stringContaining(`bber version ${pkg.version}`)
     )
     expect(exit).not.toHaveBeenCalled()
   })
@@ -238,6 +235,7 @@ describe('the logger’s flags', () => {
 
     expect(tasks.validate).toHaveBeenCalledWith({
       project: 'book',
+      src: '_project',
       strict: false,
     })
   })

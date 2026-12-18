@@ -149,12 +149,12 @@ class Navigation {
 
   static async createTocStringsFromTemplate(
     ctx: BuildContext,
-    toc: SpineItem[]
+    { toc, spine }: Pick<NavigationInputs, 'toc' | 'spine'>
   ) {
     log.info('opf build [toc.xhtml]')
 
     const data = new File({
-      contents: Buffer.from(Template.render(Toc.items(toc), Toc.body())),
+      contents: Buffer.from(Template.render(Toc.items(toc, spine), Toc.body())),
     })
     const file = [{ name: 'toc.xhtml', data }]
     const [{ contents }] = await getFileObjects(ctx, file)
@@ -162,12 +162,15 @@ class Navigation {
     return contents
   }
 
-  static createNcxStringsFromTemplate(toc: SpineItem[]) {
+  static createNcxStringsFromTemplate(
+    ctx: BuildContext,
+    { toc, spine }: Pick<NavigationInputs, 'toc' | 'spine'>
+  ) {
     log.info('opf build [toc.ncx]')
 
-    const ncxXML = Ncx.navPoints(toc)
+    const ncxXML = Ncx.navPoints(toc, spine)
 
-    return Template.render(ncxXML, Ncx.document())
+    return Template.render(ncxXML, Ncx.document(ctx.project.metadata))
   }
 
   static createGuideStringsFromTemplate(guide: GuideItem[]) {
@@ -178,7 +181,10 @@ class Navigation {
     return Template.render(guideXML, Guide.body())
   }
 
-  static createSpineStringsFromTemplate(spine: SpineModel, loi: SpineItem[]) {
+  static createSpineStringsFromTemplate(
+    ctx: BuildContext,
+    { spine, loi }: Pick<NavigationInputs, 'spine' | 'loi'>
+  ) {
     log.info('opf build [spine]')
 
     // In place: the steps after opf read the spine in this order
@@ -195,7 +201,7 @@ class Navigation {
       }
     })
 
-    const spineXML = Spine.items(flattened, loi)
+    const spineXML = Spine.items(flattened, loi, ctx.target)
 
     return Template.render(spineXML, Spine.body())
   }
@@ -232,10 +238,10 @@ class Navigation {
       .then(() => Navigation.compareXhtmlWithYaml(ctx, { spine, loi }))
       .then(() =>
         Promise.all([
-          Navigation.createTocStringsFromTemplate(ctx, toc),
-          Navigation.createNcxStringsFromTemplate(toc),
+          Navigation.createTocStringsFromTemplate(ctx, { toc, spine }),
+          Navigation.createNcxStringsFromTemplate(ctx, { toc, spine }),
           Navigation.createGuideStringsFromTemplate(guide),
-          Navigation.createSpineStringsFromTemplate(spine, loi),
+          Navigation.createSpineStringsFromTemplate(ctx, { spine, loi }),
         ])
       )
       .then((resp) =>
