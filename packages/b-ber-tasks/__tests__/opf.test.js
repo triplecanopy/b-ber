@@ -376,7 +376,7 @@ describe('Navigation', () => {
     test('createTocStringsFromTemplate renders the TOC page', async () => {
       const toc = await Navigation.createTocStringsFromTemplate(
         project.ctx,
-        state.toc
+        navInputs()
       )
 
       expect(toc).toContain('<html')
@@ -385,7 +385,10 @@ describe('Navigation', () => {
     })
 
     test('createNcxStringsFromTemplate renders the NCX from the TOC', () => {
-      const ncx = Navigation.createNcxStringsFromTemplate(state.toc)
+      const ncx = Navigation.createNcxStringsFromTemplate(
+        project.ctx,
+        navInputs()
+      )
 
       expect(ncx).toContain('<meta name="dtb:uid" content="book-id"/>')
       expect(ncx).toContain('<text>A &amp; B</text>')
@@ -406,7 +409,7 @@ describe('Navigation', () => {
 
     test('createSpineStringsFromTemplate renders the spine in order', () => {
       expect(
-        Navigation.createSpineStringsFromTemplate(state.spine, state.loi)
+        Navigation.createSpineStringsFromTemplate(project.ctx, navInputs())
       ).toBe(
         '<spine toc="_toc_ncx"><itemref idref="_one_xhtml" linear="yes"/><itemref idref="_two_xhtml" linear="no"/></spine>'
       )
@@ -421,7 +424,7 @@ describe('Navigation', () => {
       state.spine.flattened.unshift(generated)
 
       expect(
-        Navigation.createSpineStringsFromTemplate(state.spine, state.loi)
+        Navigation.createSpineStringsFromTemplate(project.ctx, navInputs())
       ).toBe(
         '<spine toc="_toc_ncx"><itemref idref="_one_xhtml" linear="yes"/><itemref idref="_two_xhtml" linear="no"/><itemref idref="_generated_xhtml" linear="yes"/></spine>'
       )
@@ -443,7 +446,7 @@ describe('Navigation', () => {
       )
 
       expect(
-        Navigation.createSpineStringsFromTemplate(state.spine, state.loi)
+        Navigation.createSpineStringsFromTemplate(project.ctx, navInputs())
       ).toBe(
         '<spine toc="_toc_ncx"><itemref idref="_one_xhtml" linear="yes"/><itemref idref="_two_xhtml" linear="no"/></spine>'
       )

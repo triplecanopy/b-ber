@@ -116,7 +116,7 @@ const builds: Record<TargetName, TargetBuild> = {
     web(ctx, { spine, loi, toc })
   ),
   sample: packaged('sample', (ctx) => sample(ctx)),
-  reader: packaged('reader', (ctx) => reader(ctx)),
+  reader: packaged('reader', (ctx, { spine }) => reader(ctx, { spine })),
   xml: packaged('xml', (ctx, { spine, loi }) => xml(ctx, { spine, loi })),
 }
 

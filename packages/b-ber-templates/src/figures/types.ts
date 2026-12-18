@@ -1,6 +1,8 @@
-// The shapes of the figures that b-ber-markdown's directives add to
-// `state.figures`, which b-ber-tasks' `loi` task (and the image grammar, for
-// inline figures) hand to the templates in this directory. Each variant
+import type { Target } from '@canopycanopycanopy/b-ber-lib'
+
+// The shapes of the figures that b-ber-markdown's directives collect, which
+// b-ber-tasks' `loi` task (and the image grammar, for inline figures) hand to
+// the templates in this directory. Each variant
 // describes what its template needs, which is the contract a directive has to
 // meet, not everything a directive happens to add.
 
@@ -92,15 +94,23 @@ export interface FigureTemplateData {
 // Image orientations, as returned by b-ber-lib's `getImageOrientation`
 export type RatioName = 'portrait' | 'landscape' | 'portrait-high' | 'square'
 
+// What a figure's template reads from the build besides the figure: the
+// target being built, and the path of a file in the project's `_images`.
+// b-ber-markdown's `DocumentInput` is one
+export interface FigureContext {
+  target: Pick<Target, 'figureTemplates' | 'features'>
+  images(name: string): string
+}
+
 // One build's templates, keyed by the format `figures/index` derives from the
 // figure's orientation or media type
 export interface FigureTemplates {
-  portrait: (data: ImageFigureData) => string
-  landscape: (data: ImageFigureData) => string
-  'portrait-high': (data: ImageFigureData) => string
-  square: (data: ImageFigureData) => string
-  audio: (data: MediaFigureData) => string
-  video: (data: MediaFigureData) => string
-  iframe: (data: IframeFigureData) => string
-  vimeo: (data: VimeoFigureData) => string
+  portrait: (data: ImageFigureData, ctx: FigureContext) => string
+  landscape: (data: ImageFigureData, ctx: FigureContext) => string
+  'portrait-high': (data: ImageFigureData, ctx: FigureContext) => string
+  square: (data: ImageFigureData, ctx: FigureContext) => string
+  audio: (data: MediaFigureData, ctx: FigureContext) => string
+  video: (data: MediaFigureData, ctx: FigureContext) => string
+  iframe: (data: IframeFigureData, ctx: FigureContext) => string
+  vimeo: (data: VimeoFigureData, ctx: FigureContext) => string
 }

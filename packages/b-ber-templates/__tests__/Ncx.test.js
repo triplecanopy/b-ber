@@ -1,33 +1,30 @@
 import Ncx from '../src/Ncx'
 
-jest.mock('@canopycanopycanopy/b-ber-lib/State', () => ({
-  metadata: {
-    json: () => [
-      { term: 'identifier', value: 'urn:uuid:test-identifier' },
-      { term: 'title', value: 'Test Book Title' },
-      { term: 'creator', value: 'Test Author' },
-    ],
-  },
-  spine: {
-    frontMatter: { get: () => null },
-  },
-}))
+const metadata = {
+  json: () => [
+    { term: 'identifier', value: 'urn:uuid:test-identifier' },
+    { term: 'title', value: 'Test Book Title' },
+    { term: 'creator', value: 'Test Author' },
+  ],
+}
+
+const spine = { frontMatter: { get: () => null } }
 
 describe('templates.Ncx', () => {
   test('head() renders dtb meta elements with identifier', () => {
-    expect(Ncx.head()).toMatchSnapshot()
+    expect(Ncx.head(metadata)).toMatchSnapshot()
   })
 
   test('title() renders docTitle from metadata', () => {
-    expect(Ncx.title()).toMatchSnapshot()
+    expect(Ncx.title(metadata)).toMatchSnapshot()
   })
 
   test('author() renders docAuthor from metadata', () => {
-    expect(Ncx.author()).toMatchSnapshot()
+    expect(Ncx.author(metadata)).toMatchSnapshot()
   })
 
   test('document() returns a Vinyl file with full NCX structure', () => {
-    const doc = Ncx.document()
+    const doc = Ncx.document(metadata)
     expect(doc.contents.toString()).toMatchSnapshot()
     expect(doc.path).toBe('ncx.document.tmpl')
   })
@@ -38,7 +35,7 @@ describe('templates.Ncx', () => {
       title: 'Chapter One',
       nodes: [],
     }
-    expect(Ncx.navPoint(data)).toMatchSnapshot()
+    expect(Ncx.navPoint(data, spine)).toMatchSnapshot()
   })
 
   test('navPoints() renders a flat list', () => {
@@ -58,7 +55,7 @@ describe('templates.Ncx', () => {
       },
     ]
     /* eslint-enable camelcase */
-    expect(Ncx.navPoints(data)).toMatchSnapshot()
+    expect(Ncx.navPoints(data, spine)).toMatchSnapshot()
   })
 
   test('navPoints() skips entries where in_toc is false', () => {
@@ -68,7 +65,7 @@ describe('templates.Ncx', () => {
       { relativePath: 'text/ch-02', title: 'Hidden', in_toc: false, nodes: [] },
     ]
     /* eslint-enable camelcase */
-    const result = Ncx.navPoints(data)
+    const result = Ncx.navPoints(data, spine)
     expect(result).toContain('Visible')
     expect(result).not.toContain('Hidden')
   })
@@ -91,15 +88,15 @@ describe('templates.Ncx', () => {
       },
     ]
     /* eslint-enable camelcase */
-    const result = Ncx.navPoints(data)
+    const result = Ncx.navPoints(data, spine)
     expect(result).toMatchSnapshot()
   })
 
   test('navPoints() returns empty string for empty input', () => {
-    expect(Ncx.navPoints([])).toBe('')
+    expect(Ncx.navPoints([], spine)).toBe('')
   })
 
   test('navPoints() returns empty string for null input', () => {
-    expect(Ncx.navPoints(null)).toBe('')
+    expect(Ncx.navPoints(null, spine)).toBe('')
   })
 })

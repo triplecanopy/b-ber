@@ -1,4 +1,9 @@
-import { Html, State as state, utils } from '@canopycanopycanopy/b-ber-lib'
+import {
+  Html,
+  type Metadata,
+  type Spine,
+  utils,
+} from '@canopycanopycanopy/b-ber-lib'
 import find from 'lodash/find'
 import has from 'lodash/has'
 import File from 'vinyl' // eslint-disable-line import/no-unresolved
@@ -6,9 +11,12 @@ import type { TocEntry } from '../types'
 
 const { getTitle } = utils
 
+// The titles of the spine's entries come from their front matter
+type Titles = Pick<Spine, 'frontMatter'>
+
 class Ncx {
-  static head() {
-    const entry = find(state.metadata.json(), { term: 'identifier' })
+  static head(metadata: Metadata) {
+    const entry = find(metadata.json(), { term: 'identifier' })
     const identifier = entry && has(entry, 'value') ? entry.value : ''
     return `
       <head>
@@ -20,8 +28,8 @@ class Ncx {
     `
   }
 
-  static title() {
-    const entry = find(state.metadata.json(), { term: 'title' })
+  static title(metadata: Metadata) {
+    const entry = find(metadata.json(), { term: 'title' })
     const title = entry && has(entry, 'value') ? entry.value : ''
     return `
       <docTitle>
@@ -30,8 +38,8 @@ class Ncx {
     `
   }
 
-  static author() {
-    const entry = find(state.metadata.json(), { term: 'creator' })
+  static author(metadata: Metadata) {
+    const entry = find(metadata.json(), { term: 'creator' })
     const creator = entry && has(entry, 'value') ? entry.value : ''
     return `
       <docAuthor>
@@ -40,14 +48,14 @@ class Ncx {
     `
   }
 
-  static document() {
+  static document(metadata: Metadata) {
     return new File({
       path: 'ncx.document.tmpl',
       contents: Buffer.from(`<?xml version="1.0" encoding="UTF-8"?>
         <ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1">
-          ${Ncx.head()}
-          ${Ncx.title()}
-          ${Ncx.author()}
+          ${Ncx.head(metadata)}
+          ${Ncx.title(metadata)}
+          ${Ncx.author(metadata)}
           <navMap>
             {% body %}
           </navMap>
@@ -56,16 +64,16 @@ class Ncx {
     })
   }
 
-  static navPoint(data: TocEntry) {
+  static navPoint(data: TocEntry, spine: Titles) {
     return `
       <navLabel>
-        <text>${Html.escape(getTitle(data))}</text>
+        <text>${Html.escape(getTitle(data, spine))}</text>
       </navLabel>
       <content src="${data.relativePath}.xhtml" />
     `
   }
 
-  static navPoints(data: TocEntry[]) {
+  static navPoints(data: TocEntry[], spine: Titles) {
     let index = 0
 
     function render(nodes: TocEntry[] | undefined): string {
@@ -75,7 +83,7 @@ class Ncx {
         index += 1
         return acc.concat(`
           <navPoint id="navPoint-${index}" playOrder="${index}">
-            ${Ncx.navPoint(curr)}
+            ${Ncx.navPoint(curr, spine)}
             ${render(curr.nodes)}
           </navPoint>
         `)

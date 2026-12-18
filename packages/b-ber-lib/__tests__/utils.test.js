@@ -2,37 +2,15 @@ import os from 'node:os'
 import path from 'node:path'
 import fs from 'fs-extra'
 
-jest.mock('../src/Spine')
-jest.mock('../src/SpineItem')
-
-let opsPath
-let fileId
-let getImageDimensions
-let getImageOrientation
-let resolveIntersectingUrl
-let renderPosterImage
-let renderCaption
-let getMediaType
-let createUnsupportedInline
-
-beforeAll(async () => {
-  await fs.mkdirp('_project/_media')
-  // Defer import so the State singleton initialises after the directory exists
-  ;({
-    opsPath,
-    fileId,
-    getImageDimensions,
-    getImageOrientation,
-    resolveIntersectingUrl,
-    renderPosterImage,
-    renderCaption,
-    getMediaType,
-    createUnsupportedInline,
-    // eslint-disable-next-line global-require
-  } = require('../src/utils'))
-})
-
-afterAll(() => Promise.all([fs.remove('_project'), fs.remove('themes')]))
+import {
+  fileId,
+  getImageDimensions,
+  getImageOrientation,
+  getMediaType,
+  getTitle,
+  opsPath,
+  resolveIntersectingUrl,
+} from '../src/utils'
 
 describe('opsPath', () => {
   it('strips the base/OPS prefix from a path', () => {
@@ -101,30 +79,26 @@ describe('resolveIntersectingUrl', () => {
   })
 })
 
-describe('renderPosterImage', () => {
-  it('returns an img tag when a poster is provided', () => {
-    const result = renderPosterImage('poster.jpg')
-    expect(result).toContain('<img')
-    expect(result).toContain('poster.jpg')
+describe('getTitle', () => {
+  const spine = {
+    frontMatter: new Map([['ch01', { title: 'From front matter' }]]),
+  }
+
+  it("takes the title from the page's front matter", () => {
+    expect(getTitle({ name: 'ch01', title: 'Spine title' }, spine)).toBe(
+      'From front matter'
+    )
   })
 
-  it('returns an empty string when no poster', () => {
-    expect(renderPosterImage('')).toBe('')
-    expect(renderPosterImage(null)).toBe('')
-    expect(renderPosterImage(undefined)).toBe('')
-  })
-})
-
-describe('renderCaption', () => {
-  it('returns a caption paragraph when caption text is provided', () => {
-    const result = renderCaption('My caption', 'video')
-    expect(result).toContain('My caption')
-    expect(result).toContain('caption__video')
+  it('falls back on the spine entry, then the name', () => {
+    expect(getTitle({ name: 'ch02', title: 'Spine title' }, spine)).toBe(
+      'Spine title'
+    )
+    expect(getTitle({ name: 'ch02' }, spine)).toBe('ch02')
   })
 
-  it('returns an empty string when no caption', () => {
-    expect(renderCaption('', 'video')).toBe('')
-    expect(renderCaption(null, 'video')).toBe('')
+  it('names the figures titlepage', () => {
+    expect(getTitle({ name: 'figures-titlepage' }, spine)).toBe('Figures')
   })
 })
 
@@ -136,23 +110,6 @@ describe('getMediaType', () => {
 
   it('returns the full string when there is no hyphen', () => {
     expect(getMediaType('audio')).toBe('audio')
-  })
-})
-
-describe('createUnsupportedInline', () => {
-  it('returns an HTML string containing the id and media type', () => {
-    const result = createUnsupportedInline({
-      id: 'media-01',
-      commentStart: '<!-- start -->',
-      commentEnd: '<!-- end -->',
-      attrString: 'data-type="video"',
-      mediaType: 'video',
-      poster: '',
-    })
-    expect(result).toContain('media-01')
-    expect(result).toContain('media__fallback__video')
-    expect(result).toContain('<!-- start -->')
-    expect(result).toContain('<!-- end -->')
   })
 })
 

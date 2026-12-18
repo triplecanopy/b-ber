@@ -131,7 +131,7 @@ export function createFigureInline(
         inline,
         mime,
       },
-      env.document.target
+      env.document
     )
   )
 }

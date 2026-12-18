@@ -74,7 +74,7 @@ afterEach(async () => {
 })
 
 const run = async () => {
-  await reader(project.ctx)
+  await reader(project.ctx, { spine: project.ctx.settings.spine })
   await Promise.all(writes)
 }
 
@@ -350,7 +350,9 @@ describe('task: reader', () => {
     const manifest = path.join(project.dist, 'manifest.json')
 
     let resolved = false
-    const task = reader(project.ctx).then(() => {
+    const task = reader(project.ctx, {
+      spine: project.ctx.settings.spine,
+    }).then(() => {
       resolved = true
     })
     await new Promise((resolve) => setTimeout(resolve, 50))
@@ -371,7 +373,9 @@ describe('task: reader', () => {
         : writeJson(file, ...rest)
     )
 
-    await expect(reader(project.ctx)).rejects.toBe(error)
+    await expect(
+      reader(project.ctx, { spine: project.ctx.settings.spine })
+    ).rejects.toBe(error)
     expect(log.error).toHaveBeenCalledWith(error)
   })
 
@@ -379,7 +383,9 @@ describe('task: reader', () => {
     await setup({ config: { reader: { url: '/reader/' } } })
     process.env.NODE_ENV = 'production'
 
-    await expect(reader(project.ctx)).rejects.toThrow('requires reader.url')
+    await expect(
+      reader(project.ctx, { spine: project.ctx.settings.spine })
+    ).rejects.toThrow('requires reader.url')
 
     expect(log.error).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -416,7 +422,9 @@ describe('task: reader', () => {
     await setup()
     await fs.remove(path.join(project.dist, 'mimetype'))
 
-    await expect(reader(project.ctx)).rejects.toMatchObject({ code: 'ENOENT' })
+    await expect(
+      reader(project.ctx, { spine: project.ctx.settings.spine })
+    ).rejects.toMatchObject({ code: 'ENOENT' })
     expect(log.error).toHaveBeenCalledWith(
       expect.objectContaining({ code: 'ENOENT' })
     )

@@ -8,11 +8,13 @@ import {
   Template,
 } from '@canopycanopycanopy/b-ber-lib'
 import log from '@canopycanopycanopy/b-ber-logger'
-import figure from '@canopycanopycanopy/b-ber-templates/figures'
+import figure, {
+  type FigureContext,
+} from '@canopycanopycanopy/b-ber-templates/figures'
 import Xhtml from '@canopycanopycanopy/b-ber-templates/Xhtml'
 import fs from 'fs-extra'
 import sortBy from 'lodash/sortBy'
-import { dist, distDir } from '../context'
+import { dist, distDir, src } from '../context'
 import type { ListedFigure } from '../render'
 
 // The pages loi writes for the figures render collected
@@ -23,6 +25,13 @@ export interface LoiOutput {
   // The figures titlepage's entry
   guide: GuideItem[]
 }
+
+// What the figure templates read from the build: the target, and the
+// project's images, for an unsupported embed's poster
+const figureContext = (ctx: BuildContext): FigureContext => ({
+  target: ctx.target,
+  images: src(ctx).images,
+})
 
 // Adds the figures titlepage to the spine, if the navigation leaves it out
 const createLOILeader = (ctx: BuildContext, spine: Spine) => {
@@ -78,7 +87,9 @@ const createLOIAsSingleHTMLFile = (
     item.classes ? item.classes.replace(/small/g, 'inline') : ''
   const figuresPage = figures.reduce<string>(
     (acc, curr) =>
-      acc.concat(figure({ ...curr, classes: classes(curr) }, ctx.target)),
+      acc.concat(
+        figure({ ...curr, classes: classes(curr) }, figureContext(ctx))
+      ),
     Xhtml.loi()
   )
 
@@ -100,7 +111,10 @@ const createLOIAsSeparateHTMLFiles = (
   const promises = figures.map((data) => {
     // Create image string based on dimensions of image
     // returns square | landscape | portrait | portraitLong
-    const markup = Template.render(figure(data, ctx.target), Xhtml.body())
+    const markup = Template.render(
+      figure(data, figureContext(ctx)),
+      Xhtml.body()
+    )
     const { page: fileName, ref, pageOrder } = data
     const in_toc = false //eslint-disable-line camelcase
     const spineItem = new SpineItem({

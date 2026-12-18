@@ -183,7 +183,10 @@ function createNavigationElement(w: WebBuild) {
 
   // Filter out toc entry if it exists
   const toc = (prevToc as any[]).filter((item: any) => item.fileName !== 'toc')
-  const tocHTML = Toc.items(toc).replace(/a href="/g, `a href="${BASE_URL}`)
+  const tocHTML = Toc.items(toc, w.spine).replace(
+    /a href="/g,
+    `a href="${BASE_URL}`
+  )
   const metadataHTML = getProjectMetadataHTML(w)
   const title = getProjectTitle(w)
 
@@ -371,7 +374,7 @@ function writeWebWorker(w: WebBuild) {
   return fs.writeFile(path.join(DIST_PATH, 'worker.js'), worker)
 }
 
-function writeWebpubManifest({ ctx, DIST_PATH }: WebBuild) {
+function writeWebpubManifest({ ctx, spine, DIST_PATH }: WebBuild) {
   return new Promise((resolve, reject) => {
     rrdir(DIST_PATH, (err1, files) => {
       // Returned: it used to go on to read `files`, which is undefined after
@@ -381,7 +384,8 @@ function writeWebpubManifest({ ctx, DIST_PATH }: WebBuild) {
       const manifest = generateWebpubManifest(
         files,
         ctx.config.web.url,
-        DIST_PATH
+        DIST_PATH,
+        { spine, metadata: ctx.project.metadata }
       )
 
       fs.writeJson(path.join(DIST_PATH, 'manifest.json'), manifest).then(

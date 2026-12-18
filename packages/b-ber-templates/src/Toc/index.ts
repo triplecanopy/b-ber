@@ -1,8 +1,11 @@
-import { Html, utils } from '@canopycanopycanopy/b-ber-lib'
+import { Html, type Spine, utils } from '@canopycanopycanopy/b-ber-lib'
 import File from 'vinyl'
 import type { TocEntry } from '../types'
 
 const { getTitle } = utils
+
+// The titles of the spine's entries come from their front matter
+type Titles = Pick<Spine, 'frontMatter'>
 
 class Toc {
   static body() {
@@ -13,12 +16,12 @@ class Toc {
     })
   }
 
-  static item(data: TocEntry) {
+  static item(data: TocEntry, spine: Titles) {
     const url = `${data.relativePath}.xhtml`
-    return `<a href="${url}">${Html.escape(getTitle(data))}</a>`
+    return `<a href="${url}">${Html.escape(getTitle(data, spine))}</a>`
   }
 
-  static items(data: TocEntry[]): string {
+  static items(data: TocEntry[], spine: Titles): string {
     return `
       <ol>
         ${data.reduce((acc, curr) => {
@@ -26,8 +29,8 @@ class Toc {
 
           return acc.concat(`
             <li>
-              ${Toc.item(curr)}
-              ${curr.nodes && curr.nodes.length ? Toc.items(curr.nodes) : ''}
+              ${Toc.item(curr, spine)}
+              ${curr.nodes && curr.nodes.length ? Toc.items(curr.nodes, spine) : ''}
             </li>
           `)
         }, '')}
