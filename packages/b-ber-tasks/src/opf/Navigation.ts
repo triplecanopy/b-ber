@@ -6,7 +6,11 @@ import type {
   SpineItem,
   Spine as SpineModel,
 } from '@canopycanopycanopy/b-ber-lib'
-import { Template, YamlAdaptor } from '@canopycanopycanopy/b-ber-lib'
+import {
+  compareNavigation,
+  Template,
+  YamlAdaptor,
+} from '@canopycanopycanopy/b-ber-lib'
 import log from '@canopycanopycanopy/b-ber-logger'
 import Ncx from '@canopycanopycanopy/b-ber-templates/Ncx'
 import Guide from '@canopycanopycanopy/b-ber-templates/Opf/Guide'
@@ -14,12 +18,13 @@ import Spine from '@canopycanopycanopy/b-ber-templates/Opf/Spine'
 import Toc from '@canopycanopycanopy/b-ber-templates/Toc'
 import fs from 'fs-extra'
 import glob from 'glob'
-import difference from 'lodash/difference'
 import find from 'lodash/find'
 import remove from 'lodash/remove'
+import sortBy from 'lodash/sortBy'
 import File from 'vinyl'
 import { dist, src } from '../context'
 import { getFileObjects } from '../inject'
+import { appendToNavigation } from '../toc/write'
 
 // What the navigation documents and the OPF's spine and guide are made from
 export interface NavigationInputs {
@@ -29,6 +34,18 @@ export interface NavigationInputs {
   guide: GuideItem[]
   // The figure pages, which follow the figures titlepage in the spine
   loi: SpineItem[]
+}
+
+// The attributes an entry is written with where they differ from the
+// defaults: they may have been added to the entry by the build (the notes page
+// is `linear: false`)
+const nonDefaultAttributes = (
+  entry: Pick<SpineItem, 'linear' | 'in_toc'> | undefined
+): Record<string, boolean> => {
+  const attributes: Record<string, boolean> = {}
+  if (entry?.linear === false) attributes.linear = false
+  if (entry?.in_toc === false) attributes.in_toc = false // eslint-disable-line camelcase
+  return attributes
 }
 
 class Navigation {
@@ -43,21 +60,17 @@ class Navigation {
   }
 
   // Resolve discrepancies between files that exist in the output directory
-  // and those that are listed in the YAML manifest
-  static compareXhtmlWithYaml(
+  // and those that are listed in the YAML manifest. The comparison is
+  // b-ber-lib's `compareNavigation` and the append `appendToNavigation`,
+  // which `bber toc` uses too (TASK-171)
+  static async compareXhtmlWithYaml(
     ctx: BuildContext,
     { spine, loi }: Pick<NavigationInputs, 'spine' | 'loi'>
   ) {
-    // Get the XHTML file names
+    // Get the XHTML file names, in the order glob finds them
     const files = glob
       .sync(dist(ctx).ops('**', '*.xhtml'))
       .map((file) => path.basename(file, '.xhtml'))
-
-    // Set up our promise chain
-    const promises = [Promise.resolve()]
-
-    const missing: string[] = []
-    const redundant: string[] = []
 
     // The target's navigation file, which its spine was read from
     // (TASK-172)
@@ -67,72 +80,50 @@ class Navigation {
     // contains the correct entries since we load any files that haven't
     // been declared in the TOC when initializing the Spine object, so no
     // need to update anything there
-    const tocEntries = spine.flattenYAML(
-      YamlAdaptor.load(tocFile) as NavigationEntry[]
-    )
+    const { missing: missingEntries, redundant: redundantEntries } =
+      compareNavigation(YamlAdaptor.load(tocFile) as NavigationEntry[], files)
 
-    // Files on the system that are not included in the TOC
-    const missingEntries = difference(files, tocEntries)
-
-    // Add the missing entries to the navigation file
-    missingEntries.forEach((name) => {
-      if (loi.some((item) => item.name === name)) return
-
-      const entry = spine.flattened.find((item) => item.name === name)
-
-      let yamlString = `\n- ${name}`
-
-      // If the entry has default attributes only write the name, otherwise
-      // write the attributes along with the name
-      if (entry) {
-        // Get attributes that may have been dynamically added to the entry and
-        // list them in the YAML
-        const { linear, in_toc } = entry // eslint-disable-line camelcase
-        const attributes: Record<string, boolean> = {}
-        if (linear === false) attributes.linear = false
-        if (in_toc === false) attributes.in_toc = false // eslint-disable-line camelcase
-
-        if (Object.keys(attributes).length) {
-          const space = '\n    '
-          yamlString += ':'
-          yamlString = Object.entries(attributes).reduce(
-            (acc, [key, val]) => acc.concat(`${space}${key}: ${val}`),
-            yamlString
-          )
-        }
-      }
-
-      missing.push(name)
-      promises.push(fs.appendFile(tocFile, yamlString))
-    })
-
-    // Files in the TOC that don't exist in the project directory
-    const redundantEntries = difference(tocEntries, files)
+    // Files on the system that are not included in the TOC, less the figure
+    // pages, with the attributes the spine gave them. In spine order, which
+    // is where this build put them, so the next build reads them in the same
+    // order; then the pages the spine does not hold (toc, cover), as found
+    const position = (name: string) => {
+      const index = spine.flattened.findIndex((item) => item.name === name)
+      return index < 0 ? Number.POSITIVE_INFINITY : index
+    }
+    const missing = sortBy(
+      missingEntries.filter((name) => !loi.some((item) => item.name === name)),
+      position
+    ).map((name) => ({
+      name,
+      attributes: nonDefaultAttributes(
+        spine.flattened.find((item) => item.name === name)
+      ),
+    }))
 
     // Strip out the `cover` entry where the target has no cover page (pdf),
     // since the project's config.yml handles it
-    if (!ctx.target.features.coverPage) {
-      const coverIndex = redundantEntries.indexOf('cover')
-      if (coverIndex > -1) redundantEntries.splice(coverIndex, 1)
+    const redundant = ctx.target.features.coverPage
+      ? redundantEntries
+      : redundantEntries.filter((name) => name !== 'cover')
+
+    for (const { name } of missing) {
+      log.warn(
+        'opf [%s] was not declared in the TOC. Adding [%s] to [%s]',
+        name,
+        name,
+        path.basename(tocFile)
+      )
     }
+
+    // Add the missing entries to the navigation file, in one write.
+    // Concurrent appends landed in any order
+    await appendToNavigation(tocFile, missing)
 
     // Notify the user of any entries that are listed in the YAML file but
     // not present on the system. The user has to resolve these conflicts
     // manually because deeply nested structures can't be reliably
     // processed.
-    redundantEntries.forEach((name) => redundant.push(name))
-
-    if (missing.length) {
-      missing.forEach((name) =>
-        log.warn(
-          'opf [%s] was not declared in the TOC. Adding [%s] to [%s]',
-          name,
-          name,
-          path.basename(tocFile)
-        )
-      )
-    }
-
     if (redundant.length) {
       let message =
         'Files declared in the TOC do not exist in the _markdown directory'
@@ -143,8 +134,6 @@ class Navigation {
 
       throw log.error(message)
     }
-
-    return Promise.all(promises)
   }
 
   static async createTocStringsFromTemplate(

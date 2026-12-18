@@ -32,9 +32,11 @@ describe('b-ber-tasks', () => {
         'deploy',
         'generate',
         'init',
+        'navigationFiles',
         'serve',
         'step',
         'targetSteps',
+        'toc',
         'validate',
       ].sort()
     )

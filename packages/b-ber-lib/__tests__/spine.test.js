@@ -1,4 +1,8 @@
-import Spine from '../src/Spine'
+import Spine, {
+  compareNavigation,
+  flattenNavigation,
+  markdownPages,
+} from '../src/Spine'
 import YamlAdaptor from '../src/YamlAdaptor'
 
 jest.mock('../src/YamlAdaptor', () => ({
@@ -139,5 +143,51 @@ describe('Spine', () => {
     const spine = new Spine(OPTIONS)
     const chapterCount = spine.entries.filter((e) => e === 'chapter-01').length
     expect(chapterCount).toBe(1)
+  })
+})
+
+// What the spine, the build's append to the navigation file and `bber toc`
+// share (TASK-171)
+describe('the navigation comparison', () => {
+  const NESTED = [
+    'toc',
+    { intro: { linear: false } },
+    { section: ['one', { section: [{ two: {} }] }] },
+    'three',
+  ]
+
+  it('flattenNavigation() lists every file name, at any depth, in order', () => {
+    expect(flattenNavigation(NESTED)).toEqual([
+      'toc',
+      'intro',
+      'one',
+      'two',
+      'three',
+    ])
+    expect(flattenNavigation()).toEqual([])
+  })
+
+  it('compareNavigation() finds the pages it leaves out, in the order given', () => {
+    expect(compareNavigation(NESTED, ['zed', 'one', 'two', 'alpha'])).toEqual({
+      missing: ['zed', 'alpha'],
+      redundant: ['toc', 'intro', 'three'],
+    })
+  })
+
+  it('compareNavigation() reads an empty navigation as listing nothing', () => {
+    expect(compareNavigation(null, ['one'])).toEqual({
+      missing: ['one'],
+      redundant: [],
+    })
+  })
+
+  it('markdownPages() names the files in _markdown, in the order glob finds them', () => {
+    // eslint-disable-next-line global-require
+    const glob = require('glob')
+    glob.sync.mockReturnValue(['/p/_markdown/a.md', '/p/_markdown/b-c.md'])
+    expect(markdownPages('/p')).toEqual(['a', 'b-c'])
+    expect(glob.sync).toHaveBeenCalledWith(
+      expect.stringMatching(/\/p\/_markdown\/\*\.md$/)
+    )
   })
 })

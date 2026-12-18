@@ -1,3 +1,4 @@
+import fs from 'node:fs'
 import path from 'node:path'
 import glob from 'glob'
 import difference from 'lodash/difference'
@@ -10,6 +11,70 @@ export type NavigationEntry =
   | string
   | { section: NavigationEntry[] }
   | { [fileName: string]: Record<string, unknown> }
+
+// The project's Markdown pages: each `.md` file in `_markdown`, by name,
+// without its extension, in the order glob finds them. This is the order the
+// spine adds the ones its navigation leaves out. Subdirectories are not read
+export function markdownPages(src: string): string[] {
+  return glob
+    .sync(path.resolve(src, '_markdown', '*.md'))
+    .map((file) => path.basename(file, '.md'))
+}
+
+// Every page a build renders from `_markdown`: the Markdown pages, then any
+// other file there that is not a dotfile, in name order. render renders every
+// file it finds, whatever its extension, and names the page after the file
+// less a `.md`, so `contributors` (no extension) is a page too, though the
+// spine only adds the `.md` files. Two GitLab books list such a file
+// (TASK-171). Empty when there is no `_markdown`
+export function renderedPages(src: string): string[] {
+  const dir = path.resolve(src, '_markdown')
+  if (!fs.existsSync(dir)) return []
+  const others = fs
+    .readdirSync(dir, { withFileTypes: true })
+    .filter(
+      (entry) =>
+        entry.isFile() &&
+        !entry.name.startsWith('.') &&
+        path.extname(entry.name) !== '.md'
+    )
+    .map((entry) => entry.name)
+    .sort()
+  return [...markdownPages(src), ...others]
+}
+
+// The file names a navigation lists, at every level of nesting, in the order
+// it lists them. A `section` holds the entries nested under the one before it
+export function flattenNavigation(entries: NavigationEntry[] = []): string[] {
+  return entries.reduce((acc: string[], curr) => {
+    if (typeof curr === 'object' && curr !== null && !Array.isArray(curr)) {
+      if (Object.keys(curr)[0] === 'section') {
+        return acc.concat(
+          flattenNavigation((curr as { section: NavigationEntry[] }).section)
+        )
+      }
+      return acc.concat(Object.keys(curr)[0])
+    }
+    return acc.concat(curr)
+  }, [])
+}
+
+// How a navigation and the pages that exist disagree. `missing` is the pages
+// it lists nowhere, in the order given; `redundant` is the entries, at any
+// depth, that name no page, in the order listed. The build's spine
+// (`Spine.create`), its append to the navigation file (b-ber-tasks'
+// `opf/Navigation.ts`) and `bber toc` all compare this way, so that what one
+// calls missing the others do too (TASK-171)
+export function compareNavigation(
+  entries: NavigationEntry[] | null | undefined,
+  pages: string[]
+): { missing: string[]; redundant: string[] } {
+  const listed = flattenNavigation(entries ?? [])
+  return {
+    missing: difference(pages, listed),
+    redundant: difference(listed, pages),
+  }
+}
 
 interface SpineOptions {
   src: string
@@ -92,31 +157,19 @@ class Spine {
   }
 
   flattenYAML(data: NavigationEntry[] = []): string[] {
-    return data.reduce((acc: string[], curr) => {
-      if (typeof curr === 'object' && curr !== null && !Array.isArray(curr)) {
-        if (Object.keys(curr)[0] === 'section') {
-          return acc.concat(
-            this.flattenYAML((curr as { section: NavigationEntry[] }).section)
-          )
-        }
-        return acc.concat(Object.keys(curr)[0])
-      }
-      return acc.concat(curr)
-    }, [])
+    return flattenNavigation(data)
   }
 
   create(): NavigationEntry[] {
-    const pattern = path.resolve(this.src, '_markdown', '*.md')
     // toc.yml is author input and is not validated
     const declaredFiles = YamlAdaptor.load(
       this.navigationConfigFile
     ) as NavigationEntry[]
-    const flattenedFiles = this.flattenYAML(declaredFiles)
-    const systemFileNames = glob
-      .sync(pattern)
-      .map((file) => path.basename(file, '.md'))
-    const missingEntries = difference(systemFileNames, flattenedFiles)
-    const entries = declaredFiles.concat(missingEntries)
+    const { missing } = compareNavigation(
+      declaredFiles,
+      markdownPages(this.src)
+    )
+    const entries = declaredFiles.concat(missing)
 
     return entries
   }

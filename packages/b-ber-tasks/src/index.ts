@@ -21,6 +21,12 @@ export { default as scripts } from './scripts'
 export { default as serve } from './serve'
 export { step } from './step'
 export { build, targetNames, targetSteps } from './targets'
+export {
+  default as toc,
+  type NavigationFile,
+  navigationFiles,
+  type TocFileResult,
+} from './toc'
 export { default as validate, type ValidateResult } from './validate'
 export { default as web } from './web'
 export { default as xml } from './xml'

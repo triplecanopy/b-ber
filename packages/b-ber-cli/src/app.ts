@@ -21,6 +21,7 @@ const printUsage = (): void => {
     bber serve      Preview the publication's contents in a browser
     bber build      Create an ePub, mobi, PDF, or all file formats
     bber check      Validate a project's markdown
+    bber toc        Add the Markdown files missing from the navigation
 
     For more information on a command, enter bber <command> --help
 
@@ -67,6 +68,7 @@ export default function bber(
       .command(commands.cover)
       .command(commands.deploy)
       .command(commands.check)
+      .command(commands.toc)
 
       .help(false)
       .fail(showCustomHelp)
