@@ -35,7 +35,7 @@ flowchart TD
 
     subgraph FOUNDATION["Shared foundation (used by all layers above)"]
         direction LR
-        LIB["b-ber-lib\nutility functions · State singleton"]
+        LIB["b-ber-lib\nutility functions · BuildContext"]
         LOG["b-ber-logger"]
         SHAPES["b-ber-shapes-dublin-core\nDublin Core data contracts"]
         THEMES["b-ber-theme-*\nbase SCSS (serif · sans)"]
@@ -70,7 +70,7 @@ flowchart TD
 ## See also
 
 - [Package dependency graph](02-package-dependencies.md) — full internal dep map
-- [Build pipeline](03-build-pipeline.md) — step ordering and State flow
+- [Build pipeline](03-build-pipeline.md) — step ordering and data flow
 - [Markdown rendering layer](04-markdown-rendering-layer.md) — the parse and the render
 - [Reader React](05-reader-react.md) — browser reader component tree
 - [Tooling matrix](06-tooling-matrix.md) — versions and build tooling per package

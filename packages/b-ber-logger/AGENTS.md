@@ -83,7 +83,7 @@ options it is given. The shared instance starts at the defaults (level 2,
 colour, no summary, the `lines` reporter). `b-ber-cli` reads `--quiet`,
 `--verbose`, `--debug`, `--log-level=N`, `--no-color` and `--summary`
 (`src/lib/logger-options.ts`), chooses the reporter, and calls `log.configure`
-before it loads anything else, because b-ber-lib's `State` logs while it loads.
+before it runs a command, which is the first thing that logs.
 
 ## Reporters
 

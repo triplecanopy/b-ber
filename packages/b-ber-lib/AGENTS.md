@@ -2,16 +2,15 @@
 
 ## What This Is
 
-`b-ber-lib` is the shared utility library used across the b-ber build pipeline. It provides the central `State` singleton (project configuration, spine, metadata, build-specific path helpers), config.yml's schema (`ConfigSchema`: the keys, their defaults and checks, and the layering) and the migration of its old keys (`ConfigMigration`), `Spine`/`SpineItem` (ordered content navigation from `toc.yml`), `Theme` (SCSS theme resolution and loading), and a set of lower-level helpers for URL normalisation, HTML serialisation, YAML I/O, EPUB manifest properties, and Calibre ebook conversion. Virtually every other b-ber package depends on this package.
+`b-ber-lib` is the shared utility library used across the b-ber build pipeline. It provides the build's context (`loadProject` reads a project once, `createBuildContext` makes one build of one target from it), config.yml's schema (`ConfigSchema`: the keys, their defaults and checks, and the layering) and the migration of its old keys (`ConfigMigration`), `Spine`/`SpineItem` (ordered content navigation from `toc.yml`), `Theme` (SCSS theme resolution and loading), and a set of lower-level helpers for URL normalisation, HTML serialisation, YAML I/O, EPUB manifest properties, and Calibre ebook conversion. Virtually every other b-ber package depends on this package.
 
 ## Key Files
 
 | File                            | Purpose                                                                                        |
 | ------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `src/State.ts`                  | Central build state singleton; holds config, spine, metadata, figures, footnotes, path helpers |
-| `src/Project.ts`                | Reads a project explicitly: `loadProject`, the loaders `State` shares, and `readConfig`/`parseConfig`, which migrate, check and report a config file |
+| `src/Project.ts`                | Reads a project explicitly: `loadProject`, its loaders, and `readConfig`/`parseConfig`, which migrate, check and report a config file |
 | `src/Target.ts`                 | The seven targets: each one's `features`, which render code branches on, and the figure template table it uses |
-| `src/BuildContext.ts`           | One build of one target (`createBuildContext`, `runBuild`), held in an `AsyncLocalStorage` while it runs |
+| `src/BuildContext.ts`           | One build of one target (`createBuildContext`, `runBuild`), passed to every task |
 | `src/ConfigSchema.ts`           | The one declaration of config.yml: the `Config` type, defaults, checks, layering (`resolveConfig`, `mergeConfig`) and the CLI's flags |
 | `src/ConfigMigration.ts`        | `migrateConfig`: maps config.yml's old keys to the new ones, with a warning each; `migrateNavigation`: the `<target>.yml` files |
 | `src/Spine.ts`                  | Reads a target's navigation file (`toc.yml` by default); builds nested + flattened page-flow   |
@@ -41,23 +40,18 @@ npm run build # compile src/ → dist/ with tsdown (CJS)
 This package follows the monorepo-wide standards in the root AGENTS.md.
 Additional standards for this package:
 
-- `State` is a singleton exported as `export default new State()`. Do not instantiate it elsewhere; import the instance.
-- **`State` reads nothing when it is imported** (TASK-163). Each part of the
-  project (config, metadata, media, audio/video, builds, theme) loads from the
-  working directory the first time one of its fields is read, and only that
-  part, after the config. Code that reads `state.config` at import therefore
-  loads only `config.yml`.
-- **During `bber build`, `State` is a shim over a `BuildContext`.** The CLI
-  reads the project once with `loadProject` (flags applied first) and runs
-  each target in its own context. While one runs, `State`'s per-build fields
-  (`build`, `config`, `hash`, `sequence`, `builds`, and `metadata`, `media`,
-  `theme`, `video`, `audio`) read and write the context instead of the
-  instance, so targets stay apart. `reset()` in a context re-resolves the
-  target's config and never changes the target. Outside a context `State`
-  behaves as it always has. `state.target` is the current `Target`, and
-  `state.build` its name. New code should take the context
-  (`currentBuildContext()`, or passed in) rather than read `State`; the shim
-  goes when nothing imports `State` (TASK-173).
+- **There is no global build state** (TASK-173). `State`, the singleton
+  every package read, was deleted in 5.0. A build's project, target, config
+  and collections are its `BuildContext`, which the CLI makes with
+  `loadProject` and `createBuildContext` and passes to every task. Library
+  code takes what it reads as arguments: the context, the parts of it it
+  needs (`ctx.target`, `ctx.project.metadata`, the spine), or markdown-it's
+  `env` for a render (TASK-177). Nothing here reads the project, or the
+  working directory, when it is imported; `build-context.test.js` checks
+  that. Do not add module-level state a build writes to.
+- A command that is not a build (`bber new`, `generate`, `check`, `theme`)
+  reads the working directory's config.yml with
+  `resolveConfig(readConfig(process.cwd()))` and passes it on.
 - **config.yml is declared once, in `ConfigSchema.ts`** (TASK-180). A new key
   is a field there, and nothing else: the `Config` type, its default, its
   check and, if it has a description, its CLI flag (`--reader.url`) all come

@@ -191,6 +191,6 @@ but removing the per-package declarations would clarify intent).
 
 - [Architecture overview](01-architecture-overview.md) — data flow from source to output
 - [Package dependency graph](02-package-dependencies.md) — full internal dep map
-- [Build pipeline](03-build-pipeline.md) — step ordering and State flow
+- [Build pipeline](03-build-pipeline.md) — step ordering and data flow
 - [Tooling matrix](06-tooling-matrix.md) — per-package tooling audit
 - [Diagram index](README.md)

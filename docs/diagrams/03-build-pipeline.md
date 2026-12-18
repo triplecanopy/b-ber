@@ -1,8 +1,10 @@
 # Build Pipeline
 
-The ordered task sequence executed for each output format. Steps are run
-sequentially; each step receives the shared `State` singleton updated by
-prior steps.
+The ordered task sequence executed for each output format (b-ber-tasks'
+`src/targets.ts`). Steps run in turn. Each takes the target's `BuildContext`
+(b-ber-lib) and what earlier steps returned, and returns what later steps
+need. There is no shared global state: b-ber-lib's `State` singleton was
+deleted in TASK-173.
 
 ## Shared base sequence (all formats)
 
@@ -37,7 +39,7 @@ flowchart TD
     OPF --> SAMPLE["sample\nslice of epub\nfor preview"]
 ```
 
-## State flow through the render step
+## Data flow through the render step
 
 ```mermaid
 flowchart TD
@@ -54,12 +56,12 @@ flowchart TD
         end
 
         XHTML --> WRITE["write .xhtml\nto dist/OPS/"]
-        WRITE --> STATE["update State.spine\n(chapter order)"]
+        WRITE --> STATE["return figures, footnotes,\nguide, remote assets;\nfront matter into ctx's spine"]
     end
 
-    STATE --> LOI_STEP["loi step\nbuilds figure list\nfrom State.loi"]
-    STATE --> FN_STEP["footnotes step\nwrites notes.xhtml\nfrom State.footnotes"]
-    STATE --> OPF_STEP["opf step\nreads State.spine\nto build manifest"]
+    STATE --> LOI_STEP["loi step\nwrites the figure pages\nfrom render's figures"]
+    STATE --> FN_STEP["footnotes step\nwrites notes.xhtml\nfrom render's footnotes"]
+    STATE --> OPF_STEP["opf step\nreads the spine, toc,\nguide, figure pages"]
 ```
 
 ## External tool dependencies

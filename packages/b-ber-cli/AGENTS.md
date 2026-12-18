@@ -100,10 +100,10 @@ failure in code. A new command registers `noExtraArguments` in its builder;
 
 `index.ts` reads `--quiet`, `--verbose`, `--debug`, `--log-level=N` (or
 `--log-level N`), `--no-color` and `--summary` with `loggerOptions` and calls
-`log.configure` **before** it imports `app.ts`. The import is dynamic for that
-reason: the commands import b-ber-lib's `State`, which reads `config.yml` as
-soon as a task module asks it for an option (since TASK-163, nothing more), and
-can log or fail, while it loads.
+`log.configure` **before** it runs `app.ts`. The commands are imported
+statically: nothing they import reads the project or logs until a command
+runs. The import was dynamic until TASK-173, to delay b-ber-lib's `State`,
+which read `config.yml` when a module first asked it for an option.
 
 `loggerOptions` also chooses the reporter (b-ber-logger's AGENTS.md describes
 each): `progress` when stdout is a terminal and the level is the default or
@@ -138,9 +138,8 @@ Additional standards for this package:
   its own `BuildContext` (`runBuild`)** (TASK-163). The `--config` file and the
   flags are migrated and checked against b-ber-lib's config schema
   (`configOverrides`), each value announced once, and passed to `loadProject`
-  as overrides, so they apply before anything reads the project. The handler no longer resets `State` or
-  sets `state.build`. Each target's build is b-ber-tasks' `build(ctx)`
-  (TASK-165).
+  as overrides, so they apply before anything reads the project. Each target's
+  build is b-ber-tasks' `build(ctx)` (TASK-165).
 - **A command that runs one build task on its own** (`bber opf`, `bber
   cover`) runs it with `inBuildContext(target, fn)` from `src/lib/context.ts`:
   every build task takes the context as its first argument.
