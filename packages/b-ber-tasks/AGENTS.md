@@ -39,6 +39,7 @@ templates, `generateWebpubManifest`, `xml`) are given that same object.
 | `src/footnotes/`                 | Collects and renders footnote pages                                   |
 | `src/loi/`                       | Generates the List of Illustrations page                              |
 | `src/generate/`                  | Generates placeholder XHTML files for non-Markdown content            |
+| `src/toc/`                       | `bber toc`, and what it shares with `generate` and opf: the navigation files a build reads (`navigationFiles`) and the writer that appends to them (`appendToNavigation`) |
 | `src/inject/`                    | Injects navigation and UI elements into rendered HTML                 |
 | `src/init/`                      | Scaffolds a new b-ber project directory                               |
 | `src/clean/`                     | Removes build output directories                                      |
@@ -68,7 +69,8 @@ Additional standards for this package:
 - A build task takes the `BuildContext` as its first argument. What it needs from an earlier step is an argument, and what a later step needs is its return value, passed on by the target's build in `src/targets.ts`. Library code the tasks call (b-ber-lib's utils, the templates, the grammars) is passed what it reads: the target, the metadata, the spine, a path helper (`src(ctx)`, `dist(ctx)`), or for a render the document's env. There is no global build state: `State` was deleted in TASK-173.
 - No module-level mutable state and no instances created at import. Several targets will build at once in one process (TASK-166), and anything that outlives one call is shared between them.
 - A new step goes in a target's build in `src/targets.ts` and in that target's `steps` list, which the logger counts; `__tests__/targets.test.js` checks the two agree.
-- `init`, `generate` and `validate` are commands, not build steps: they run outside a build. `generate` and `validate` are passed the project's source directory by the CLI, from the working directory's config.yml; `init` reads that config.yml itself, as the base of the new project's.
+- `init`, `generate`, `toc` and `validate` are commands, not build steps: they run outside a build. `generate`, `toc` and `validate` are passed the project's source directory by the CLI, from the working directory's config.yml (`toc` also its navigation files, resolved as a build resolves them); `init` reads that config.yml itself, as the base of the new project's.
+- Anything that adds to a navigation file goes through `appendToNavigation` (`src/toc/`): one write per file, in a stable order, with names quoted where YAML would misread them. What counts as missing is b-ber-lib's `compareNavigation`, which the spine uses too (TASK-171).
 - Some web-build files (`src/web/search.js`, `src/web/worker.js`, etc.) are excluded from tsdown compilation because they run in the browser; do not add ES module imports to those files.
 - The `copy.sh` script copies non-JS source assets (e.g., web worker scripts) into `dist/` during build. If you add new non-JS files, update `copy.sh`.
 

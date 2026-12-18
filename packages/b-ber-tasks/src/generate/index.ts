@@ -4,13 +4,12 @@ import {
   readConfig,
   readNavigation,
   resolveConfig,
-  targets,
 } from '@canopycanopycanopy/b-ber-lib'
 import YamlAdaptor from '@canopycanopycanopy/b-ber-lib/YamlAdaptor'
 import log from '@canopycanopycanopy/b-ber-logger'
 import fs from 'fs-extra'
 import uniq from 'lodash/uniq'
-import { appendToNavigation } from '../toc/write'
+import { appendToNavigation, navigationFiles } from '../toc'
 
 // Generate new Markdown documents
 // Front matter for the new page. Empty values are left out of it, so only
@@ -43,21 +42,17 @@ const createFile = ({
 // unless config.yml names another, then each target's own, as config.yml
 // names them (TASK-172). `toc.yml` and every `<target>.yml` until a project
 // names them. `src` is the project's source directory
-const navigationFiles = (src: string): string[] => {
+const navigationFilesOf = (src: string): string[] => {
   // The command reported config.yml's warnings when it read it
   const config = readNavigation(
     readConfig(process.cwd(), { warn: false }),
     {},
     src
   )
-  return uniq(
-    [
-      resolveConfig(config).navigation,
-      ...Object.keys(targets).map(
-        (target) => resolveConfig(config, target).navigation
-      ),
-    ].map((file) => path.normalize(file))
-  )
+  return uniq([
+    path.normalize(resolveConfig(config).navigation),
+    ...navigationFiles(config).map(({ file }) => file),
+  ])
 }
 
 const writePageMeta = async (
@@ -65,7 +60,7 @@ const writePageMeta = async (
   { fileName }: { fileName: string }
 ) => {
   const root = (...args: string[]) => path.join(src, ...args)
-  const [shared, ...own] = navigationFiles(src)
+  const [shared, ...own] = navigationFilesOf(src)
   const tocFile = root(shared)
   const pageMeta = (YamlAdaptor.load(tocFile) as string[]) || []
   const index = pageMeta.indexOf(fileName)
