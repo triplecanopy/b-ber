@@ -11,6 +11,7 @@
 | `build`    | `bber build [epub\|mobi\|pdf\|web\|sample\|reader\|xml]` | Build one or all output formats; several may be named |
 | `serve`    | `bber serve [reader\|web] [--external]`             | Preview a build in the browser, on localhost unless `--external` |
 | `check`    | `bber check [project] [--strict]`                   | Check the directives; exits 1 on an error, or with `--strict` a warning |
+| `toc`      | `bber toc [--dry-run]`                              | Add the Markdown files the navigation files leave out, and list entries with no file; exits 1 on an entry with no file. `--dry-run` writes nothing |
 | `cover`    | `bber cover`                                        | Generate a project cover image                                |
 | `theme`    | `bber theme <set\|list> [name]`                     | Set or list available themes                                  |
 | `deploy`   | `bber deploy [builds...]`                           | Upload builds to Amazon S3                                    |
