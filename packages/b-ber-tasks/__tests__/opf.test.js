@@ -305,10 +305,9 @@ describe('Navigation', () => {
       project = await createProject({ toc: ['one', 'gone'] })
       await writeOps({ 'text/one.xhtml': '' })
 
-      // It throws before it returns its Promise
-      expect(() =>
+      await expect(
         Navigation.compareXhtmlWithYaml(project.ctx, navInputs())
-      ).toThrow('[gone]')
+      ).rejects.toThrow('[gone]')
 
       expect(log.error).toHaveBeenCalledTimes(1)
       const [message] = log.error.mock.calls[0]
@@ -351,6 +350,62 @@ describe('Navigation', () => {
       ).toBe('- one')
     })
 
+    // One write, in a stable order: concurrent appends landed in any order,
+    // and the next build's spine with them (TASK-171)
+    test('appends the missing files in one write, in the order found', async () => {
+      project = await createProject({ toc: ['one'] })
+      await writeOps({
+        'text/one.xhtml': '',
+        'text/c.xhtml': '',
+        'text/a.xhtml': '',
+        'text/b.xhtml': '',
+      })
+      const appendFile = jest.spyOn(fs, 'appendFile')
+
+      await Navigation.compareXhtmlWithYaml(project.ctx, navInputs())
+
+      expect(appendFile).toHaveBeenCalledTimes(1)
+      expect(await tocYml()).toBe('- one\n- a\n- b\n- c')
+    })
+
+    // Where this build's spine put them, so the next build's spine, read
+    // from the file, is the same
+    test('appends the files the spine holds in spine order, then the others', async () => {
+      project = await createProject({ toc: ['one'] })
+      await writeOps({
+        'text/one.xhtml': '',
+        'text/a.xhtml': '',
+        'text/b.xhtml': '',
+        'text/notes.xhtml': '',
+        'toc.xhtml': '',
+      })
+      for (const name of ['b', 'a', 'notes']) {
+        project.ctx.settings.spine.flattened.push({
+          name,
+          fileName: name,
+          linear: name !== 'notes',
+          in_toc: name !== 'notes',
+        })
+      }
+
+      await Navigation.compareXhtmlWithYaml(project.ctx, navInputs())
+
+      expect(await tocYml()).toBe(
+        '- one\n- b\n- a\n- notes:\n    linear: false\n    in_toc: false\n- toc'
+      )
+    })
+
+    test('appends the missing files before it reports entries with no file', async () => {
+      project = await createProject({ toc: ['one', 'gone'] })
+      await writeOps({ 'text/one.xhtml': '', 'text/extra.xhtml': '' })
+
+      await expect(
+        Navigation.compareXhtmlWithYaml(project.ctx, navInputs())
+      ).rejects.toThrow('[gone]')
+
+      expect(await tocYml()).toBe('- one\n- gone\n- extra')
+    })
+
     test('ignores a missing cover entry in a pdf build', async () => {
       project = await createProject({ build: 'pdf', toc: ['cover', 'one'] })
       await writeOps({ 'text/one.xhtml': '' })
@@ -364,9 +419,9 @@ describe('Navigation', () => {
       project = await createProject({ toc: ['cover', 'one'] })
       await writeOps({ 'text/one.xhtml': '' })
 
-      expect(() =>
+      await expect(
         Navigation.compareXhtmlWithYaml(project.ctx, navInputs())
-      ).toThrow('[cover]')
+      ).rejects.toThrow('[cover]')
 
       expect(log.error).toHaveBeenCalledWith(expect.stringContaining('[cover]'))
     })

@@ -10,6 +10,7 @@ import YamlAdaptor from '@canopycanopycanopy/b-ber-lib/YamlAdaptor'
 import log from '@canopycanopycanopy/b-ber-logger'
 import fs from 'fs-extra'
 import uniq from 'lodash/uniq'
+import { appendToNavigation } from '../toc/write'
 
 // Generate new Markdown documents
 // Front matter for the new page. Empty values are left out of it, so only
@@ -59,13 +60,15 @@ const navigationFiles = (src: string): string[] => {
   )
 }
 
-const writePageMeta = (src: string, { fileName }: { fileName: string }) => {
+const writePageMeta = async (
+  src: string,
+  { fileName }: { fileName: string }
+) => {
   const root = (...args: string[]) => path.join(src, ...args)
   const [shared, ...own] = navigationFiles(src)
   const tocFile = root(shared)
   const pageMeta = (YamlAdaptor.load(tocFile) as string[]) || []
   const index = pageMeta.indexOf(fileName)
-  const content = `\n- ${path.basename(fileName, '.md')}`
 
   if (index > -1) {
     throw new Error(
@@ -73,11 +76,13 @@ const writePageMeta = (src: string, { fileName }: { fileName: string }) => {
     )
   }
 
-  return Promise.all(
+  const name = path.basename(fileName, '.md')
+  await Promise.all(
     [tocFile, ...own.map((file) => root(file))].map((file) =>
-      fs.appendFile(file, content)
+      appendToNavigation(file, [{ name }])
     )
-  ).then(() => ({ fileName }))
+  )
+  return { fileName }
 }
 
 // `bber generate`: a new Markdown page, listed in the navigation. Not a build
