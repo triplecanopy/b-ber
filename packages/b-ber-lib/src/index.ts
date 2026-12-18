@@ -72,7 +72,13 @@ export {
   readNavigation,
 } from './Project'
 export type { NavigationEntry } from './Spine'
-export { default as Spine } from './Spine'
+export {
+  compareNavigation,
+  default as Spine,
+  flattenNavigation,
+  markdownPages,
+  renderedPages,
+} from './Spine'
 export { default as SpineItem } from './SpineItem'
 export type {
   FigureTemplateSet,
