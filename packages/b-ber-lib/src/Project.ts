@@ -1,9 +1,9 @@
 /* eslint-disable global-require, import/no-dynamic-require */
 
-// Reading a project from disk, explicitly. `State` used to do all of this in
-// its constructor, when it was imported. These functions are the one
-// implementation: `State` calls them when it loads itself, and `loadProject`
-// calls them for a build (TASK-163).
+// Reading a project from disk, explicitly, for a build (`loadProject`) or a
+// command that edits the project (`readConfig`). b-ber-lib's `State` used to
+// do all of this in its constructor, when it was imported (TASK-163,
+// TASK-173).
 
 import crypto from 'node:crypto'
 import path from 'node:path'
@@ -22,12 +22,50 @@ import {
   checkConfig,
   resolveConfig,
 } from './ConfigSchema'
+import type GuideItem from './GuideItem'
 import Spine from './Spine'
-import type { BuildSettings, MediaEntry } from './State'
+import type SpineItem from './SpineItem'
 import { targets } from './Target'
 import { builtInThemes, THEMES_DIRECTORY, type ThemeModule } from './themes'
 import Yaml, { type MetadataEntry } from './Yaml'
 import YamlAdaptor from './YamlAdaptor'
+
+// One entry of media.yml, which maps a media ID to a directive for each build
+export interface MediaEntry {
+  // The directive the `media` directive is replaced with, e.g. `vimeo`
+  type: string
+  caption?: string
+  // The replacement directive's attributes
+  [attribute: string]: unknown
+}
+
+// The rendered footnotes of one file, from b-ber-markdown's footnotes grammar
+export interface FootnotesEntry {
+  fileName: string
+  title: string
+  notes: string
+}
+
+// One build's settings and the collections its tasks fill, from
+// `readBuildSettings`
+export interface BuildSettings {
+  src: string
+  dist: string
+  // The build's section of config.yml, merged over the base config later
+  config: Record<string, unknown>
+  guide: GuideItem[]
+  spine: Spine
+  // The nested navigation, `spine.nested`
+  toc: SpineItem[]
+  // b-ber-templates' FigureData. Not typed here because b-ber-templates
+  // depends on this package
+  figures: unknown[]
+  footnotes: FootnotesEntry[]
+  // URLs of media the project embeds from elsewhere
+  remoteAssets: string[]
+  // The pages b-ber-tasks' `loi` task generates for each figure
+  loi: SpineItem[]
+}
 
 export type Metadata = Yaml<MetadataEntry[]>
 export type MediaMap = Record<string, Record<string, MediaEntry>>
@@ -158,7 +196,7 @@ export function readMedia(src: string): MediaMap {
 }
 
 // The audio and video files in `_media`. Creates the directory if it is
-// missing, as State always has; TASK-170 stops builds writing to the source
+// missing, as b-ber always has; TASK-170 stops builds writing to the source
 export function readAudioVideo(src: string): {
   audio: string[]
   video: string[]

@@ -13,8 +13,7 @@
 // It loads none of the render half: no grammar's render, no XHTML builder or
 // tree render, no b-ber-templates, no highlight.js (TASK-179). b-ber-lib is
 // loaded, for the attribute helpers, the front matter's guide items and the
-// env's defaults; until TASK-173 deletes `State`, b-ber-lib's one bundle
-// still brings it in.
+// env's defaults. Loading it reads nothing from the project (TASK-173).
 
 import path from 'node:path'
 import MarkdownIt from 'markdown-it'

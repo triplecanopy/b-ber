@@ -1,5 +1,4 @@
 import path from 'node:path'
-import state from '@canopycanopycanopy/b-ber-lib/State'
 import log from '@canopycanopycanopy/b-ber-logger'
 import fs from 'fs-extra'
 import reader from '../src/reader'

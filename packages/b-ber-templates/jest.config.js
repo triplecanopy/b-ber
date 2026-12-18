@@ -5,8 +5,6 @@ module.exports = {
   testEnvironmentOptions: { url: 'http://localhost/' },
   transform: { '^.+\\.[jt]sx?$': '@swc/jest' },
   moduleNameMapper: {
-    '^@canopycanopycanopy/b-ber-lib/State$':
-      '<rootDir>/../b-ber-lib/src/State.ts',
     '^@canopycanopycanopy/b-ber-lib/YamlAdaptor$':
       '<rootDir>/../b-ber-lib/src/YamlAdaptor.ts',
     '^@canopycanopycanopy/b-ber-lib/ManifestItemProperties$':

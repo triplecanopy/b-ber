@@ -13,10 +13,6 @@ jest.mock('@canopycanopycanopy/b-ber-tasks', () => ({
   generate: jest.fn(),
 }))
 
-jest.mock('@canopycanopycanopy/b-ber-lib/State', () =>
-  require('../helpers/cli').createMockState()
-)
-
 jest.mock('@canopycanopycanopy/b-ber-lib/utils', () => ({
   ensure: jest.fn(),
   fail: jest.fn(),

@@ -1,7 +1,6 @@
 import fs from 'fs-extra'
 import { nestedContentToYAML, pathInfoFromFiles } from '../src/opf/helpers'
 
-jest.mock('@canopycanopycanopy/b-ber-lib/State', () => ({}))
 jest.mock('@canopycanopycanopy/b-ber-lib/utils', () => ({
   opsPath: (file, _dest) => `ops:${file}`,
 }))

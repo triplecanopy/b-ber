@@ -1,17 +1,15 @@
-import fs from 'fs-extra'
+import path from 'node:path'
 import HtmlToXmlParser from '../src/HtmlToXml'
 
-jest.mock('../src/Spine')
-jest.mock('../src/SpineItem')
-
-// State is imported at module level inside HtmlToXml; mkdirp ensures
-// State.loadAudioVideo does not error on first access
-beforeAll(() => fs.mkdirp('_project/_media'))
-afterAll(() => Promise.all([fs.remove('_project'), fs.remove('themes')]))
+// The build's OPS directories, which the XML's hrefs point into
+const paths = {
+  images: (name) => path.join('/book', 'OPS', 'images', name),
+  media: (name) => path.join('/book', 'OPS', 'media', name),
+}
 
 function parse(content) {
   return new Promise((resolve) => {
-    new HtmlToXmlParser({ content, onEndCallback: resolve }).parse()
+    new HtmlToXmlParser({ content, onEndCallback: resolve, ...paths }).parse()
   })
 }
 
@@ -82,6 +80,14 @@ describe('HtmlToXmlParser', () => {
     expect(out).toContain('<pagebreak>')
   })
 
+  it("points an image's and a media file's href into the build's OPS", async () => {
+    const out = await parse(
+      '<img src="../images/a.jpg"/><source src="../media/b.mp3"/>'
+    )
+    expect(out).toContain('href="file:///book/OPS/images/a.jpg"')
+    expect(out).toContain('href="file:///book/OPS/media/b.mp3"')
+  })
+
   it('skips <source> tags without .mp3/.mp4 src', async () => {
     const out = await parse('<source src="file.ogg">')
     expect(out).not.toContain('<source')
@@ -90,7 +96,11 @@ describe('HtmlToXmlParser', () => {
 
 describe('HtmlToXmlParser helper methods', () => {
   it('writeTagOpen builds a tag with whitelisted attributes', () => {
-    const parser = new HtmlToXmlParser({ content: '', onEndCallback: () => {} })
+    const parser = new HtmlToXmlParser({
+      content: '',
+      onEndCallback: () => {},
+      ...paths,
+    })
     parser.writeTagOpen('p', { class: 'intro', id: 'skip-me' })
     // 'id' is not whitelisted; 'class' is
     expect(parser.output).toContain('<p class="intro">')
@@ -98,19 +108,31 @@ describe('HtmlToXmlParser helper methods', () => {
   })
 
   it('writeTagClose appends a newline for block elements', () => {
-    const parser = new HtmlToXmlParser({ content: '', onEndCallback: () => {} })
+    const parser = new HtmlToXmlParser({
+      content: '',
+      onEndCallback: () => {},
+      ...paths,
+    })
     parser.writeTagClose('p')
     expect(parser.output).toBe('</p>\n')
   })
 
   it('writeTagClose does not append a newline for inline elements', () => {
-    const parser = new HtmlToXmlParser({ content: '', onEndCallback: () => {} })
+    const parser = new HtmlToXmlParser({
+      content: '',
+      onEndCallback: () => {},
+      ...paths,
+    })
     parser.writeTagClose('strong')
     expect(parser.output).toBe('</strong>')
   })
 
   it('addTag / removeTag / getTag manage a stack', () => {
-    const parser = new HtmlToXmlParser({ content: '', onEndCallback: () => {} })
+    const parser = new HtmlToXmlParser({
+      content: '',
+      onEndCallback: () => {},
+      ...paths,
+    })
     expect(parser.getTag()).toBeNull()
     parser.addTag('div')
     parser.addTag('p')
@@ -120,7 +142,11 @@ describe('HtmlToXmlParser helper methods', () => {
   })
 
   it('renameAttribute returns the mapped name for known elements', () => {
-    const parser = new HtmlToXmlParser({ content: '', onEndCallback: () => {} })
+    const parser = new HtmlToXmlParser({
+      content: '',
+      onEndCallback: () => {},
+      ...paths,
+    })
     expect(parser.renameAttribute('img', 'src')).toBe('href')
     expect(parser.renameAttribute('img', 'alt')).toBe('alt')
     expect(parser.renameAttribute('p', 'class')).toBe('class')

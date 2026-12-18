@@ -1,8 +1,8 @@
 import path from 'node:path'
 import { SpineItem } from '@canopycanopycanopy/b-ber-lib'
-import state from '@canopycanopycanopy/b-ber-lib/State'
 import log from '@canopycanopycanopy/b-ber-logger'
 import fs from 'fs-extra'
+import libPkg from '../../b-ber-lib/package.json'
 import opf, { ManifestAndMetadata, Navigation, Opf } from '../src/opf'
 import { returnReportedErrors } from './helpers/log'
 import { createProject } from './helpers/project'
@@ -48,17 +48,25 @@ const METADATA = [
 
 let project
 
+// A file in the build's OPS directory
+const opsPath = (...args) => path.join(project.dist, 'OPS', ...args)
+
 // The inputs the target's build gives the opf step, from the build's
-// collections, which the tests fill through State
+// collections, which the tests fill through the context
 const navInputs = () => ({
-  spine: state.spine,
-  toc: state.toc,
-  guide: state.guide,
-  loi: state.loi,
+  spine: project.ctx.settings.spine,
+  toc: project.ctx.settings.toc,
+  guide: project.ctx.settings.guide,
+  loi: project.ctx.settings.loi,
 })
-const opfInputs = () => ({ ...navInputs(), remoteAssets: state.remoteAssets })
+const opfInputs = () => ({
+  ...navInputs(),
+  remoteAssets: project.ctx.settings.remoteAssets,
+})
 const newManifestAndMetadata = () =>
-  new ManifestAndMetadata(project.ctx, { remoteAssets: state.remoteAssets })
+  new ManifestAndMetadata(project.ctx, {
+    remoteAssets: project.ctx.settings.remoteAssets,
+  })
 
 // Write the files a build has produced by the time the opf task runs
 const writeOps = async (files) => {
@@ -100,7 +108,7 @@ describe('ManifestAndMetadata, against a project', () => {
       'images/a.png': '',
       'images/.DS_Store': '',
     })
-    state.remoteAssets = ['https://example.com/video.mp4']
+    project.ctx.settings.remoteAssets = ['https://example.com/video.mp4']
 
     const files =
       await newManifestAndMetadata().createManifestObjectFromAssets()
@@ -161,7 +169,7 @@ describe('ManifestAndMetadata, against a project', () => {
       /^<meta property="dcterms:modified">\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ<\/meta>$/
     )
     expect(generator).toBe(
-      `<meta name="generator" content="b-ber@${state.version}" />`
+      `<meta name="generator" content="b-ber@${libPkg.version}" />`
     )
   })
 
@@ -169,7 +177,7 @@ describe('ManifestAndMetadata, against a project', () => {
     // `ibooks_specified_fonts` is no longer read (TASK-183)
     const mm = newManifestAndMetadata()
 
-    state.config.ibooks_specified_fonts = false
+    project.ctx.config.ibooks_specified_fonts = false
     expect(mm.createManifestAndMetadataFromTemplates([]).bookmeta).toContain(
       '<meta property="ibooks:specified-fonts">true</meta>'
     )
@@ -219,8 +227,8 @@ describe('Navigation', () => {
 
     await Navigation.createEmptyNavDocuments(project.ctx)
 
-    expect(await fs.readFile(state.dist.ops('toc.ncx'), 'utf8')).toBe('')
-    expect(await fs.readFile(state.dist.ops('toc.xhtml'), 'utf8')).toBe('')
+    expect(await fs.readFile(opsPath('toc.ncx'), 'utf8')).toBe('')
+    expect(await fs.readFile(opsPath('toc.xhtml'), 'utf8')).toBe('')
   })
 
   describe('compareXhtmlWithYaml', () => {
@@ -254,7 +262,7 @@ describe('Navigation', () => {
     test('writes non-default attributes of a spine entry with its name', async () => {
       project = await createProject({ toc: ['one'] })
       await writeOps({ 'text/one.xhtml': '', 'text/extra.xhtml': '' })
-      state.spine.flattened.push({
+      project.ctx.settings.spine.flattened.push({
         name: 'extra',
         fileName: 'extra',
         linear: false,
@@ -271,7 +279,7 @@ describe('Navigation', () => {
     test('writes only the name of a spine entry with default attributes', async () => {
       project = await createProject({ toc: ['one'] })
       await writeOps({ 'text/one.xhtml': '', 'text/extra.xhtml': '' })
-      state.spine.flattened.push({
+      project.ctx.settings.spine.flattened.push({
         name: 'extra',
         fileName: 'extra',
         linear: true,
@@ -286,7 +294,7 @@ describe('Navigation', () => {
     test('does not add figure pages listed in the loi', async () => {
       project = await createProject({ toc: ['one'] })
       await writeOps({ 'text/one.xhtml': '', 'text/figure-1.xhtml': '' })
-      state.loi = [{ name: 'figure-1' }]
+      project.ctx.settings.loi = [{ name: 'figure-1' }]
 
       await Navigation.compareXhtmlWithYaml(project.ctx, navInputs())
 
@@ -397,12 +405,14 @@ describe('Navigation', () => {
     })
 
     test('createGuideStringsFromTemplate renders guide items with a type', () => {
-      state.guide = [
+      project.ctx.settings.guide = [
         { fileName: 'one.xhtml', type: 'bodymatter', title: 'One' },
         { fileName: 'two.xhtml', title: 'Two' },
       ]
 
-      expect(Navigation.createGuideStringsFromTemplate(state.guide)).toBe(
+      expect(
+        Navigation.createGuideStringsFromTemplate(project.ctx.settings.guide)
+      ).toBe(
         '<guide><reference type="bodymatter" title="One" href="text/one.xhtml"/></guide>'
       )
     })
@@ -421,23 +431,21 @@ describe('Navigation', () => {
         dist: 'project-epub',
         generated: true,
       })
-      state.spine.flattened.unshift(generated)
+      project.ctx.settings.spine.flattened.unshift(generated)
 
       expect(
         Navigation.createSpineStringsFromTemplate(project.ctx, navInputs())
       ).toBe(
         '<spine toc="_toc_ncx"><itemref idref="_one_xhtml" linear="yes"/><itemref idref="_two_xhtml" linear="no"/><itemref idref="_generated_xhtml" linear="yes"/></spine>'
       )
-      // It reorders State's spine in place
-      expect(state.spine.flattened.map((e) => e.fileName)).toEqual([
-        'one',
-        'two',
-        'generated',
-      ])
+      // It reorders the build's spine in place
+      expect(
+        project.ctx.settings.spine.flattened.map((e) => e.fileName)
+      ).toEqual(['one', 'two', 'generated'])
     })
 
     test('createSpineStringsFromTemplate drops a generated duplicate of a declared entry', () => {
-      state.spine.flattened.push(
+      project.ctx.settings.spine.flattened.push(
         new SpineItem({
           fileName: 'one',
           dist: 'project-epub',
@@ -465,8 +473,8 @@ describe('Navigation', () => {
     ])
 
     expect(result).toEqual({ spine: 'SPINE', guide: 'GUIDE' })
-    expect(await fs.readFile(state.dist.ops('toc.xhtml'), 'utf8')).toBe('TOC')
-    expect(await fs.readFile(state.dist.ops('toc.ncx'), 'utf8')).toBe('NCX')
+    expect(await fs.readFile(opsPath('toc.xhtml'), 'utf8')).toBe('TOC')
+    expect(await fs.readFile(opsPath('toc.ncx'), 'utf8')).toBe('NCX')
   })
 
   test('init writes the navigation documents and resolves to the spine and guide', async () => {
@@ -478,10 +486,8 @@ describe('Navigation', () => {
 
     expect(spine).toContain('idref="_one_xhtml"')
     expect(guide).toBe('<guide></guide>')
-    expect(await fs.readFile(state.dist.ops('toc.ncx'), 'utf8')).toContain(
-      '<ncx'
-    )
-    expect(await fs.readFile(state.dist.ops('toc.xhtml'), 'utf8')).toContain(
+    expect(await fs.readFile(opsPath('toc.ncx'), 'utf8')).toContain('<ncx')
+    expect(await fs.readFile(opsPath('toc.xhtml'), 'utf8')).toContain(
       'text/one.xhtml'
     )
   })
@@ -513,7 +519,7 @@ describe('Opf.createOpf', () => {
 
     await opf(project.ctx, opfInputs())
 
-    const contents = await fs.readFile(state.dist.ops('content.opf'), 'utf8')
+    const contents = await fs.readFile(opsPath('content.opf'), 'utf8')
     expect(contents).toStartWith('<?xml version="1.0" encoding="UTF-8"?>')
     expect(contents).toContain('<package')
     expect(contents).toContain(
@@ -526,7 +532,7 @@ describe('Opf.createOpf', () => {
   })
 
   // What render, loi and footnotes returned, passed by the target's build,
-  // not read from State's collections
+  // not read from the build's collections
   test('writes the guide, figure pages and remote assets it is given', async () => {
     project = await createProject({ toc: ['one'], metadata: METADATA })
     await scaffoldOps()
@@ -539,7 +545,7 @@ describe('Opf.createOpf', () => {
       fileName: 'figures-titlepage',
       dist: project.dist,
     })
-    state.spine.flattened.push(titlepage)
+    project.ctx.settings.spine.flattened.push(titlepage)
     const figurePage = new SpineItem({
       fileName: 'figure-1.xhtml',
       in_toc: false,
@@ -555,9 +561,9 @@ describe('Opf.createOpf', () => {
       remoteAssets: ['https://example.com/video.mp4'],
     })
 
-    const contents = await fs.readFile(state.dist.ops('content.opf'), 'utf8')
-    expect(state.guide).toEqual([])
-    expect(state.loi).toEqual([])
+    const contents = await fs.readFile(opsPath('content.opf'), 'utf8')
+    expect(project.ctx.settings.guide).toEqual([])
+    expect(project.ctx.settings.loi).toEqual([])
     expect(contents).toContain('type="loi"')
     expect(contents).toContain(
       '<itemref idref="_figures-titlepage_xhtml" linear="yes"/><itemref idref="_figure-1_xhtml" linear="yes"/>'
@@ -598,8 +604,8 @@ describe('Opf.createOpf', () => {
 
     await opf(project.ctx, opfInputs())
 
-    const contents = await fs.readFile(state.dist.ops('content.opf'), 'utf8')
-    expect(fs.existsSync(state.dist.ops('toc.ncx'))).toBe(true)
+    const contents = await fs.readFile(opsPath('content.opf'), 'utf8')
+    expect(fs.existsSync(opsPath('toc.ncx'))).toBe(true)
     expect(contents).not.toContain('href="toc.ncx"')
     expect(contents).not.toContain('href="toc.xhtml"')
     expect(contents).toContain('<spine toc="_toc_ncx">')
@@ -617,9 +623,7 @@ describe('Opf.createOpf', () => {
 
     await Opf.writeOPF(project.ctx, '<package/>')
 
-    expect(await fs.readFile(state.dist.ops('content.opf'), 'utf8')).toBe(
-      '<package/>'
-    )
+    expect(await fs.readFile(opsPath('content.opf'), 'utf8')).toBe('<package/>')
   })
 
   test('passes a failure to log.error and rejects with it', async () => {
@@ -628,6 +632,6 @@ describe('Opf.createOpf', () => {
     await expect(opf(project.ctx, opfInputs())).rejects.toThrow()
 
     expect(log.error).toHaveBeenCalled()
-    expect(fs.existsSync(state.dist.ops('content.opf'))).toBe(false)
+    expect(fs.existsSync(opsPath('content.opf'))).toBe(false)
   })
 })

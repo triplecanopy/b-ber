@@ -55,8 +55,6 @@
     "HtmlToXml.js",
     "ManifestItemProperties.d.ts",
     "ManifestItemProperties.js",
-    "State.d.ts",
-    "State.js",
     "Theme.d.ts",
     "Theme.js",
     "utils.d.ts",

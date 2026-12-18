@@ -78,8 +78,7 @@ const logLevel = (flags: readonly string[]) => {
 
 // The logger's options, from the command line. They are read here, before
 // yargs parses the command, because the logger has to be configured before
-// anything is imported that logs: b-ber-lib's State reads the project when it
-// is first loaded.
+// a command runs and logs.
 //
 // `--quiet`, `--verbose` and `--debug` set the level and win over
 // `--log-level`, in that order of precedence, lowest first.

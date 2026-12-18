@@ -1,7 +1,6 @@
 import os from 'node:os'
 import path from 'node:path'
 import { loadProject, runBuild } from '@canopycanopycanopy/b-ber-lib'
-import state from '@canopycanopycanopy/b-ber-lib/State'
 import { ensure } from '@canopycanopycanopy/b-ber-lib/utils'
 import log from '@canopycanopycanopy/b-ber-logger'
 import { build as buildTarget } from '@canopycanopycanopy/b-ber-tasks'
@@ -16,10 +15,6 @@ jest.mock('@canopycanopycanopy/b-ber-tasks', () => ({
   targetNames: ['epub', 'mobi', 'pdf', 'web', 'sample', 'reader', 'xml'],
   targetSteps: jest.fn((name) => ['clean', name]),
 }))
-
-jest.mock('@canopycanopycanopy/b-ber-lib/State', () =>
-  require('../helpers/cli').createMockState()
-)
 
 jest.mock('@canopycanopycanopy/b-ber-lib', () =>
   require('../helpers/cli').createMockBuildApi()
@@ -47,9 +42,6 @@ const mockYargs = () => ({
   usage: jest.fn().mockReturnThis(),
   fail: jest.fn().mockReturnThis(),
 })
-
-const updatesTo = (key) =>
-  state.update.mock.calls.filter(([k]) => k === key).map(([, v]) => v)
 
 // The overrides the handler read the project with
 const overrides = () => loadProject.mock.calls.map(([, o]) => o)
@@ -154,11 +146,6 @@ describe('build handler', () => {
     it('builds the format in its own context', () => {
       expect(runBuild).toHaveBeenCalledTimes(1)
       expect(runBuild.mock.calls[0][1]).toEqual([format])
-      // State is no longer reset and switched between builds (TASK-163),
-      // nor given the run's task names (TASK-165)
-      expect(updatesTo('build')).toEqual([])
-      expect(updatesTo('sequence')).toEqual([])
-      expect(state.reset).not.toHaveBeenCalled()
     })
 
     it('reads the project once, from the working directory', () => {
@@ -197,7 +184,6 @@ describe('build handler', () => {
         FORMATS
       )
       expect(runBuild.mock.calls[0][1]).toEqual(FORMATS)
-      expect(state.reset).not.toHaveBeenCalled()
     })
 
     it('registers each format and its tasks with the logger, in order', async () => {

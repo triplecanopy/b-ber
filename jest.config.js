@@ -56,8 +56,6 @@ module.exports = {
       '<rootDir>/packages/b-ber-lib/src/HtmlToXml.ts',
     '^@canopycanopycanopy/b-ber-lib/ManifestItemProperties$':
       '<rootDir>/packages/b-ber-lib/src/ManifestItemProperties.ts',
-    '^@canopycanopycanopy/b-ber-lib/State$':
-      '<rootDir>/packages/b-ber-lib/src/State.ts',
     '^@canopycanopycanopy/b-ber-lib/Theme$':
       '<rootDir>/packages/b-ber-lib/src/Theme.ts',
     '^@canopycanopycanopy/b-ber-lib/utils$':

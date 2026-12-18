@@ -8,10 +8,6 @@ jest.mock('@canopycanopycanopy/b-ber-tasks', () => ({
   xml: jest.fn(),
 }))
 
-jest.mock('@canopycanopycanopy/b-ber-lib/State', () =>
-  require('../helpers/cli').createMockState()
-)
-
 jest.mock('@canopycanopycanopy/b-ber-lib', () =>
   require('../helpers/cli').createMockBuildApi()
 )

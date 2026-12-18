@@ -1,6 +1,5 @@
 import path from 'node:path'
 import { SpineItem } from '@canopycanopycanopy/b-ber-lib'
-import state from '@canopycanopycanopy/b-ber-lib/State'
 import log from '@canopycanopycanopy/b-ber-logger'
 import fs from 'fs-extra'
 import web from '../src/web'
@@ -99,9 +98,9 @@ describe('task: web', () => {
   test('removes the EPUB-only files', async () => {
     await setup()
     await web(project.ctx, {
-      spine: state.spine,
-      loi: state.loi,
-      toc: state.toc,
+      spine: project.ctx.settings.spine,
+      loi: project.ctx.settings.loi,
+      toc: project.ctx.settings.toc,
     })
 
     expect(fs.existsSync(dist('mimetype'))).toBe(false)
@@ -113,9 +112,9 @@ describe('task: web', () => {
   test('moves the OPS directories to the root of the site', async () => {
     await setup()
     await web(project.ctx, {
-      spine: state.spine,
-      loi: state.loi,
-      toc: state.toc,
+      spine: project.ctx.settings.spine,
+      loi: project.ctx.settings.loi,
+      toc: project.ctx.settings.toc,
     })
 
     expect(fs.existsSync(dist('text', 'one.xhtml'))).toBe(true)
@@ -129,9 +128,9 @@ describe('task: web', () => {
     await setup({ toc: ['one', 'two', { three: { linear: false } }] })
     await writeEpubBuild({ three: page('Three', 'not linear') })
     await web(project.ctx, {
-      spine: state.spine,
-      loi: state.loi,
-      toc: state.toc,
+      spine: project.ctx.settings.spine,
+      loi: project.ctx.settings.loi,
+      toc: project.ctx.settings.toc,
     })
 
     const records = JSON.parse(await read('search-index.json'))
@@ -161,9 +160,9 @@ describe('task: web', () => {
   test('leaves the toc out of the search index and the pagination', async () => {
     await setup({ toc: ['toc', 'one'] })
     await web(project.ctx, {
-      spine: state.spine,
-      loi: state.loi,
-      toc: state.toc,
+      spine: project.ctx.settings.spine,
+      loi: project.ctx.settings.loi,
+      toc: project.ctx.settings.toc,
     })
 
     const records = JSON.parse(await read('search-index.json'))
@@ -176,9 +175,9 @@ describe('task: web', () => {
   test('wraps each page in the site chrome', async () => {
     await setup()
     await web(project.ctx, {
-      spine: state.spine,
-      loi: state.loi,
-      toc: state.toc,
+      spine: project.ctx.settings.spine,
+      loi: project.ctx.settings.loi,
+      toc: project.ctx.settings.toc,
     })
 
     const html = await read('text', 'one.xhtml')
@@ -205,9 +204,9 @@ describe('task: web', () => {
       },
     })
     await web(project.ctx, {
-      spine: state.spine,
-      loi: state.loi,
-      toc: state.toc,
+      spine: project.ctx.settings.spine,
+      loi: project.ctx.settings.loi,
+      toc: project.ctx.settings.toc,
     })
 
     const one = await read('text', 'one.xhtml')
@@ -225,9 +224,9 @@ describe('task: web', () => {
   test('prefixes the TOC links with the base URL', async () => {
     await setup()
     await web(project.ctx, {
-      spine: state.spine,
-      loi: state.loi,
-      toc: state.toc,
+      spine: project.ctx.settings.spine,
+      loi: project.ctx.settings.loi,
+      toc: project.ctx.settings.toc,
     })
 
     expect(await read('text', 'one.xhtml')).toContain(
@@ -238,9 +237,9 @@ describe('task: web', () => {
   test('inlines the browser scripts with the base URL filled in', async () => {
     await setup()
     await web(project.ctx, {
-      spine: state.spine,
-      loi: state.loi,
-      toc: state.toc,
+      spine: project.ctx.settings.spine,
+      loi: project.ctx.settings.loi,
+      toc: project.ctx.settings.toc,
     })
 
     const html = await read('text', 'one.xhtml')
@@ -251,11 +250,11 @@ describe('task: web', () => {
 
   test('titles the header with the page title from front matter, else the book title', async () => {
     await setup()
-    state.spine.frontMatter.set('two', { title: 'Chapter Two' })
+    project.ctx.settings.spine.frontMatter.set('two', { title: 'Chapter Two' })
     await web(project.ctx, {
-      spine: state.spine,
-      loi: state.loi,
-      toc: state.toc,
+      spine: project.ctx.settings.spine,
+      loi: project.ctx.settings.loi,
+      toc: project.ctx.settings.toc,
     })
 
     expect(await read('text', 'one.xhtml')).toContain('<h1>A Book</h1>')
@@ -265,9 +264,9 @@ describe('task: web', () => {
   test('writes an index.html with the cover linking to the first page', async () => {
     await setup()
     await web(project.ctx, {
-      spine: state.spine,
-      loi: state.loi,
-      toc: state.toc,
+      spine: project.ctx.settings.spine,
+      loi: project.ctx.settings.loi,
+      toc: project.ctx.settings.toc,
     })
 
     const html = await read('index.html')
@@ -283,9 +282,9 @@ describe('task: web', () => {
   test('marks a private project noindex', async () => {
     await setup({ config: { web: { url: BASE_URL }, noindex: true } })
     await web(project.ctx, {
-      spine: state.spine,
-      loi: state.loi,
-      toc: state.toc,
+      spine: project.ctx.settings.spine,
+      loi: project.ctx.settings.loi,
+      toc: project.ctx.settings.toc,
     })
 
     expect(await read('index.html')).toContain(
@@ -296,9 +295,9 @@ describe('task: web', () => {
   test('points the cover at the images directory when there is no cover', async () => {
     await setup({ metadata: METADATA.filter((m) => m.term !== 'cover') })
     await web(project.ctx, {
-      spine: state.spine,
-      loi: state.loi,
-      toc: state.toc,
+      spine: project.ctx.settings.spine,
+      loi: project.ctx.settings.loi,
+      toc: project.ctx.settings.toc,
     })
 
     expect(await read('index.html')).toContain('src="images/"')
@@ -307,9 +306,9 @@ describe('task: web', () => {
   test('copies lunr, the web worker and a webpub manifest into the site', async () => {
     await setup()
     await web(project.ctx, {
-      spine: state.spine,
-      loi: state.loi,
-      toc: state.toc,
+      spine: project.ctx.settings.spine,
+      loi: project.ctx.settings.loi,
+      toc: project.ctx.settings.toc,
     })
 
     expect(await read('lunr.js')).toContain('lunr')
@@ -329,9 +328,9 @@ describe('task: web', () => {
   test("bases the webpub manifest's links on web.url", async () => {
     await setup()
     await web(project.ctx, {
-      spine: state.spine,
-      loi: state.loi,
-      toc: state.toc,
+      spine: project.ctx.settings.spine,
+      loi: project.ctx.settings.loi,
+      toc: project.ctx.settings.toc,
     })
 
     const manifest = JSON.parse(await read('manifest.json'))
@@ -357,13 +356,16 @@ describe('task: web', () => {
       },
     })
     // The loi task names figure pages with their extension
-    state.loi = [
-      new SpineItem({ fileName: 'figure-1.xhtml', dist: state.distDir }),
+    project.ctx.settings.loi = [
+      new SpineItem({
+        fileName: 'figure-1.xhtml',
+        dist: project.ctx.settings.dist,
+      }),
     ]
     await web(project.ctx, {
-      spine: state.spine,
-      loi: state.loi,
-      toc: state.toc,
+      spine: project.ctx.settings.spine,
+      loi: project.ctx.settings.loi,
+      toc: project.ctx.settings.toc,
     })
 
     const figure = await read('text', 'figure-1.xhtml')
@@ -382,13 +384,16 @@ describe('task: web', () => {
   test('leaves the loi out of the flow when there is no figures-titlepage', async () => {
     await setup()
     await writeEpubBuild({ 'figure-1': page('Figure 1', '') })
-    state.loi = [
-      new SpineItem({ fileName: 'figure-1.xhtml', dist: state.distDir }),
+    project.ctx.settings.loi = [
+      new SpineItem({
+        fileName: 'figure-1.xhtml',
+        dist: project.ctx.settings.dist,
+      }),
     ]
     await web(project.ctx, {
-      spine: state.spine,
-      loi: state.loi,
-      toc: state.toc,
+      spine: project.ctx.settings.spine,
+      loi: project.ctx.settings.loi,
+      toc: project.ctx.settings.toc,
     })
 
     const records = JSON.parse(await read('search-index.json'))
@@ -400,7 +405,11 @@ describe('task: web', () => {
     await fs.remove(dist('OPS', 'text', 'two.xhtml'))
 
     await expect(
-      web(project.ctx, { spine: state.spine, loi: state.loi, toc: state.toc })
+      web(project.ctx, {
+        spine: project.ctx.settings.spine,
+        loi: project.ctx.settings.loi,
+        toc: project.ctx.settings.toc,
+      })
     ).rejects.toMatchObject({ code: 'ENOENT' })
     expect(log.error).toHaveBeenCalledWith(
       expect.objectContaining({ code: 'ENOENT' })

@@ -1,24 +1,7 @@
 import path from 'node:path'
 import fs from 'fs-extra'
 import { getTarget } from '../../b-ber-lib/src/Target'
-
-// State singleton initialises in its constructor and checks for the media dir.
-// Create the required directories before any module is imported.
-let markdownRenderer
-let createFootnoteNumbering
-
-beforeAll(async () => {
-  // State initialises in its constructor and tries to load _project/toc.yml
-  // via Spine. Create the minimum project structure needed for State to start.
-  await fs.mkdirp('_project/_media')
-  await fs.writeFile('_project/toc.yml', '[]\n', 'utf8')
-  // Defer import so State initialises after the directories exist
-  // eslint-disable-next-line global-require
-  markdownRenderer = require('../src').default
-  ;({ createFootnoteNumbering } = require('../src'))
-})
-
-afterAll(() => Promise.all([fs.remove('_project'), fs.remove('themes')]))
+import markdownRenderer, { createFootnoteNumbering } from '../src'
 
 describe('b-ber-markdown-renderer', () => {
   it('exports a renderer singleton', () => {

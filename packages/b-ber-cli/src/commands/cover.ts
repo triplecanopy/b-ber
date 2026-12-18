@@ -14,7 +14,7 @@ const builder = (yargs: Argv) =>
     .alias('h', 'help')
     .usage(`\nUsage: $0 cover\n\n${describe}`)
 
-// In the epub build's context, the build State defaulted to
+// In the epub build's context, the target b-ber always defaulted to
 const handler = exitOnFailure(() => inBuildContext('epub', (ctx) => cover(ctx)))
 
 export default {

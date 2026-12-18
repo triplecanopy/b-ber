@@ -8,8 +8,6 @@ jest.mock('@canopycanopycanopy/b-ber-lib/utils', () => ({
   fail: jest.fn(),
 }))
 
-jest.mock('@canopycanopycanopy/b-ber-lib/State', () => ({}))
-
 const mockYargs = () => ({
   check: jest.fn().mockReturnThis(),
   positional: jest.fn().mockReturnThis(),
