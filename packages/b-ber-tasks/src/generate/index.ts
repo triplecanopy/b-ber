@@ -1,9 +1,15 @@
 import path from 'node:path'
-import { targets } from '@canopycanopycanopy/b-ber-lib'
+import {
+  readConfig,
+  readNavigation,
+  resolveConfig,
+  targets,
+} from '@canopycanopycanopy/b-ber-lib'
 import state from '@canopycanopycanopy/b-ber-lib/State'
 import YamlAdaptor from '@canopycanopycanopy/b-ber-lib/YamlAdaptor'
 import log from '@canopycanopycanopy/b-ber-logger'
 import fs from 'fs-extra'
+import uniq from 'lodash/uniq'
 
 // Generate new Markdown documents
 // Front matter for the new page. Empty values are left out of it, so only
@@ -32,8 +38,30 @@ const createFile = ({
   return fs.writeFile(filePath, frontmatter).then(() => ({ fileName }))
 }
 
+// The navigation files the page is listed in: the one the targets read
+// unless config.yml names another, then each target's own, as config.yml
+// names them (TASK-172). `toc.yml` and every `<target>.yml` until a project
+// names them
+const navigationFiles = (): string[] => {
+  // config.yml was reported when State read it
+  const config = readNavigation(
+    readConfig(process.cwd(), { warn: false }),
+    {},
+    state.config.src
+  )
+  return uniq(
+    [
+      resolveConfig(config).navigation,
+      ...Object.keys(targets).map(
+        (target) => resolveConfig(config, target).navigation
+      ),
+    ].map((file) => path.normalize(file))
+  )
+}
+
 const writePageMeta = ({ fileName }: { fileName: string }) => {
-  const tocFile = state.src.root('toc.yml')
+  const [shared, ...own] = navigationFiles()
+  const tocFile = state.src.root(shared)
   const pageMeta = (YamlAdaptor.load(tocFile) as string[]) || []
   const index = pageMeta.indexOf(fileName)
   const content = `\n- ${path.basename(fileName, '.md')}`
@@ -44,19 +72,11 @@ const writePageMeta = ({ fileName }: { fileName: string }) => {
     )
   }
 
-  // Add entry to main toc.yml
-  const promises = [fs.appendFile(tocFile, content)]
-
-  // If a target's own navigation file exists then write to it too
-  Object.keys(targets).reduce(
-    (acc, curr) =>
-      fs.existsSync(state.src.root(`${curr}.yml`))
-        ? acc.concat(fs.appendFile(state.src.root(`${curr}.yml`), content))
-        : acc,
-    promises
-  )
-
-  return Promise.all(promises).then(() => ({ fileName }))
+  return Promise.all(
+    [tocFile, ...own.map((file) => state.src.root(file))].map((file) =>
+      fs.appendFile(file, content)
+    )
+  ).then(() => ({ fileName }))
 }
 
 // `bber generate`: a new Markdown page, listed in the navigation. Not a build

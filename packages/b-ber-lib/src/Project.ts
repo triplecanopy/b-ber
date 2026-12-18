@@ -9,8 +9,13 @@ import crypto from 'node:crypto'
 import path from 'node:path'
 import log from '@canopycanopycanopy/b-ber-logger'
 import fs from 'fs-extra'
+import isEqual from 'lodash/isEqual'
 import mime from 'mime-types'
-import { migrateConfig } from './ConfigMigration'
+import {
+  migrateConfig,
+  migrateNavigation,
+  type TargetNavigationFile,
+} from './ConfigMigration'
 import {
   type Config,
   type ConfigFile,
@@ -19,8 +24,10 @@ import {
 } from './ConfigSchema'
 import Spine from './Spine'
 import type { BuildSettings, MediaEntry, ThemeModule } from './State'
+import { targets } from './Target'
 import { builtInThemes, THEMES_DIRECTORY } from './themes'
 import Yaml, { type MetadataEntry } from './Yaml'
+import YamlAdaptor from './YamlAdaptor'
 
 export type Metadata = Yaml<MetadataEntry[]>
 export type MediaMap = Record<string, Record<string, MediaEntry>>
@@ -34,16 +41,25 @@ export const emptyMetadata = (): Metadata =>
 // Migrates and checks a config file's contents, reports what it finds, and
 // returns what is valid. `source` names the file in the messages. A key in
 // the wrong place, or one b-ber does not know, is a warning and is left out;
-// a value of the wrong kind stops the build
-export function parseConfig(raw: unknown, source: string): ConfigFile {
+// a value of the wrong kind stops the build. `warn: false` keeps the
+// warnings back, for a second read of a file that has been reported once
+export function parseConfig(
+  raw: unknown,
+  source: string,
+  { warn = true }: { warn?: boolean } = {}
+): ConfigFile {
   const { config: migrated, warnings } = migrateConfig(raw)
   const { config, issues } = checkConfig(migrated)
 
-  for (const warning of warnings) log.warn(`${source}: ${warning}`)
   const errors: string[] = []
   for (const { level, message } of issues) {
-    if (level === 'warning') log.warn(`${source}: ${message}`)
-    else errors.push(`${source}: ${message}`)
+    if (level === 'error') errors.push(`${source}: ${message}`)
+  }
+  if (warn) {
+    for (const warning of warnings) log.warn(`${source}: ${warning}`)
+    for (const { level, message } of issues) {
+      if (level === 'warning') log.warn(`${source}: ${message}`)
+    }
   }
   if (errors.length) throw log.error(errors.join('\n'))
 
@@ -52,14 +68,75 @@ export function parseConfig(raw: unknown, source: string): ConfigFile {
 
 // config.yml, checked, without the defaults or any override. A project with
 // no config.yml has none
-export function readConfig(root: string = process.cwd()): ConfigFile {
+export function readConfig(
+  root: string = process.cwd(),
+  options: { warn?: boolean } = {}
+): ConfigFile {
   const file = path.join(root, 'config.yml')
   if (!fs.existsSync(file)) return {}
 
   // Not strict: config.yml is checked against ConfigSchema's declaration
   const yaml = new Yaml('config', false)
   yaml.load(file)
-  return parseConfig(yaml.json(), 'config.yml')
+  return parseConfig(yaml.json(), 'config.yml', options)
+}
+
+// Whether two navigation files list the same thing. A file that cannot be
+// read or parsed is the build's to report, not this comparison's
+function sameNavigation(a: string, b: string): boolean {
+  try {
+    const textA = fs.readFileSync(a, 'utf8')
+    const textB = fs.readFileSync(b, 'utf8')
+    return (
+      textA === textB ||
+      isEqual(YamlAdaptor.parse(textA), YamlAdaptor.parse(textB))
+    )
+  } catch {
+    return false
+  }
+}
+
+// The `<target>.yml` files in the source directory, each compared with
+// `toc.yml`
+function findTargetNavigation(
+  src: string
+): Record<string, TargetNavigationFile> {
+  const toc = path.resolve(src, 'toc.yml')
+  return Object.fromEntries(
+    Object.keys(targets)
+      .map((target): [string, string] => [
+        target,
+        path.resolve(src, `${target}.yml`),
+      ])
+      .filter(([, file]) => fs.existsSync(file))
+      .map(([target, file]) => [
+        target,
+        { sameAsToc: sameNavigation(file, toc) },
+      ])
+  )
+}
+
+// config.yml with each `<target>.yml` that a target still reads by its name
+// named in that target's section, as `navigation` (TASK-172), and a warning
+// for each such file. `src` is the source directory, as config.yml and the
+// overrides resolve it
+export function readNavigation(
+  config: ConfigFile,
+  overrides: ConfigFile,
+  src: string,
+  { warn = true }: { warn?: boolean } = {}
+): ConfigFile {
+  // The source directory as the author knows it: relative to the project,
+  // unless it is outside it
+  const dir = path.relative(process.cwd(), path.resolve(src))
+  const migrated = migrateNavigation(
+    config as Record<string, unknown>,
+    overrides as Record<string, unknown>,
+    findTargetNavigation(src),
+    dir.startsWith('..') || path.isAbsolute(dir) ? path.resolve(src) : dir
+  )
+  if (warn) for (const warning of migrated.warnings) log.warn(warning)
+  return migrated.config as ConfigFile
 }
 
 export function readMetadata(src: string): Metadata {
@@ -149,14 +226,13 @@ export function readBuildSettings(
   if (!fs.existsSync(projectDir))
     throw log.error(`Project directory [${projectDir}] does not exist`)
 
-  // One TOC to rule them all (toc.yml). A user can override the TOC for a
-  // specific build by including a <type>.yml file, which will be loaded
-  // instead of toc.yml below.
-  const navigationConfigFileDefaultPath = path.resolve(src, 'toc.yml')
-  const navigationConfigFilePath = path.resolve(src, `${type}.yml`)
-  const navigationConfigFile = fs.existsSync(navigationConfigFilePath)
-    ? navigationConfigFilePath
-    : navigationConfigFileDefaultPath
+  // The target's navigation file, `toc.yml` unless config.yml names another
+  // (TASK-172)
+  const navigationConfigFile = path.resolve(src, config.navigation)
+  if (!fs.existsSync(navigationConfigFile))
+    throw log.error(
+      `The ${type} build's navigation file [${path.join(src, config.navigation)}] does not exist. \`navigation\` in config.yml names it`
+    )
 
   const buildDist = `${dist}-${type}`
   const spine = new Spine({ src, dist: buildDist, navigationConfigFile })
@@ -180,7 +256,9 @@ export function readBuildSettings(
 // What a build reads from the project, read once, explicitly
 export interface Project {
   root: string
-  // config.yml, checked, before the defaults and any override
+  // config.yml, checked, before the defaults and any override. A
+  // `<target>.yml` that its target still reads by its name is named in the
+  // target's section (`readNavigation`)
   config: ConfigFile
   // The --config file and CLI flags, checked, which win over config.yml and
   // its target sections
@@ -204,9 +282,10 @@ export function loadProject(
   root: string = process.cwd(),
   overrides: ConfigFile = {}
 ): Project {
-  const config = readConfig(root)
-  const shared = resolveConfig(config, undefined, overrides)
+  const file = readConfig(root)
+  const shared = resolveConfig(file, undefined, overrides)
   const { src } = shared
+  const config = readNavigation(file, overrides, src)
 
   return {
     root,

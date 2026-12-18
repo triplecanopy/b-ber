@@ -5,7 +5,7 @@ export {
   runBuild,
   runInBuildContext,
 } from './BuildContext'
-export { migrateConfig } from './ConfigMigration'
+export { migrateConfig, migrateNavigation } from './ConfigMigration'
 export type {
   Config,
   ConfigFile,
@@ -63,7 +63,12 @@ export type {
 } from './markdown'
 export { nestedEnv, nextFigure } from './markdown'
 export type { MediaMap, Metadata, Project } from './Project'
-export { loadProject, parseConfig, readConfig } from './Project'
+export {
+  loadProject,
+  parseConfig,
+  readConfig,
+  readNavigation,
+} from './Project'
 export type { NavigationEntry } from './Spine'
 export { default as Spine } from './Spine'
 export { default as SpineItem } from './SpineItem'

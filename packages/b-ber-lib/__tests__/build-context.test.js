@@ -5,6 +5,7 @@
 import os from 'node:os'
 import path from 'node:path'
 import { setImmediate as nextTurn } from 'node:timers/promises'
+import log from '@canopycanopycanopy/b-ber-logger'
 import fs from 'fs-extra'
 import {
   createBuildContext,
@@ -94,6 +95,98 @@ describe('createBuildContext', () => {
 
     expect(a.hash).not.toBe(b.hash)
     expect(a.settings.figures).not.toBe(b.settings.figures)
+  })
+})
+
+// Each target's navigation file (TASK-172): `navigation`, by default
+// toc.yml, and for one release a `<target>.yml` that nothing names
+describe('navigation', () => {
+  const write = (name, text) =>
+    fs.outputFile(path.join(root, '_project', name), text)
+  const spineOf = (context) =>
+    context.settings.spine.flattened.map(({ fileName }) => fileName)
+
+  beforeEach(async () => {
+    jest.clearAllMocks()
+    await writeProject(root)
+    await write('toc.yml', '- one\n')
+    await write('_markdown/one.md', '')
+    await write('_markdown/two.md', '')
+  })
+
+  it('reads toc.yml by default', () => {
+    const context = createBuildContext(loadProject(root), 'reader')
+    expect(context.config.navigation).toBe('toc.yml')
+    expect(spineOf(context)).toEqual(['one', 'two'])
+    expect(log.warn).not.toHaveBeenCalled()
+  })
+
+  it("reads the file a target's section names", async () => {
+    await writeProject(root, {
+      config: { reader: { navigation: 'reading.yml' } },
+    })
+    await write('reading.yml', '- two\n- one\n')
+    const project = loadProject(root)
+
+    expect(spineOf(createBuildContext(project, 'reader'))).toEqual([
+      'two',
+      'one',
+    ])
+    expect(createBuildContext(project, 'epub').config.navigation).toBe(
+      'toc.yml'
+    )
+    expect(log.warn).not.toHaveBeenCalled()
+  })
+
+  it('reads a <target>.yml nothing names, with a warning naming the line to add', async () => {
+    await write('reader.yml', '- two\n- one\n')
+    const project = loadProject(root)
+
+    expect(project.config.reader).toEqual({ navigation: 'reader.yml' })
+    expect(spineOf(createBuildContext(project, 'reader'))).toEqual([
+      'two',
+      'one',
+    ])
+    expect(spineOf(createBuildContext(project, 'epub'))).toEqual(['one', 'two'])
+    expect(log.warn).toHaveBeenCalledTimes(1)
+    expect(log.warn).toHaveBeenCalledWith(
+      '`_project/reader.yml` is read for reader because of its name, which b-ber will stop doing. Add `navigation: reader.yml` to the `reader:` section of config.yml'
+    )
+  })
+
+  it('says to remove a <target>.yml that lists what toc.yml does', async () => {
+    // The same list, written another way
+    await write('web.yml', '# a copy\n- "one"\n')
+    const project = loadProject(root)
+
+    expect(createBuildContext(project, 'web').config.navigation).toBe('web.yml')
+    expect(log.warn).toHaveBeenCalledWith(
+      '`_project/web.yml` is the same as `toc.yml`, which web reads without it. Remove it'
+    )
+  })
+
+  it('compares a file that does not parse as different', async () => {
+    await write('web.yml', '- [one\n')
+    loadProject(root)
+    expect(log.warn).toHaveBeenCalledWith(
+      expect.stringContaining('`_project/web.yml` is read for web')
+    )
+  })
+
+  it('looks in the source directory the overrides give', async () => {
+    await writeProject(root, { src: 'content' })
+    await fs.outputFile(path.join(root, 'content', 'epub.yml'), '[]\n')
+    const project = loadProject(root, { src: 'content' })
+    expect(project.config.epub).toEqual({ navigation: 'epub.yml' })
+  })
+
+  it('reports a navigation file that does not exist', async () => {
+    await writeProject(root, { config: { navigation: 'missing.yml' } })
+    const project = loadProject(root)
+    expect(() => createBuildContext(project, 'epub')).toThrow()
+    expect(log.error).toHaveBeenCalledWith(
+      "The epub build's navigation file [_project/missing.yml] does not exist. `navigation` in config.yml names it"
+    )
   })
 })
 
@@ -246,6 +339,31 @@ describe('runBuild', () => {
       })
     ).rejects.toThrow('boom')
     expect(built).toEqual(['epub'])
+  })
+})
+
+describe("State's own builds, outside a context", () => {
+  const { argv } = process
+  afterEach(() => {
+    process.argv = argv
+  })
+
+  it("reads each target's navigation file, as a build does", async () => {
+    await writeProject(root, { config: { epub: { navigation: 'e.yml' } } })
+    await fs.outputFile(path.join(root, '_project', 'e.yml'), '- e\n')
+    await fs.outputFile(path.join(root, '_project', 'reader.yml'), '- r\n')
+    process.argv = [argv[0], 'bber', 'build']
+    let state
+    jest.isolateModules(() => {
+      // eslint-disable-next-line global-require
+      state = require('../src/State').default
+    })
+    const names = (build) =>
+      state.builds[build].spine.flattened.map(({ fileName }) => fileName)
+
+    expect(names('epub')).toEqual(['e'])
+    expect(names('reader')).toEqual(['r'])
+    expect(names('web')).toEqual([])
   })
 })
 

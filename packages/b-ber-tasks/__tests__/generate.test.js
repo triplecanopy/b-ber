@@ -52,32 +52,68 @@ describe('task: generate', () => {
     expect(yml('toc.yml')).toEqual(['intro', 'Chapter-One'])
   })
 
-  test("appends it to each build's own TOC too, where one exists", async () => {
+  // Until a project names it in config.yml, a `<target>.yml` is still its
+  // target's navigation file (TASK-172), and gets the page too
+  test("appends it to each target's own navigation file too", async () => {
     project = await createProject({ toc: ['intro'] })
-    await fs.writeFile(path.join(project.src, 'web.yml'), '- intro')
-    // The task does not wait for these appends: see the defect test below
-    const appends = []
-    const appendFile = fs.appendFile
-    jest.spyOn(fs, 'appendFile').mockImplementation((...args) => {
-      const p = appendFile(...args)
-      appends.push(p)
-      return p
-    })
+    await fs.writeFile(path.join(project.src, 'web.yml'), '- cover\n- intro')
 
     await generate({ title: 'one' })
-    await Promise.all(appends)
 
-    expect(yml('web.yml')).toEqual(['intro', 'one'])
+    expect(yml('toc.yml')).toEqual(['intro', 'one'])
+    expect(yml('web.yml')).toEqual(['cover', 'intro', 'one'])
     expect(fs.existsSync(path.join(project.src, 'epub.yml'))).toBe(false)
+    expect(log.warn).toHaveBeenCalledWith(
+      expect.stringMatching(/web\.yml` is read for web because of its name/)
+    )
   })
 
-  // Defect: the appends to the builds' own TOC files are collected with
-  // `reduce` and `concat`, which returns a new array, and the original array,
-  // holding only the toc.yml append, is what is awaited
-  // (src/generate/index.ts:61). The task resolves before web.yml and the
-  // like are written, and a failure writing them is unhandled. The same
-  // family as #770.
-  test("resolves before the builds' own TOCs are written (defect)", async () => {
+  describe('with config.yml naming the navigation files', () => {
+    // generate reads config.yml from the working directory
+    const inProject = async (config, files) => {
+      project = await createProject({ toc: ['intro'], chdir: true })
+      await fs.writeFile(path.join(project.root, 'config.yml'), config)
+      await Promise.all(
+        files.map((name) =>
+          fs.writeFile(path.join(project.src, name), '- intro')
+        )
+      )
+    }
+
+    test("appends to each target's file, once each", async () => {
+      await inProject(
+        'reader:\n  navigation: reader-toc.yml\nweb:\n  navigation: reader-toc.yml\n',
+        ['reader-toc.yml']
+      )
+
+      await generate({ title: 'one' })
+
+      expect(yml('toc.yml')).toEqual(['intro', 'one'])
+      expect(yml('reader-toc.yml')).toEqual(['intro', 'one'])
+    })
+
+    test('appends to the top-level file, in place of toc.yml', async () => {
+      await inProject('navigation: contents.yml\n', ['contents.yml'])
+
+      await generate({ title: 'one' })
+
+      expect(yml('contents.yml')).toEqual(['intro', 'one'])
+      expect(yml('toc.yml')).toEqual(['intro'])
+    })
+
+    test('leaves a <target>.yml the config does not name alone', async () => {
+      await inProject('reader:\n  navigation: toc.yml\n', ['reader.yml'])
+
+      await generate({ title: 'one' })
+
+      expect(yml('toc.yml')).toEqual(['intro', 'one'])
+      expect(yml('reader.yml')).toEqual(['intro'])
+    })
+  })
+
+  // #805 found it resolved before the appends to the targets' own files were
+  // written. It waits for every append (TASK-172)
+  test('waits for every navigation file to be written', async () => {
     project = await createProject({ toc: ['intro'] })
     const webYml = path.join(project.src, 'web.yml')
     await fs.writeFile(webYml, '- intro')
@@ -86,18 +122,19 @@ describe('task: generate', () => {
       release = resolve
     })
     const appendFile = fs.appendFile
-    let webWritten
     jest.spyOn(fs, 'appendFile').mockImplementation((file, ...rest) => {
       if (file !== webYml) return appendFile(file, ...rest)
-      webWritten = gate.then(() => appendFile(file, ...rest))
-      return webWritten
+      return gate.then(() => appendFile(file, ...rest))
     })
 
-    await generate({ title: 'one' })
-
-    expect(yml('web.yml')).toEqual(['intro'])
+    let done = false
+    const generated = generate({ title: 'one' }).then(() => {
+      done = true
+    })
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(done).toBe(false)
     release()
-    await webWritten
+    await generated
     expect(yml('web.yml')).toEqual(['intro', 'one'])
   })
 

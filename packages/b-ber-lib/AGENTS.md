@@ -13,8 +13,8 @@
 | `src/Target.ts`                 | The seven targets: each one's `features`, which render code branches on, and the figure template table it uses |
 | `src/BuildContext.ts`           | One build of one target (`createBuildContext`, `runBuild`), held in an `AsyncLocalStorage` while it runs |
 | `src/ConfigSchema.ts`           | The one declaration of config.yml: the `Config` type, defaults, checks, layering (`resolveConfig`, `mergeConfig`) and the CLI's flags |
-| `src/ConfigMigration.ts`        | `migrateConfig`: maps config.yml's old keys to the new ones, with a warning each                |
-| `src/Spine.ts`                  | Reads `toc.yml`; builds nested + flattened page-flow for each build type                       |
+| `src/ConfigMigration.ts`        | `migrateConfig`: maps config.yml's old keys to the new ones, with a warning each; `migrateNavigation`: the `<target>.yml` files |
+| `src/Spine.ts`                  | Reads a target's navigation file (`toc.yml` by default); builds nested + flattened page-flow   |
 | `src/SpineItem.ts`              | Data model for a single spine entry                                                            |
 | `src/YamlAdaptor.ts`            | Reads and writes YAML with js-yaml 5, configured to match js-yaml 3's results (see below)      |
 | `src/Yaml.ts`                   | Reads `config.yml`, `metadata.yml`, `media.yml` with yawn-yaml, which preserves comments. config.yml is checked by `ConfigSchema`, not here |
@@ -84,6 +84,15 @@ Additional standards for this package:
   target's own `dist`, unless a layer sets it. Code reads the resolved
   `ctx.config.reader.url`, never `url` joined by hand. TASK-169's
   `<dist>/<target>/` layout changes `targetURL`, and nothing else.
+- **Each target's navigation file is its `navigation` key** (TASK-172), a
+  shared key defaulting to `toc.yml`: `reader: { navigation: reader.yml }`.
+  Code reads the resolved `ctx.config.navigation`, relative to `src`, never a
+  file found by its name. Until 6.0 a `<target>.yml` that no layer names for
+  its target is still read: `loadProject` (`readNavigation`) writes it into
+  that target's section of `Project.config`, with a warning naming the line
+  to add, or saying to remove it when it lists what `toc.yml` does. A
+  top-level `navigation` names the file for every target, so a `<target>.yml`
+  it does not name is no longer read, with a warning saying so.
 - All file system operations use `fs-extra` rather than the native `fs` module.
 - Read and write YAML through `YamlAdaptor`, never `js-yaml` directly. Its
   schema and quoting rule keep js-yaml 3's results (dates, YAML 1.1 numbers,

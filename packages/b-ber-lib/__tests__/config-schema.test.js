@@ -23,6 +23,7 @@ describe('configDefaults', () => {
       theme: 'b-ber-theme-serif',
       url: 'http://localhost:4000/',
       noindex: false,
+      navigation: 'toc.yml',
       footnotes: { numbering: 'document' },
       reader: {
         url: 'http://localhost:4000/project-reader',
@@ -309,6 +310,7 @@ describe('configFlags', () => {
       'url',
       'dist',
       'noindex',
+      'navigation',
       'footnotes.numbering',
       'reader.url',
       'reader.layout',

@@ -311,8 +311,14 @@ describe('Navigation', () => {
       expect(message).not.toContain('[one]')
     })
 
-    test('reads and writes the build-specific <build>.yml when there is one', async () => {
-      project = await createProject({ toc: ['one'] })
+    // `ctx.config` is resolved for the target, so its `navigation` is the
+    // target's own, from its section or, for one release, by its name
+    // (TASK-172)
+    test('reads and writes the navigation file the config names', async () => {
+      project = await createProject({
+        toc: ['one'],
+        config: { navigation: 'epub.yml' },
+      })
       await fs.writeFile(path.join(project.src, 'epub.yml'), '- one')
       await writeOps({ 'text/one.xhtml': '', 'text/extra.xhtml': '' })
 
@@ -322,6 +328,19 @@ describe('Navigation', () => {
         await fs.readFile(path.join(project.src, 'epub.yml'), 'utf8')
       ).toBe('- one\n- extra')
       expect(await tocYml()).toBe('- one')
+    })
+
+    test('leaves a <target>.yml the config does not name alone', async () => {
+      project = await createProject({ toc: ['one'] })
+      await fs.writeFile(path.join(project.src, 'epub.yml'), '- one')
+      await writeOps({ 'text/one.xhtml': '', 'text/extra.xhtml': '' })
+
+      await Navigation.compareXhtmlWithYaml(project.ctx, navInputs())
+
+      expect(await tocYml()).toBe('- one\n- extra')
+      expect(
+        await fs.readFile(path.join(project.src, 'epub.yml'), 'utf8')
+      ).toBe('- one')
     })
 
     test('ignores a missing cover entry in a pdf build', async () => {
