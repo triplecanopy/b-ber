@@ -44,7 +44,8 @@
 
   // A release has to survive three days on the registry before we take it.
   // This defends against compromised publishes like the 2026-07 worm.
-  // Security fixes are exempt (Renovate's vulnerabilityAlerts default).
+  // Security fixes are exempt (Renovate's vulnerabilityAlerts default), and so
+  // is lock file maintenance, which has no release to date (packageRules).
   minimumReleaseAge: '3 days',
 
   // PRs merge through the merge queue (TASK-138), which tests each one against
@@ -82,9 +83,17 @@
   // specific groups, then the approval gates, then non-npm managers.
   packageRules: [
     {
+      // A lockfile regeneration has no release of its own to date, so under
+      // minimumReleaseAge its `renovate/stability-days` check stays pending
+      // forever (Renovate's "Minimum Release Age" docs). #868 sat pending from
+      // 2026-11-30 and was never merged, which stalled the transitive path.
+      // Renovate's own security:minimumReleaseAge* presets exempt lockfile
+      // maintenance the same way. What guards it instead is CI and the weekly
+      // review this PR already gets (TASK-194).
       description: 'The lockfile PR goes first: it is the transitive-vulnerability path',
       matchUpdateTypes: ['lockFileMaintenance'],
       prPriority: 10,
+      minimumReleaseAge: null,
     },
     {
       description: 'Catch-all: every minor/patch the groups below do not claim',

@@ -51,6 +51,12 @@ sites to analyse, because nothing in the repo imports a transitive dep directly.
 So the end-to-end suite carries it. Don't let these pile up: each one rebases on
 the last, and a skipped week makes the next one bigger.
 
+It skips the 3-day `minimumReleaseAge` (TASK-194): a regenerated lockfile has
+no single release to date, so Renovate's `renovate/stability-days` check would
+stay pending forever. That makes your review the gate against a freshly
+compromised transitive release, so the "added or removed" skim matters most
+here.
+
 ### 3. Majors, 0.x minors, and security fixes that cross a major
 
 These are the PRs that can break things. They arrive two ways:
