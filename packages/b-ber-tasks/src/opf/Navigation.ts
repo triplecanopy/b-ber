@@ -59,12 +59,9 @@ class Navigation {
     const missing: string[] = []
     const redundant: string[] = []
 
-    // Check if we need to compare agains the global toc.yml, or an
-    // overrides (type.yml) file
-    const { root } = src(ctx)
-    const tocFile = fs.existsSync(root(`${ctx.target.name}.yml`))
-      ? root(`${ctx.target.name}.yml`)
-      : root('toc.yml')
+    // The target's navigation file, which its spine was read from
+    // (TASK-172)
+    const tocFile = src(ctx).root(ctx.config.navigation)
 
     // Load the TOC from the YAML file directly. We know that the spine
     // contains the correct entries since we load any files that haven't
@@ -77,7 +74,7 @@ class Navigation {
     // Files on the system that are not included in the TOC
     const missingEntries = difference(files, tocEntries)
 
-    // Add the missing entries to the YAML file (either toc.yml or type.yml)
+    // Add the missing entries to the navigation file
     missingEntries.forEach((name) => {
       if (loi.some((item) => item.name === name)) return
 
