@@ -28,6 +28,7 @@ describe('withConfigFlags', () => {
       'url',
       'dist',
       'noindex',
+      'navigation',
       'footnotes.numbering',
       'reader.url',
       'reader.layout',

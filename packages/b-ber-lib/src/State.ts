@@ -21,6 +21,7 @@ import {
   readConfig,
   readMedia,
   readMetadata,
+  readNavigation,
   readTheme,
 } from './Project'
 import type Spine from './Spine'
@@ -580,7 +581,16 @@ class State {
 
   loadBuildSettings = (type: string): BuildSettings | undefined => {
     if (skipInitialization()) return undefined
-    return readBuildSettings(this.config, type)
+    // The target's navigation file. `this.config` is resolved for no target,
+    // so it has only the top level's; config.yml was reported when it loaded
+    const file = readNavigation(
+      readConfig(process.cwd(), { warn: false }),
+      {},
+      this.config.src,
+      { warn: false }
+    )
+    const { navigation } = resolveConfig(file, type)
+    return readBuildSettings({ ...this.config, navigation }, type)
   }
 
   loadBuilds = (): void => {

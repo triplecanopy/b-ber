@@ -384,3 +384,67 @@ export function migrateConfig(raw: unknown): {
   }
   return { config: m.config, warnings: m.warnings }
 }
+
+// A `<target>.yml` found in a project's source directory
+export interface TargetNavigationFile {
+  // It parses to the same navigation as `toc.yml`
+  sameAsToc: boolean
+}
+
+// A target used to read `<target>.yml` in place of `toc.yml` when the file
+// existed, found by its name. config.yml names it now, with `navigation`
+// (TASK-172). For one major release a `<target>.yml` that no `navigation`
+// key names for its target is still read, with a warning: the file's section
+// gets the key, as the author should write it. `found` holds the files that
+// exist, by target; `dir` is how the messages name the source directory.
+//
+// `layers` are config.yml and the overrides, checked. A target whose
+// section in any layer sets `navigation` reads that, and its file is not
+// looked at. A top-level `navigation` names the file for every target, so
+// a `<target>.yml` it doesn't name is no longer read: that says so, because
+// the target read the file until the key was added
+export function migrateNavigation(
+  config: Record<string, unknown>,
+  overrides: Record<string, unknown>,
+  found: Record<string, TargetNavigationFile>,
+  dir: string
+): { config: Record<string, unknown>; warnings: string[] } {
+  const result = { ...config }
+  const warnings: string[] = []
+  const layers = [config, overrides]
+  // A path as config.yml may write it: `./reader.yml` is `reader.yml`
+  const same = (a: string, b: string) =>
+    a.replace(/^(\.\/)+/, '') === b.replace(/^(\.\/)+/, '')
+
+  for (const [target, { sameAsToc }] of Object.entries(found)) {
+    const name = `${target}.yml`
+    const file = `\`${dir ? `${dir}/` : ''}${name}\``
+
+    const inSection = layers.some((layer) => {
+      const section = layer[target]
+      return isPlainObject(section) && section.navigation !== undefined
+    })
+    if (inSection) continue
+
+    const top = [overrides.navigation, config.navigation].find(
+      (value) => value !== undefined
+    )
+    if (typeof top === 'string') {
+      if (!same(top, name)) {
+        warnings.push(
+          `${file} is not read: \`navigation\` names ${show(top)} for every target. To build ${target} from it, add \`navigation: ${name}\` to the \`${target}:\` section of config.yml; otherwise remove it`
+        )
+      }
+      continue
+    }
+
+    const section = isPlainObject(result[target]) ? result[target] : {}
+    result[target] = { ...section, navigation: name }
+    warnings.push(
+      sameAsToc
+        ? `${file} is the same as \`toc.yml\`, which ${target} reads without it. Remove it`
+        : `${file} is read for ${target} because of its name, which b-ber will stop doing. Add \`navigation: ${name}\` to the \`${target}:\` section of config.yml`
+    )
+  }
+  return { config: result, warnings }
+}

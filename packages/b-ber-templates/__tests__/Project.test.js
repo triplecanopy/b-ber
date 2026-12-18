@@ -67,6 +67,7 @@ describe('templates.Project', () => {
         "url: 'http://localhost:4000/'",
         'dist: project',
         'noindex: false',
+        'navigation: toc.yml',
         'footnotes:',
         '  numbering: document',
         'reader:',

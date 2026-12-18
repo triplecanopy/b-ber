@@ -2,7 +2,7 @@
 // one warning naming it, and a key at its old default changes nothing and
 // says nothing.
 
-import { migrateConfig } from '../src/ConfigMigration'
+import { migrateConfig, migrateNavigation } from '../src/ConfigMigration'
 import { checkConfig, resolveConfig } from '../src/ConfigSchema'
 
 const migrate = (raw) => migrateConfig(raw)
@@ -456,5 +456,103 @@ describe('migrateConfig', () => {
     expect(
       migrate({ layout: 'scroll', reader: { noindex: true } }).config
     ).toEqual({ reader: { noindex: true, layout: 'scroll' } })
+  })
+})
+
+// `<target>.yml` (TASK-172): a target read the file named after it in place
+// of toc.yml. For one release it still does when nothing names its file
+describe('migrateNavigation', () => {
+  const differs = { sameAsToc: false }
+  const same = { sameAsToc: true }
+  const nav = (config, found, overrides = {}) =>
+    migrateNavigation(config, overrides, found, '_project')
+  const navigationOf = (config, target) =>
+    resolveConfig(checkConfig(config).config, target).navigation
+
+  it('says nothing, and changes nothing, with no <target>.yml', () => {
+    expect(nav({ src: '_project' }, {})).toEqual({
+      config: { src: '_project' },
+      warnings: [],
+    })
+  })
+
+  it("names a file that differs from toc.yml in its target's section, with the line to add", () => {
+    const { config, warnings } = nav({ src: '_project' }, { reader: differs })
+    expect(config).toEqual({
+      src: '_project',
+      reader: { navigation: 'reader.yml' },
+    })
+    expect(warnings).toEqual([
+      '`_project/reader.yml` is read for reader because of its name, which b-ber will stop doing. Add `navigation: reader.yml` to the `reader:` section of config.yml',
+    ])
+    expect(navigationOf(config, 'reader')).toBe('reader.yml')
+    expect(navigationOf(config, 'epub')).toBe('toc.yml')
+  })
+
+  // Still read, so that nothing appended to it moves to toc.yml; the author
+  // removes it
+  it('names a copy of toc.yml too, and says to remove it', () => {
+    const { config, warnings } = nav({}, { web: same })
+    expect(config).toEqual({ web: { navigation: 'web.yml' } })
+    expect(warnings).toEqual([
+      '`_project/web.yml` is the same as `toc.yml`, which web reads without it. Remove it',
+    ])
+  })
+
+  it('adds to a section the file already has, one warning a file', () => {
+    const { config, warnings } = nav(
+      { reader: { layout: 'scroll' } },
+      { reader: differs, epub: differs, mobi: same }
+    )
+    expect(config).toEqual({
+      reader: { layout: 'scroll', navigation: 'reader.yml' },
+      epub: { navigation: 'epub.yml' },
+      mobi: { navigation: 'mobi.yml' },
+    })
+    expect(warnings).toHaveLength(3)
+  })
+
+  it("leaves the file alone when the target's section names one", () => {
+    for (const navigation of ['toc.yml', 'reader.yml', 'other.yml']) {
+      const config = { reader: { navigation } }
+      expect(nav(config, { reader: differs })).toEqual({
+        config,
+        warnings: [],
+      })
+    }
+  })
+
+  it("leaves the file alone when an override names the target's", () => {
+    const overrides = { reader: { navigation: 'toc.yml' } }
+    expect(nav({}, { reader: differs }, overrides)).toEqual({
+      config: {},
+      warnings: [],
+    })
+  })
+
+  // The target read the file until the author added the key, so say so
+  it('says a file a top-level navigation does not name is no longer read', () => {
+    const { config, warnings } = nav(
+      { navigation: 'toc.yml' },
+      { reader: differs }
+    )
+    expect(config).toEqual({ navigation: 'toc.yml' })
+    expect(warnings).toEqual([
+      '`_project/reader.yml` is not read: `navigation` names "toc.yml" for every target. To build reader from it, add `navigation: reader.yml` to the `reader:` section of config.yml; otherwise remove it',
+    ])
+    expect(navigationOf(config, 'reader')).toBe('toc.yml')
+  })
+
+  it('takes a top-level navigation from the overrides too', () => {
+    expect(
+      nav({}, { reader: differs }, { navigation: 'toc.yml' }).warnings
+    ).toHaveLength(1)
+  })
+
+  it('says nothing when the top-level navigation is the file', () => {
+    expect(nav({ navigation: './reader.yml' }, { reader: differs })).toEqual({
+      config: { navigation: './reader.yml' },
+      warnings: [],
+    })
   })
 })

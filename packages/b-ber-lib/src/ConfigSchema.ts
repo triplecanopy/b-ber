@@ -174,6 +174,14 @@ export const sharedFields = {
     false,
     'Ask search engines not to index the web and reader pages'
   ),
+  // The YAML file, in the source directory, that lists the documents in
+  // reading order and builds the table of contents. A target's section names
+  // its own (`reader: { navigation: reader.yml }`), which replaced finding
+  // `<target>.yml` by its name (TASK-172)
+  navigation: string(
+    'toc.yml',
+    'The navigation file, in the source directory: the reading order and the table of contents'
+  ),
   footnotes: group({
     numbering: oneOf(
       ['document', 'book'] as const,
