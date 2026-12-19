@@ -91,9 +91,12 @@ Project paths below are relative to the source directory (`config.src`,
 
 1. Creates `OPS/stylesheets/` in the build directory.
 2. Copies everything except dotfiles in the theme's `fonts/` and `images/`
-   (the directories beside the theme's `entry`) into the project's `_fonts/`
-   and `_images/`. Files already in the project are not overwritten. The
-   `copy` task later moves them into the build.
+   (the directories beside the theme's `entry`) into the build's
+   `OPS/fonts/` and `OPS/images/`, leaving out any file the project has under
+   the same name in `_fonts/` or `_images/`: the `copy` task copies the
+   project's own after this. Until TASK-170 they were copied into the
+   project, for `copy` to take from there; a build writes nothing to the
+   project now.
 3. Concatenates up to three files into one string, each skipped if absent:
    1. `_stylesheets/<theme name>/_settings.scss`, the user's variables;
    2. the theme's `entry`, its `application.scss`;
