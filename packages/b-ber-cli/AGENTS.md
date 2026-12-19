@@ -16,12 +16,12 @@ appropriate task from `b-ber-tasks`, in a build context.
 | `src/index.ts`              | Binary entry point: `--version`, configures the logger, installs the exit handlers, then loads `app.ts` |
 | `src/app.ts`                | Wires yargs commands and defines the custom help message          |
 | `src/commands/index.ts`     | Re-exports all command modules                                    |
-| `src/commands/build.ts`     | `bber build` — runs b-ber-tasks' `build` for each target, each in its own context |
+| `src/commands/build.ts`     | `bber build` — runs b-ber-tasks' `build` for each target, each in its own context. Creates nothing in the project (TASK-170) |
 | `src/commands/new.ts`       | `bber new` — scaffolds a new project via `b-ber-tasks/init`       |
 | `src/commands/generate.ts`  | `bber generate` — creates a chapter file                          |
 | `src/commands/serve.ts`     | `bber serve` — starts a local preview server                      |
 | `src/commands/check.ts`     | `bber check` — validates project Markdown                         |
-| `src/commands/cover.ts`     | `bber cover` — generates a cover image                            |
+| `src/commands/cover.ts`     | `bber cover` — generates a cover into the project's `_images` and lists it in metadata.yml, where none is listed (a build generates its own, and writes nothing to the project) |
 | `src/commands/theme.ts`     | `bber theme` — sets or lists themes                               |
 | `src/commands/deploy.ts`    | `bber deploy` — uploads builds to Amazon S3                       |
 | `src/commands/opf.ts`       | `bber opf` — generates the OPF package document                   |

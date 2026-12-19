@@ -4,12 +4,14 @@ const mockFsMkdirp = jest.fn().mockResolvedValue(undefined)
 const mockFsCopy = jest.fn().mockResolvedValue(undefined)
 const mockFsReaddir = jest.fn().mockResolvedValue([])
 const mockFsStatSync = jest.fn().mockReturnValue({ size: 100 })
+const mockFsPathExists = jest.fn().mockResolvedValue(true)
 
 jest.mock('fs-extra', () => ({
   mkdirp: (...args) => mockFsMkdirp(...args),
   copy: (...args) => mockFsCopy(...args),
   readdir: (...args) => mockFsReaddir(...args),
   statSync: (...args) => mockFsStatSync(...args),
+  pathExists: (...args) => mockFsPathExists(...args),
 }))
 
 // The build's context: the source in `/src`, building into `/dist`, so the
@@ -23,6 +25,7 @@ beforeEach(() => {
   mockFsCopy.mockClear()
   mockFsReaddir.mockClear()
   mockFsStatSync.mockClear()
+  mockFsPathExists.mockClear()
 })
 
 describe('task: copy', () => {
@@ -38,12 +41,22 @@ describe('task: copy', () => {
     expect(dirs.some((p) => p.includes('dist/OPS/media'))).toBe(true)
   })
 
-  test('creates source directories via mkdirp to ensure they exist', async () => {
+  // It created them in the project until TASK-170
+  test('creates nothing in the project', async () => {
     await copy(ctx)
     const dirs = mockFsMkdirp.mock.calls.map(([p]) => p)
-    expect(dirs.some((p) => p.includes('src/_images'))).toBe(true)
-    expect(dirs.some((p) => p.includes('src/_fonts'))).toBe(true)
-    expect(dirs.some((p) => p.includes('src/_media'))).toBe(true)
+    expect(dirs.some((p) => p.includes('/src'))).toBe(false)
+  })
+
+  test('skips a directory the project does not have', async () => {
+    mockFsPathExists.mockImplementation(async (p) => !p.endsWith('_media'))
+    await copy(ctx)
+    const from = mockFsCopy.mock.calls.map(([p]) => p)
+    expect(from).toEqual([
+      expect.stringMatching(/_images$/),
+      expect.stringMatching(/_fonts$/),
+    ])
+    mockFsPathExists.mockResolvedValue(true)
   })
 
   test('copies each asset directory from src to dist', async () => {
@@ -73,6 +86,44 @@ describe('task: copy', () => {
     expect(filter('.hidden')).toBe(false)
     expect(filter('.gitkeep')).toBe(false)
     expect(filter('image.jpg')).toBe(true)
+  })
+
+  // A build used to delete the covers it had generated into `_images` before
+  // it generated a new one. It writes nothing to the project now (TASK-170),
+  // so it leaves them out of the build instead
+  describe('covers b-ber generated into _images before', () => {
+    const imagesFilter = async (cover) => {
+      await copy(ctx, { cover })
+      const [, , { filter }] = mockFsCopy.mock.calls.find(([from]) =>
+        from.endsWith('_images')
+      )
+      return filter
+    }
+
+    test('are left out when the build generated its own cover', async () => {
+      const filter = await imagesFilter({
+        entry: '__bber_cover__new.jpg',
+        file: '/dist/OPS/images/__bber_cover__new.jpg',
+        generated: true,
+      })
+      expect(filter('/src/_images/__bber_cover__old.jpg')).toBe(false)
+      expect(filter('/src/_images/image.jpg')).toBe(true)
+    })
+
+    test('are copied when metadata.yml lists a cover', async () => {
+      const filter = await imagesFilter({
+        entry: '__bber_cover__old.jpg',
+        file: '/src/_images/__bber_cover__old.jpg',
+        generated: false,
+      })
+      expect(filter('/src/_images/__bber_cover__old.jpg')).toBe(true)
+      expect(filter('/src/_images/__bber_cover__older.jpg')).toBe(true)
+    })
+
+    test('are copied when no cover is given', async () => {
+      const filter = await imagesFilter(undefined)
+      expect(filter('/src/_images/__bber_cover__old.jpg')).toBe(true)
+    })
   })
 
   test('resolves without error when files exceed the size warning limit', async () => {

@@ -70,6 +70,9 @@ export interface BuildSettings {
 export type Metadata = Yaml<MetadataEntry[]>
 export type MediaMap = Record<string, Record<string, MediaEntry>>
 
+// The navigation file a target reads when config.yml names none
+const DEFAULT_NAVIGATION = 'toc.yml'
+
 export const randomHash = (): string => crypto.randomBytes(20).toString('hex')
 
 // A stand-in until a project's metadata.yml is read; it mocks the YAML API
@@ -195,16 +198,15 @@ export function readMedia(src: string): MediaMap {
   return media.json()
 }
 
-// The audio and video files in `_media`. Creates the directory if it is
-// missing, as b-ber always has; TASK-170 stops builds writing to the source
+// The audio and video files in `_media`, none when there is no `_media`.
+// Reading a project writes nothing to it; this created the directory until
+// TASK-170
 export function readAudioVideo(src: string): {
   audio: string[]
   video: string[]
 } {
   const mediaPath = path.resolve(src, '_media')
-  fs.ensureDirSync(mediaPath)
-
-  const files = fs.readdirSync(mediaPath)
+  const files = fs.existsSync(mediaPath) ? fs.readdirSync(mediaPath) : []
   const of = (kind: RegExp) =>
     files.filter((a) => kind.test(mime.lookup(a) as string))
   return { video: of(/^video/), audio: of(/^audio/) }
@@ -214,9 +216,9 @@ export function readAudioVideo(src: string): {
 // themes directory or node_modules, falling back to b-ber-theme-serif
 export function readTheme(config: Config): ThemeModule {
   const themes = builtInThemes()
+  // Searched whether or not it exists. Reading a project writes nothing to
+  // it; this created the directory until TASK-170
   const userThemesPath = path.resolve(THEMES_DIRECTORY)
-
-  fs.ensureDirSync(userThemesPath)
 
   // Add modules path that references the current b-ber project's theme dir
   module.paths.push(userThemesPath)
@@ -265,9 +267,14 @@ export function readBuildSettings(
     throw log.error(`Project directory [${projectDir}] does not exist`)
 
   // The target's navigation file, `toc.yml` unless config.yml names another
-  // (TASK-172)
+  // (TASK-172). A missing `toc.yml` reads as empty, so the spine is every
+  // Markdown file (`Spine`); a build created it empty until TASK-170. A file
+  // the config names has to exist
   const navigationConfigFile = path.resolve(src, config.navigation)
-  if (!fs.existsSync(navigationConfigFile))
+  if (
+    !fs.existsSync(navigationConfigFile) &&
+    path.normalize(config.navigation) !== DEFAULT_NAVIGATION
+  )
     throw log.error(
       `The ${type} build's navigation file [${path.join(src, config.navigation)}] does not exist. \`navigation\` in config.yml names it`
     )

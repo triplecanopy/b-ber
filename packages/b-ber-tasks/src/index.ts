@@ -1,7 +1,14 @@
 export { default as clean } from './clean'
 export { default as container } from './container'
 export { default as copy } from './copy'
-export { default as cover } from './cover'
+export {
+  type CoverImage,
+  coverImage,
+  default as cover,
+  isGeneratedCover,
+  metadataWithCover,
+  saveCover,
+} from './cover'
 export { default as deploy } from './deploy'
 export { default as epub } from './epub'
 export { default as footnotes } from './footnotes'

@@ -12,7 +12,7 @@ import log from '@canopycanopycanopy/b-ber-logger'
 import clean from './clean'
 import container from './container'
 import copy from './copy'
-import cover from './cover'
+import cover, { metadataWithCover } from './cover'
 import epub from './epub'
 import footnotes from './footnotes'
 import inject from './inject'
@@ -56,9 +56,16 @@ interface Book {
 async function book(ctx: BuildContext): Promise<Book> {
   await step(ctx, 'clean', () => clean(ctx))
   await step(ctx, 'container', () => container(ctx))
-  await step(ctx, 'cover', () => cover(ctx))
+  const image = await step(ctx, 'cover', () => cover(ctx))
+  // A generated cover is listed in this build's metadata, where the OPF, web
+  // and reader read it, and never in metadata.yml (TASK-170). The project
+  // object is every target's, so the context gets its own
+  ctx.project = {
+    ...ctx.project,
+    metadata: metadataWithCover(ctx.project.metadata, image),
+  }
   await step(ctx, 'sass', () => sass(ctx))
-  await step(ctx, 'copy', () => copy(ctx))
+  await step(ctx, 'copy', () => copy(ctx, { cover: image }))
   await step(ctx, 'scripts', () => scripts(ctx))
   const { spine, toc } = ctx.settings
   const pages = await step(ctx, 'render', () => render(ctx, { spine }))

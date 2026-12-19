@@ -1,3 +1,4 @@
+import fs from 'node:fs'
 import Spine, {
   compareNavigation,
   flattenNavigation,
@@ -28,6 +29,24 @@ describe('Spine', () => {
     glob = require('glob')
     glob.sync.mockReturnValue([])
     YamlAdaptor.load.mockReturnValue([])
+    // The navigation file exists; nothing else is read from disk
+    jest
+      .spyOn(fs, 'existsSync')
+      .mockImplementation((file) => file === OPTIONS.navigationConfigFile)
+  })
+
+  afterEach(() => jest.restoreAllMocks())
+
+  // A build created an empty toc.yml until TASK-170
+  it('reads a missing navigation file as empty, so the spine is every Markdown file', () => {
+    fs.existsSync.mockReturnValue(false)
+    YamlAdaptor.load.mockReturnValue(['never read'])
+    glob.sync.mockReturnValue(['/fake/_markdown/a.md', '/fake/_markdown/b.md'])
+
+    const spine = new Spine(OPTIONS)
+
+    expect(YamlAdaptor.load).not.toHaveBeenCalled()
+    expect(spine.entries).toEqual(['a', 'b'])
   })
 
   it('constructs with empty YAML and no files', () => {

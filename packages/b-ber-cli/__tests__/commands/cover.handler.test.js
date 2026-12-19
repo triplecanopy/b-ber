@@ -1,5 +1,5 @@
 import log from '@canopycanopycanopy/b-ber-logger'
-import { cover as coverTask } from '@canopycanopycanopy/b-ber-tasks'
+import { saveCover as coverTask } from '@canopycanopycanopy/b-ber-tasks'
 import cover from '../../src/commands/cover'
 import {
   flushPromises,
@@ -9,7 +9,7 @@ import {
 } from '../helpers/cli'
 
 jest.mock('@canopycanopycanopy/b-ber-tasks', () => ({
-  cover: jest.fn(),
+  saveCover: jest.fn(),
 }))
 
 jest.mock('@canopycanopycanopy/b-ber-lib', () =>
@@ -38,7 +38,7 @@ beforeEach(() => {
 afterEach(() => jest.restoreAllMocks())
 
 describe('cover handler', () => {
-  it("runs the cover task in the epub build's context and returns its promise", async () => {
+  it("runs saveCover in the epub build's context and returns its promise", async () => {
     coverTask.mockResolvedValueOnce('cover.jpg')
     await expect(cover.handler({ _: ['cover'] })).resolves.toBe('cover.jpg')
     expect(coverTask).toHaveBeenCalledTimes(1)
@@ -49,10 +49,10 @@ describe('cover handler', () => {
 
   it('is reached through yargs', () => {
     const { tasks } = runCli(['cover'], ({ tasks, log }) => {
-      tasks.cover.mockResolvedValue()
+      tasks.saveCover.mockResolvedValue()
       spyOnLogger(log)
     })
-    expect(tasks.cover).toHaveBeenCalledTimes(1)
+    expect(tasks.saveCover).toHaveBeenCalledTimes(1)
   })
 
   describe('when the task fails', () => {
@@ -73,7 +73,7 @@ describe('cover handler', () => {
       // b-ber-lib's `fail`, which showed help and exited 0.
       const error = new Error('cover failed')
       const { log: isolatedLog } = runCli(['cover'], ({ tasks, log }) => {
-        tasks.cover.mockRejectedValue(error)
+        tasks.saveCover.mockRejectedValue(error)
         spyOnLogger(log)
       })
       await flushPromises()

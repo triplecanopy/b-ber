@@ -161,9 +161,12 @@ class Spine {
   }
 
   create(): NavigationEntry[] {
-    // toc.yml is author input and is not validated
-    const declaredFiles = YamlAdaptor.load(
-      this.navigationConfigFile
+    // toc.yml is author input and is not validated. A missing one reads as
+    // empty: the spine is then every Markdown file
+    const declaredFiles = (
+      fs.existsSync(this.navigationConfigFile)
+        ? YamlAdaptor.load(this.navigationConfigFile)
+        : []
     ) as NavigationEntry[]
     const { missing } = compareNavigation(
       declaredFiles,

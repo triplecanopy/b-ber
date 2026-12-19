@@ -36,12 +36,15 @@ const TASKS = [
 // task may need from it
 const mockCalls = []
 const mockOutputs = {
+  cover: { entry: 'cover.jpg', file: '/cover.jpg', generated: false },
   render: { figures: [], footnotes: [], guide: [], remoteAssets: [] },
   loi: { pages: [], guide: [] },
   footnotes: undefined,
 }
 for (const name of TASKS) {
   jest.doMock(`../src/${name}`, () => ({
+    // The cover module's helpers are its own (metadataWithCover)
+    ...(name === 'cover' ? jest.requireActual('../src/cover') : {}),
     __esModule: true,
     default: jest.fn(async () => {
       mockCalls.push(name)
@@ -62,7 +65,7 @@ const { build, targetNames, targetSteps } = require('../src/targets')
 const context = (name) => ({
   target: getTarget(name),
   config: { the: 'config' },
-  project: { metadata: { the: 'metadata' } },
+  project: { metadata: { the: 'metadata', json: () => [] } },
   settings: { toc: ['the toc'] },
 })
 
@@ -155,5 +158,40 @@ describe('target builds', () => {
     expect(started().at(-1)).toBe('sass')
     expect(log.notify).not.toHaveBeenCalledWith('stop', 'sass')
     expect(log.notify).not.toHaveBeenCalledWith('done', expect.anything())
+  })
+
+  test('gives copy the cover', async () => {
+    await build(context('epub'))
+
+    const { default: copy } = require('../src/copy')
+    expect(copy).toHaveBeenCalledWith(expect.anything(), {
+      cover: mockOutputs.cover,
+    })
+  })
+
+  // TASK-170: metadata.yml is read, never written. The build lists the cover
+  // it generated in its own copy of the metadata, which the OPF, web and
+  // reader read, and leaves the project, which every target shares, alone
+  test("lists a generated cover in the build's metadata only", async () => {
+    const { default: cover } = require('../src/cover')
+    const generated = { entry: 'gen.jpg', file: '/gen.jpg', generated: true }
+    cover.mockImplementationOnce(async () => {
+      mockCalls.push('cover')
+      return generated
+    })
+    const ctx = context('epub')
+    const { project } = ctx
+    let seen
+    const { default: opf } = require('../src/opf')
+    opf.mockImplementationOnce(async (c) => {
+      mockCalls.push('opf')
+      seen = c.project.metadata.json()
+    })
+
+    await build(ctx)
+
+    expect(seen).toEqual([{ term: 'cover', value: 'gen.jpg' }])
+    expect(project.metadata.json()).toEqual([])
+    expect(ctx.project).not.toBe(project)
   })
 })

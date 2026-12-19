@@ -8,6 +8,7 @@ import type {
 } from '@canopycanopycanopy/b-ber-lib'
 import {
   compareNavigation,
+  renderedPages,
   Template,
   YamlAdaptor,
 } from '@canopycanopycanopy/b-ber-lib'
@@ -20,11 +21,9 @@ import fs from 'fs-extra'
 import glob from 'glob'
 import find from 'lodash/find'
 import remove from 'lodash/remove'
-import sortBy from 'lodash/sortBy'
 import File from 'vinyl'
 import { dist, src } from '../context'
 import { getFileObjects } from '../inject'
-import { appendToNavigation } from '../toc/write'
 
 // What the navigation documents and the OPF's spine and guide are made from
 export interface NavigationInputs {
@@ -34,18 +33,6 @@ export interface NavigationInputs {
   guide: GuideItem[]
   // The figure pages, which follow the figures titlepage in the spine
   loi: SpineItem[]
-}
-
-// The attributes an entry is written with where they differ from the
-// defaults: they may have been added to the entry by the build (the notes page
-// is `linear: false`)
-const nonDefaultAttributes = (
-  entry: Pick<SpineItem, 'linear' | 'in_toc'> | undefined
-): Record<string, boolean> => {
-  const attributes: Record<string, boolean> = {}
-  if (entry?.linear === false) attributes.linear = false
-  if (entry?.in_toc === false) attributes.in_toc = false // eslint-disable-line camelcase
-  return attributes
 }
 
 class Navigation {
@@ -59,66 +46,52 @@ class Navigation {
     return Promise.all(promises)
   }
 
-  // Resolve discrepancies between files that exist in the output directory
-  // and those that are listed in the YAML manifest. The comparison is
-  // b-ber-lib's `compareNavigation` and the append `appendToNavigation`,
-  // which `bber toc` uses too (TASK-171)
-  static async compareXhtmlWithYaml(
-    ctx: BuildContext,
-    { spine, loi }: Pick<NavigationInputs, 'spine' | 'loi'>
-  ) {
+  // Compare the navigation file with the pages. Markdown files it leaves out
+  // are a warning: the spine puts them at the end, and `bber toc` adds them
+  // to the file. The build used to append them itself, which TASK-170
+  // stopped: a build never writes to the project. Entries that name no page
+  // fail the build: only the author can say what they should be. The
+  // comparison is b-ber-lib's `compareNavigation`, which `bber toc` uses too
+  // (TASK-171)
+  static async compareXhtmlWithYaml(ctx: BuildContext) {
     // Get the XHTML file names, in the order glob finds them
     const files = glob
       .sync(dist(ctx).ops('**', '*.xhtml'))
       .map((file) => path.basename(file, '.xhtml'))
 
     // The target's navigation file, which its spine was read from
-    // (TASK-172)
+    // (TASK-172). A missing `toc.yml` reads as empty, as the spine reads it
     const tocFile = src(ctx).root(ctx.config.navigation)
+    const entries = fs.existsSync(tocFile)
+      ? (YamlAdaptor.load(tocFile) as NavigationEntry[])
+      : []
+    // As the author knows it: relative to the project, unless it is outside
+    const relative = path.relative(process.cwd(), tocFile)
+    const tocName =
+      relative.startsWith('..') || path.isAbsolute(relative)
+        ? path.resolve(tocFile)
+        : relative
 
-    // Load the TOC from the YAML file directly. We know that the spine
-    // contains the correct entries since we load any files that haven't
-    // been declared in the TOC when initializing the Spine object, so no
-    // need to update anything there
-    const { missing: missingEntries, redundant: redundantEntries } =
-      compareNavigation(YamlAdaptor.load(tocFile) as NavigationEntry[], files)
-
-    // Files on the system that are not included in the TOC, less the figure
-    // pages, with the attributes the spine gave them. In spine order, which
-    // is where this build put them, so the next build reads them in the same
-    // order; then the pages the spine does not hold (toc, cover), as found
-    const position = (name: string) => {
-      const index = spine.flattened.findIndex((item) => item.name === name)
-      return index < 0 ? Number.POSITIVE_INFINITY : index
-    }
-    const missing = sortBy(
-      missingEntries.filter((name) => !loi.some((item) => item.name === name)),
-      position
-    ).map((name) => ({
-      name,
-      attributes: nonDefaultAttributes(
-        spine.flattened.find((item) => item.name === name)
-      ),
-    }))
-
-    // Strip out the `cover` entry where the target has no cover page (pdf),
-    // since the project's config.yml handles it
-    const redundant = ctx.target.features.coverPage
-      ? redundantEntries
-      : redundantEntries.filter((name) => name !== 'cover')
-
-    for (const { name } of missing) {
+    // What `bber toc` would add: the Markdown files only. The pages the
+    // build writes (toc, cover, the figures titlepage, notes) reach the
+    // spine without being listed, and the build used to append them to the
+    // end of the file, where the next build's spine then put them
+    const { missing } = compareNavigation(
+      entries,
+      renderedPages(src(ctx).root())
+    )
+    if (missing.length) {
       log.warn(
-        'opf [%s] was not declared in the TOC. Adding [%s] to [%s]',
-        name,
-        name,
-        path.basename(tocFile)
+        `opf [${tocName}] does not list ${missing.length} Markdown ${missing.length === 1 ? 'file' : 'files'}, which this build puts at the end of the spine. Run \`bber toc\` to add ${missing.length === 1 ? 'it' : 'them'} to [${tocName}]:\n${missing.map((name) => `  - ${name}`).join('\n')}`
       )
     }
 
-    // Add the missing entries to the navigation file, in one write.
-    // Concurrent appends landed in any order
-    await appendToNavigation(tocFile, missing)
+    // Strip out the `cover` entry where the target has no cover page (pdf),
+    // since the project's config.yml handles it
+    const { redundant: redundantEntries } = compareNavigation(entries, files)
+    const redundant = ctx.target.features.coverPage
+      ? redundantEntries
+      : redundantEntries.filter((name) => name !== 'cover')
 
     // Notify the user of any entries that are listed in the YAML file but
     // not present on the system. The user has to resolve these conflicts
@@ -224,7 +197,7 @@ class Navigation {
 
   static init(ctx: BuildContext, { spine, toc, guide, loi }: NavigationInputs) {
     return Navigation.createEmptyNavDocuments(ctx)
-      .then(() => Navigation.compareXhtmlWithYaml(ctx, { spine, loi }))
+      .then(() => Navigation.compareXhtmlWithYaml(ctx))
       .then(() =>
         Promise.all([
           Navigation.createTocStringsFromTemplate(ctx, { toc, spine }),
