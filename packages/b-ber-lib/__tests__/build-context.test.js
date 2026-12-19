@@ -70,6 +70,24 @@ describe('loadProject', () => {
     // config.yml itself is kept as it was read
     expect(project.config.src).toBe('_project')
   })
+
+  // It created `_media` and the themes directory until TASK-170
+  it('writes nothing to the project: missing directories read as empty', async () => {
+    await writeProject(root)
+    await fs.outputFile(path.join(root, '_project', '_media', 'a.mp4'), '')
+    await fs.outputFile(path.join(root, '_project', '_media', 'b.mp3'), '')
+    expect(loadProject(root)).toMatchObject({
+      audio: ['b.mp3'],
+      video: ['a.mp4'],
+    })
+
+    await fs.remove(path.join(root, '_project', '_media'))
+    const project = loadProject(root)
+
+    expect(project).toMatchObject({ audio: [], video: [] })
+    expect(fs.existsSync(path.join(root, 'themes'))).toBe(false)
+    expect(fs.existsSync(path.join(root, '_project', '_media'))).toBe(false)
+  })
 })
 
 describe('createBuildContext', () => {
@@ -187,6 +205,14 @@ describe('navigation', () => {
     expect(project.config.epub).toEqual({ navigation: 'epub.yml' })
   })
 
+  // A build created an empty one until TASK-170
+  it('reads a missing toc.yml as empty, so the spine is every Markdown file', async () => {
+    await fs.remove(path.join(root, '_project', 'toc.yml'))
+    const context = createBuildContext(loadProject(root), 'epub')
+    expect(spineOf(context)).toEqual(['one', 'two'])
+    expect(fs.existsSync(path.join(root, '_project', 'toc.yml'))).toBe(false)
+  })
+
   it('reports a navigation file that does not exist', async () => {
     await writeProject(root, { config: { navigation: 'missing.yml' } })
     const project = loadProject(root)
@@ -234,8 +260,8 @@ describe('importing b-ber-lib', () => {
       require('../src')
     })
 
-    // Reading the theme creates the themes directory, and the media loader
-    // `_media`: neither happens until a project is loaded
+    // Nothing is read until a project is loaded, and loading one writes
+    // nothing either (above)
     expect(fs.existsSync(path.join(root, 'themes'))).toBe(false)
     expect(fs.existsSync(path.join(root, '_project', '_media'))).toBe(false)
   })
