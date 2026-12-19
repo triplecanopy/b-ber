@@ -33,7 +33,7 @@ const LONG_DESCRIPTION = 'About the book. '.repeat(20).trim()
 // the build's context when it runs. Both used to be read once, when the
 // module was imported. The path is relative to the working directory, so the
 // tests run from inside the project, as the CLI does.
-const cover = require('../src/cover').default
+const { default: cover, metadataWithCover, saveCover } = require('../src/cover')
 
 let project
 
@@ -58,9 +58,12 @@ const setup = async ({ build = 'epub', metadata = METADATA } = {}) => {
 }
 
 const images = () => fs.readdir(path.join(project.src, '_images'))
+const buildImages = () => fs.readdir(path.join(project.dist, 'OPS', 'images'))
 const coverXhtml = () => path.join(project.dist, 'OPS', 'text', 'cover.xhtml')
 const metadataYml = () =>
   YamlAdaptor.load(path.join(project.src, 'metadata.yml'))
+const metadataText = () =>
+  fs.readFile(path.join(project.src, 'metadata.yml'), 'utf8')
 
 // The tests that generate a cover image: pureimage draws and PNG-encodes a
 // full-size cover in plain JavaScript, about 2.3s each on a laptop. On a CI
@@ -69,38 +72,60 @@ const GENERATES_A_COVER = 30_000
 
 describe('task: cover', () => {
   // Generating the image takes a couple of seconds, so one test checks
-  // everything a generated cover produces
+  // everything a generated cover produces. Before TASK-170 the build saved
+  // it into `_images`, deleted the covers it had generated there before, and
+  // added it to metadata.yml
   test(
-    'with no cover in metadata.yml, generates one and lists it',
+    'with no cover in metadata.yml, generates one into the build, and writes nothing to the project',
     async () => {
       await setup()
-      // Left by an earlier run: replaced, not kept
+      // Left by an earlier version's build: left alone
       await fs.writeFile(
         path.join(project.src, '_images', '__bber_cover__old.jpg'),
         ''
       )
+      const before = await metadataText()
 
-      await cover(project.ctx)
+      const image = await cover(project.ctx)
 
-      // A JPEG in _images
-      const files = await images()
+      // A JPEG in the build's images
+      const files = await buildImages()
       expect(files).toEqual([expect.stringMatching(/^__bber_cover__\w+\.jpg$/)])
-      const [image] = files
-      expect(files[0]).not.toBe('__bber_cover__old.jpg')
-      expect(
-        getImageDimensions(path.join(project.src, '_images', image))
-      ).toEqual({ width: 1600, height: 2400 })
+      const [entry] = files
+      expect(image).toEqual({
+        entry,
+        file: path.join(project.dist, 'OPS', 'images', entry),
+        generated: true,
+      })
+      expect(getImageDimensions(image.file)).toEqual({
+        width: 1600,
+        height: 2400,
+      })
 
-      // Added to metadata.yml
-      expect(metadataYml()).toEqual([
-        ...METADATA,
-        { term: 'cover', value: image },
-      ])
-
-      // And shown, at its size, in cover.xhtml
+      // Shown, at its size, in cover.xhtml
       const xhtml = await fs.readFile(coverXhtml(), 'utf8')
-      expect(xhtml).toContain(`images/${image}`)
+      expect(xhtml).toContain(`images/${entry}`)
       expect(xhtml).toContain('viewBox="0 0 1600 2400"')
+
+      // The project is as it was
+      expect(await images()).toEqual(['__bber_cover__old.jpg'])
+      expect(await metadataText()).toBe(before)
+      expect(project.ctx.project.metadata.json()).toEqual(METADATA)
+    },
+    GENERATES_A_COVER
+  )
+
+  test(
+    'generates a cover when the project has no _images',
+    async () => {
+      await setup()
+      await fs.remove(path.join(project.src, '_images'))
+
+      const image = await cover(project.ctx)
+
+      expect(image.generated).toBe(true)
+      expect(await buildImages()).toEqual([image.entry])
+      expect(fs.existsSync(path.join(project.src, '_images'))).toBe(false)
     },
     GENERATES_A_COVER
   )
@@ -115,9 +140,18 @@ describe('task: cover', () => {
         png(600, 900)
       )
 
-      await cover(project.ctx)
+      const image = await cover(project.ctx)
 
+      expect(image).toEqual({
+        entry: 'mine.png',
+        file: path.join(project.src, '_images', 'mine.png'),
+        generated: false,
+      })
       expect(await images()).toEqual(['mine.png'])
+      // The copy step copies it into the build
+      expect(fs.existsSync(path.join(project.dist, 'OPS', 'images'))).toBe(
+        false
+      )
       const xhtml = await fs.readFile(coverXhtml(), 'utf8')
       expect(xhtml).toContain('images/mine.png')
       expect(xhtml).toContain('viewBox="0 0 600 900"')
@@ -162,56 +196,19 @@ describe('task: cover', () => {
     })
   })
 
-  // Defect: the task adds the cover to metadata.yml through b-ber-lib's Yaml,
-  // which uses yawn-yaml to keep the file's formatting. yawn-yaml rewrites a
-  // folded (`>-`) value that has an entry after it onto one line and drops
-  // the line break before that entry, so the file no longer parses. b-ber's
-  // own YamlAdaptor.dump folds any value too long for one line.
-  test(
-    'corrupts metadata.yml that has a folded value (defect)',
-    async () => {
-      const folded = METADATA.map((entry) =>
-        entry.term === 'description'
-          ? { ...entry, value: LONG_DESCRIPTION }
-          : entry
-      )
-      await setup({ metadata: folded })
-      const file = path.join(project.src, 'metadata.yml')
-      expect(await fs.readFile(file, 'utf8')).toContain('value: >-')
-
-      await cover(project.ctx)
-
-      expect(await fs.readFile(file, 'utf8')).toContain(
-        'About the book.- term: identifier'
-      )
-      expect(() => YamlAdaptor.load(file)).toThrow('duplicated mapping key')
-    },
-    GENERATES_A_COVER
-  )
-
   // The PDF build leaves the cover page to the project's own config
   test(
     'writes no cover.xhtml for the pdf build',
     async () => {
       await setup({ build: 'pdf' })
 
-      await cover(project.ctx)
+      const image = await cover(project.ctx)
 
-      expect(await images()).toHaveLength(1)
+      expect(await buildImages()).toEqual([image.entry])
       expect(fs.existsSync(coverXhtml())).toBe(false)
     },
     GENERATES_A_COVER
   )
-
-  test('rejects, through log.error, when _images does not exist', async () => {
-    await setup()
-    await fs.remove(path.join(project.src, '_images'))
-
-    await expect(cover(project.ctx)).rejects.toMatchObject({ code: 'ENOENT' })
-    expect(log.error).toHaveBeenCalledWith(
-      expect.objectContaining({ code: 'ENOENT' })
-    )
-  })
 
   // The path of metadata.yml is worked out when the task runs, from the source
   // directory of the build that is running. It was worked out once, when the
@@ -233,7 +230,116 @@ describe('task: cover', () => {
     expect(await fs.readFile(coverXhtml(), 'utf8')).toContain('images/mine.png')
     expect(fs.existsSync(path.join(project.root, '_project'))).toBe(false)
   })
+})
 
+describe('metadataWithCover', () => {
+  const metadata = { json: () => METADATA, yaml: () => 'the file' }
+
+  test('adds a generated cover to a copy of the metadata', () => {
+    const image = { entry: 'gen.jpg', file: '/gen.jpg', generated: true }
+
+    const result = metadataWithCover(metadata, image)
+
+    expect(result.json()).toEqual([
+      ...METADATA,
+      { term: 'cover', value: 'gen.jpg' },
+    ])
+    expect(metadata.json()).toEqual(METADATA)
+    // What metadata.yml holds is unchanged: nothing writes it
+    expect(result.yaml()).toBe('the file')
+  })
+
+  test('leaves the metadata as it is for a cover metadata.yml lists', () => {
+    const image = { entry: 'mine.png', file: '/mine.png', generated: false }
+    expect(metadataWithCover(metadata, image)).toBe(metadata)
+  })
+})
+
+// `bber cover`, which keeps a generated cover in the project
+describe('saveCover', () => {
+  test(
+    'generates a cover into _images, lists it in metadata.yml, and removes the ones generated before',
+    async () => {
+      await setup()
+      await fs.writeFile(
+        path.join(project.src, '_images', '__bber_cover__old.jpg'),
+        ''
+      )
+      await fs.writeFile(path.join(project.src, '_images', 'other.png'), '')
+
+      const image = await saveCover(project.ctx)
+
+      expect(image.generated).toBe(true)
+      expect((await images()).sort()).toEqual([image.entry, 'other.png'].sort())
+      expect(
+        getImageDimensions(path.join(project.src, '_images', image.entry))
+      ).toEqual({ width: 1600, height: 2400 })
+      expect(metadataYml()).toEqual([
+        ...METADATA,
+        { term: 'cover', value: image.entry },
+      ])
+      // Not a build: nothing is written to one
+      expect(fs.existsSync(project.dist)).toBe(false)
+    },
+    GENERATES_A_COVER
+  )
+
+  test('changes nothing when metadata.yml lists a cover', async () => {
+    const metadata = [...METADATA, { term: 'cover', value: 'mine.png' }]
+    await setup({ metadata })
+    await fs.writeFile(
+      path.join(project.src, '_images', 'mine.png'),
+      png(600, 900)
+    )
+    const before = await metadataText()
+
+    const image = await saveCover(project.ctx)
+
+    expect(image).toMatchObject({ entry: 'mine.png', generated: false })
+    expect(await images()).toEqual(['mine.png'])
+    expect(await metadataText()).toBe(before)
+  })
+
+  test('rejects when there is no metadata.yml to list the cover in', async () => {
+    await setup()
+    await fs.remove(path.join(project.src, 'metadata.yml'))
+
+    await expect(saveCover(project.ctx)).rejects.toThrow(
+      'cannot be listed in it'
+    )
+    expect(await images()).toEqual([])
+  })
+
+  // Defect: the cover is added to metadata.yml through b-ber-lib's Yaml,
+  // which uses yawn-yaml to keep the file's formatting. yawn-yaml rewrites a
+  // folded (`>-`) value that has an entry after it onto one line and drops
+  // the line break before that entry, so the file no longer parses. b-ber's
+  // own YamlAdaptor.dump folds any value too long for one line. A build did
+  // this too until TASK-170; only `bber cover` writes metadata.yml now
+  test(
+    'corrupts metadata.yml that has a folded value (defect)',
+    async () => {
+      const folded = METADATA.map((entry) =>
+        entry.term === 'description'
+          ? { ...entry, value: LONG_DESCRIPTION }
+          : entry
+      )
+      await setup({ metadata: folded })
+      const file = path.join(project.src, 'metadata.yml')
+      expect(await fs.readFile(file, 'utf8')).toContain('value: >-')
+
+      await saveCover(project.ctx)
+
+      expect(await fs.readFile(file, 'utf8')).toContain(
+        'About the book.- term: identifier'
+      )
+      expect(() => YamlAdaptor.load(file)).toThrow('duplicated mapping key')
+    },
+    GENERATES_A_COVER
+  )
+})
+
+describe('generated cover', () => {
   // Defect: the generated cover draws `publisher` and `description` from the
   // metadata without checking they exist (src/cover/index.ts:171, 175). A
   // project whose metadata.yml lacks either, and lists no cover, throws a

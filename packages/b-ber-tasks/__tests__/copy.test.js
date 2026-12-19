@@ -75,6 +75,44 @@ describe('task: copy', () => {
     expect(filter('image.jpg')).toBe(true)
   })
 
+  // A build used to delete the covers it had generated into `_images` before
+  // it generated a new one. It writes nothing to the project now (TASK-170),
+  // so it leaves them out of the build instead
+  describe('covers b-ber generated into _images before', () => {
+    const imagesFilter = async (cover) => {
+      await copy(ctx, { cover })
+      const [, , { filter }] = mockFsCopy.mock.calls.find(([from]) =>
+        from.endsWith('_images')
+      )
+      return filter
+    }
+
+    test('are left out when the build generated its own cover', async () => {
+      const filter = await imagesFilter({
+        entry: '__bber_cover__new.jpg',
+        file: '/dist/OPS/images/__bber_cover__new.jpg',
+        generated: true,
+      })
+      expect(filter('/src/_images/__bber_cover__old.jpg')).toBe(false)
+      expect(filter('/src/_images/image.jpg')).toBe(true)
+    })
+
+    test('are copied when metadata.yml lists a cover', async () => {
+      const filter = await imagesFilter({
+        entry: '__bber_cover__old.jpg',
+        file: '/src/_images/__bber_cover__old.jpg',
+        generated: false,
+      })
+      expect(filter('/src/_images/__bber_cover__old.jpg')).toBe(true)
+      expect(filter('/src/_images/__bber_cover__older.jpg')).toBe(true)
+    })
+
+    test('are copied when no cover is given', async () => {
+      const filter = await imagesFilter(undefined)
+      expect(filter('/src/_images/__bber_cover__old.jpg')).toBe(true)
+    })
+  })
+
   test('resolves without error when files exceed the size warning limit', async () => {
     mockFsReaddir.mockResolvedValue(['large-video.mp4'])
     mockFsStatSync.mockReturnValue({ size: 2000000 }) // over 1.5Mb limit

@@ -2,8 +2,8 @@ import crypto from 'node:crypto'
 import path from 'node:path'
 import {
   type BuildContext,
+  type Metadata,
   Template,
-  YamlAdaptor,
 } from '@canopycanopycanopy/b-ber-lib'
 import { getImageDimensions } from '@canopycanopycanopy/b-ber-lib/utils'
 import log from '@canopycanopycanopy/b-ber-logger'
@@ -20,7 +20,14 @@ interface TextContext {
   fillText(text: string, x: number, y: number): void
 }
 
+// A generated cover's file name begins with this. Before TASK-170 a build
+// saved its generated cover into the project's `_images`, so many projects
+// have one there, listed in metadata.yml or left over
 const COVER_PREFIX = '__bber_cover__'
+
+// Whether a file in `_images` is a cover b-ber generated
+export const isGeneratedCover = (fileName: string): boolean =>
+  path.basename(fileName).startsWith(COVER_PREFIX)
 
 // The generated cover's design
 const WIDTH = 1600
@@ -36,19 +43,15 @@ const FONT_NAME = 'Free Universal'
 // File name needs to be added to copy.sh
 const FONT_FILE = 'freeuniversal-bold-webfont.ttf'
 
-// One run of the task. It used to be the fields of an instance created when
-// the module was imported, reset at the start of each run, which a build
-// running alongside would have shared
-interface CoverRun {
-  ctx: BuildContext
-  // The metadata the generated cover draws
-  metadata: Record<string, string>
-  metadataYAML: string
-  coverXHTMLContent: string
-  coverEntry: string
-  coverImagePath: string
-  // The next paragraph's Y position
-  posY: number
+// The cover a build uses
+export interface CoverImage {
+  // Its file name, which is `images/<entry>` in the build
+  entry: string
+  // Where it is: in the project's `_images`, or where it was generated
+  file: string
+  // Drawn by b-ber from the book's metadata, because metadata.yml lists no
+  // cover. A build lists it in its own metadata only (`metadataWithCover`)
+  generated: boolean
 }
 
 // metadata.yml's terms and values. They were read when the module was
@@ -62,47 +65,11 @@ const metadataObject = (ctx: BuildContext) =>
     return acc
   }, {})
 
-const createRun = (ctx: BuildContext): CoverRun => ({
-  ctx,
-  metadata: {
-    title: '',
-    creator: '',
-    'date-modified': String(new Date()),
-    identifier: '',
-    ...metadataObject(ctx),
-  },
-  // Where metadata.yml is, for the build that is running
-  metadataYAML: src(ctx).root('metadata.yml'),
-  coverXHTMLContent: '',
-  coverEntry: '',
-  coverImagePath: '',
-  posY: 0,
-})
-
-const getPosY = (run: CoverRun) => {
-  run.posY = run.posY ? run.posY + LINE_HEIGHT : MARGIN_TOP + FONT_SIZE
-  return run.posY
-}
-
-const removeDefaultCovers = ({ ctx }: CoverRun) => {
-  const imageDir = src(ctx).images()
-  const files = fs.readdirSync(imageDir)
-  const covers = files.filter((file) =>
-    path.basename(file).match(new RegExp(COVER_PREFIX))
-  )
-
-  if (!covers.length) return Promise.resolve()
-
-  const promises = covers.map((file) =>
-    fs
-      .remove(path.join(imageDir, file))
-      .then(() => log.info('cover remove outdated cover image [%s]', file))
-  )
-
-  return Promise.all(promises)
-}
-
-const wrapText = (run: CoverRun, ctx: TextContext, text: string) => {
+const wrapText = (
+  ctx: TextContext,
+  text: string,
+  nextY: () => number
+): void => {
   const maxWidth = WIDTH - MARGIN_LEFT * 2
   const words = text.split(' ')
   let line = ''
@@ -113,59 +80,71 @@ const wrapText = (run: CoverRun, ctx: TextContext, text: string) => {
     const testWidth = metrics.width
 
     if (testWidth > maxWidth && n > 0) {
-      ctx.fillText(line, MARGIN_LEFT, getPosY(run))
+      ctx.fillText(line, MARGIN_LEFT, nextY())
       line = `${words[n]} `
     } else {
       line = testLine
     }
   }
 
-  ctx.fillText(line, MARGIN_LEFT, getPosY(run))
+  ctx.fillText(line, MARGIN_LEFT, nextY())
 }
 
-const generateDefaultCoverImage = (run: CoverRun) =>
+// Draws a cover showing the book's metadata (title, b-ber's version, …) into
+// `file`
+const drawCover = (ctx: BuildContext, file: string) =>
   new Promise<void>((resolve) => {
     const img = PureImage.make(WIDTH, HEIGHT)
-    const ctx = img.getContext('2d')
+    const canvas = img.getContext('2d')
     const font = PureImage.registerFont(
       path.join(__dirname, FONT_FILE),
       FONT_NAME
     )
-    const { metadata } = run
+    const metadata: Record<string, string> = {
+      title: '',
+      creator: '',
+      'date-modified': String(new Date()),
+      identifier: '',
+      ...metadataObject(ctx),
+    }
+
+    // The next paragraph's Y position
+    let posY = 0
+    const nextY = () => {
+      posY = posY ? posY + LINE_HEIGHT : MARGIN_TOP + FONT_SIZE
+      return posY
+    }
 
     return font.load(() => {
-      ctx.fillStyle = COLOR_BACKGROUND
-      ctx.fillRect(0, 0, WIDTH, HEIGHT)
+      canvas.fillStyle = COLOR_BACKGROUND
+      canvas.fillRect(0, 0, WIDTH, HEIGHT)
 
-      ctx.font = `${FONT_SIZE}px '${FONT_NAME}'`
-      ctx.fillStyle = COLOR_TEXT
+      canvas.font = `${FONT_SIZE}px '${FONT_NAME}'`
+      canvas.fillStyle = COLOR_TEXT
 
       // add text
-      ctx.fillText('Title', MARGIN_LEFT, getPosY(run))
-      ctx.fillText(metadata.title, MARGIN_LEFT, getPosY(run))
-      ctx.fillText('', MARGIN_LEFT, getPosY(run))
+      canvas.fillText('Title', MARGIN_LEFT, nextY())
+      canvas.fillText(metadata.title, MARGIN_LEFT, nextY())
+      canvas.fillText('', MARGIN_LEFT, nextY())
 
-      ctx.fillText('Creator', MARGIN_LEFT, getPosY(run))
-      ctx.fillText(metadata.creator, MARGIN_LEFT, getPosY(run))
-      ctx.fillText('', MARGIN_LEFT, getPosY(run))
+      canvas.fillText('Creator', MARGIN_LEFT, nextY())
+      canvas.fillText(metadata.creator, MARGIN_LEFT, nextY())
+      canvas.fillText('', MARGIN_LEFT, nextY())
 
-      ctx.fillText('Publisher', MARGIN_LEFT, getPosY(run))
-      ctx.fillText(metadata.publisher, MARGIN_LEFT, getPosY(run))
-      ctx.fillText('', MARGIN_LEFT, getPosY(run))
+      canvas.fillText('Publisher', MARGIN_LEFT, nextY())
+      canvas.fillText(metadata.publisher, MARGIN_LEFT, nextY())
+      canvas.fillText('', MARGIN_LEFT, nextY())
 
-      ctx.fillText('Description', MARGIN_LEFT, getPosY(run))
-      wrapText(run, ctx, metadata.description)
-      ctx.fillText('', MARGIN_LEFT, getPosY(run))
+      canvas.fillText('Description', MARGIN_LEFT, nextY())
+      wrapText(canvas, metadata.description, nextY)
+      canvas.fillText('', MARGIN_LEFT, nextY())
 
-      ctx.fillText('b-ber version', MARGIN_LEFT, getPosY(run))
-      ctx.fillText(libVersion(), MARGIN_LEFT, getPosY(run))
+      canvas.fillText('b-ber version', MARGIN_LEFT, nextY())
+      canvas.fillText(libVersion(), MARGIN_LEFT, nextY())
 
-      return PureImage.encodeJPEGToStream(
-        img,
-        fs.createWriteStream(run.coverImagePath)
-      )
+      return PureImage.encodeJPEGToStream(img, fs.createWriteStream(file))
         .then(() => {
-          log.info('cover generated image [%s]', run.coverImagePath)
+          log.info('cover generated image [%s]', file)
           resolve()
         })
         .catch((err) => {
@@ -174,98 +153,124 @@ const generateDefaultCoverImage = (run: CoverRun) =>
     })
   })
 
-const writeCoverXHTML = async ({ ctx, coverXHTMLContent }: CoverRun) => {
+// The cover a build uses: the image metadata.yml lists, in the project's
+// `_images`, or one generated from the book's metadata into `dir`. It reads
+// the project and writes only to `dir`.
+//
+// It depends on nothing a target sets, so TASK-166's prepare step can run it
+// once for every target, into the run's working directory, where a build now
+// runs it once per target, into its own output (see TASK-170's Findings)
+export async function coverImage(
+  ctx: BuildContext,
+  dir: string
+): Promise<CoverImage> {
+  const listed = bookMetadata(ctx, 'cover')
+
+  if (listed) {
+    // TODO: fixme, for generated covers
+    // @issue: https://github.com/triplecanopy/b-ber/issues/208
+    const entry = listed.replace(/_jpg$/, '.jpg')
+    log.info('cover verify image [%s]', entry)
+
+    const file = src(ctx).images(entry)
+    if (!fs.existsSync(file)) {
+      throw log.error('Cover image listed in metadata.yml cannot be found')
+    }
+
+    return { entry, file, generated: false }
+  }
+
+  const entry = `${COVER_PREFIX}${crypto.randomBytes(20).toString('hex')}.jpg`
+  const file = path.join(dir, entry)
+  log.info('cover generated image [%s]', entry)
+
+  await fs.mkdirp(dir)
+  await drawCover(ctx, file)
+
+  return { entry, file, generated: true }
+}
+
+// The project's metadata with a generated cover listed, as the cover, for
+// one build: the OPF, web and reader read the cover from the metadata.
+// metadata.yml is not written (TASK-170)
+export const metadataWithCover = (
+  metadata: Metadata,
+  image: CoverImage
+): Metadata => {
+  if (!image.generated) return metadata
+  const entries = [...metadata.json(), { term: 'cover', value: image.entry }]
+  return { ...metadata, json: () => entries }
+}
+
+// cover.xhtml: the image, at its size, in an SVG
+const coverXHTML = (image: CoverImage) => {
+  const { width, height } = getImageDimensions(image.file)
+  const href = `images/${encodeURIComponent(image.entry)}`
+  const svg = Xhtml.cover({ width, height, href })
+
+  log.info('cover build [cover.xhtml]')
+  return Template.render(svg, Xhtml.body())
+}
+
+const writeCoverXHTML = async (ctx: BuildContext, content: string) => {
   // Omit cover.xhtml where the target has no cover page (pdf), so that
   // users can define special treatment for the cover in config.yml
   if (!ctx.target.features.coverPage) return
 
-  const textDir = dist(ctx).text()
-  const coverFilePath = dist(ctx).text('cover.xhtml')
-
-  await fs.mkdirp(textDir)
-  await fs.writeFile(coverFilePath, coverXHTMLContent)
+  await fs.mkdirp(dist(ctx).text())
+  await fs.writeFile(dist(ctx).text('cover.xhtml'), content)
 
   log.info('cover wrote XML [cover.xhtml]')
 }
 
-const generateCoverXHTML = (run: CoverRun) => {
-  // Get the image dimensions and pass them to the coverSVG template
-  const { width, height } = getImageDimensions(run.coverImagePath)
-  const href = `images/${encodeURIComponent(run.coverEntry)}`
-  const svg = Xhtml.cover({ width, height, href })
-
-  // Set the content string to be written once resolved
-  run.coverXHTMLContent = Template.render(svg, Xhtml.body())
-  log.info('cover build [cover.xhtml]')
+// The build's cover: `cover.xhtml`, for the image metadata.yml lists, or for
+// one generated from the book's metadata into the build's images. Resolves
+// to the image, which the build lists in its metadata when it generated it
+// (`metadataWithCover`). Writes nothing to the project
+const cover = async (ctx: BuildContext): Promise<CoverImage> => {
+  try {
+    const image = await coverImage(ctx, dist(ctx).images())
+    await writeCoverXHTML(ctx, coverXHTML(image))
+    return image
+  } catch (err) {
+    throw log.error(err)
+  }
 }
 
-const addCoverToMetadata = ({ ctx, metadataYAML }: CoverRun) =>
-  fs.writeFile(metadataYAML, ctx.project.metadata.yaml())
-
-const createCoverImage = (run: CoverRun) => {
-  const { ctx } = run
-  run.coverEntry = `${COVER_PREFIX}${crypto.randomBytes(20).toString('hex')}.jpg`
-  run.coverImagePath = src(ctx).images(run.coverEntry)
-
-  // Load metadata.yml
-  const metadata = YamlAdaptor.load(run.metadataYAML) as Record<string, string>
-
-  // Check if cover if referenced
-  const coverListedInMetadata = bookMetadata(ctx, 'cover')
-
-  if (coverListedInMetadata) {
-    // TODO: fixme, for generated covers
-    // @issue: https://github.com/triplecanopy/b-ber/issues/208
-    run.coverEntry = coverListedInMetadata.replace(/_jpg$/, '.jpg')
-    log.info('cover verify image [%s]', run.coverEntry)
-
-    // There's a reference to a cover image, so create a cover.xhtml file
-    // containing an SVG-wrapped `image` element with the appropriate cover
-    // dimensions and write it to the `text` dir.
-
-    // check that the cover image file exists, throw if not
-    run.coverImagePath = src(ctx).images(run.coverEntry)
-
-    if (!fs.existsSync(run.coverImagePath)) {
-      throw log.error('Cover image listed in metadata.yml cannot be found')
+// `bber cover`: keeps a generated cover in the project, which a build never
+// writes to. Where metadata.yml lists no cover, generates one into `_images`,
+// lists it in metadata.yml, and removes the covers b-ber generated there
+// before. Not a build step
+export async function saveCover(ctx: BuildContext): Promise<CoverImage> {
+  try {
+    const metadataYAML = src(ctx).root('metadata.yml')
+    if (!fs.existsSync(metadataYAML)) {
+      throw log.error(
+        `cover [${metadataYAML}] does not exist, so the cover cannot be listed in it`
+      )
     }
 
-    return generateCoverXHTML(run)
+    const image = await coverImage(ctx, src(ctx).images())
+    if (!image.generated) return image
+
+    const outdated = (await fs.readdir(src(ctx).images())).filter(
+      (file) => isGeneratedCover(file) && file !== image.entry
+    )
+    await Promise.all(
+      outdated.map(async (file) => {
+        await fs.remove(src(ctx).images(file))
+        log.info('cover remove outdated cover image [%s]', file)
+      })
+    )
+
+    ctx.project.metadata.add({ term: 'cover', value: image.entry })
+    await fs.writeFile(metadataYAML, ctx.project.metadata.yaml())
+    log.notice(`cover added [${image.entry}] to [${metadataYAML}]`)
+
+    return image
+  } catch (err) {
+    throw log.error(err)
   }
-
-  // If there's no cover referenced in the metadata.yml, create one
-  // that displays the book's metadata (title, generator version, etc)
-  // and add it to metadata.yml
-  log.info('cover generated image [%s]', run.coverEntry)
-
-  const coverMetadata = { term: 'cover', value: run.coverEntry }
-
-  ctx.project.metadata.add(coverMetadata)
-  run.metadata = { ...coverMetadata, ...run.metadata, ...metadata }
-
-  return removeDefaultCovers(run)
-    .then(() => generateDefaultCoverImage(run))
-    .then(() => generateCoverXHTML(run))
-    .then(() => addCoverToMetadata(run))
-    .catch((err) => {
-      throw log.error(err)
-    })
-}
-
-// Writes `cover.xhtml` for the cover metadata.yml lists, or generates a cover
-// image from the book's metadata and lists it there
-const cover = (ctx: BuildContext) => {
-  let run: CoverRun
-
-  return Promise.resolve()
-    .then(() => {
-      run = createRun(ctx)
-    })
-    .then(() => createCoverImage(run))
-    .then(() => writeCoverXHTML(run))
-    .catch((err) => {
-      throw log.error(err)
-    })
 }
 
 export default cover
