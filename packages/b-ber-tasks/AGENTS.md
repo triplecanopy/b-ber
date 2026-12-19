@@ -35,7 +35,7 @@ templates, `generateWebpubManifest`, `xml`) are given that same object.
 | `src/sass/`                      | Compiles SCSS to CSS with autoprefixer                                |
 | `src/scripts/`                   | Bundles and minifies JavaScript assets                                |
 | `src/copy/`                      | Copies static assets (images, fonts, media) into the build            |
-| `src/cover/`                     | Generates the EPUB cover image entry                                  |
+| `src/cover/`                     | `cover.xhtml`, for the cover metadata.yml lists or one generated into the build; `saveCover`, which `bber cover` runs to keep a generated cover in the project |
 | `src/footnotes/`                 | Collects and renders footnote pages                                   |
 | `src/loi/`                       | Generates the List of Illustrations page                              |
 | `src/generate/`                  | Generates placeholder XHTML files for non-Markdown content            |
@@ -67,6 +67,7 @@ Additional standards for this package:
 
 - All tasks return Promises. Do not use callbacks.
 - A build task takes the `BuildContext` as its first argument. What it needs from an earlier step is an argument, and what a later step needs is its return value, passed on by the target's build in `src/targets.ts`. Library code the tasks call (b-ber-lib's utils, the templates, the grammars) is passed what it reads: the target, the metadata, the spine, a path helper (`src(ctx)`, `dist(ctx)`), or for a render the document's env. There is no global build state: `State` was deleted in TASK-173.
+- **A build never writes to the project's source directory** (TASK-170). Write only under the target's output (`dist(ctx)`), and read a missing optional directory or file (`_media`, `_javascripts`, `toc.yml`, …) as empty rather than creating it. A step that needs something the project lacks makes it in the build: a generated cover goes into the build's images and into that build's copy of the metadata (`metadataWithCover`), never `metadata.yml`. Only the commands that exist to edit a project write to it: `init`, `generate`, `toc`, `saveCover` (`bber cover`) and b-ber-lib's `Theme.set`. b-ber-testing's `source-unchanged.spec.ts` builds every target and fails on any change to the project.
 - No module-level mutable state and no instances created at import. Several targets will build at once in one process (TASK-166), and anything that outlives one call is shared between them.
 - A new step goes in a target's build in `src/targets.ts` and in that target's `steps` list, which the logger counts; `__tests__/targets.test.js` checks the two agree.
 - `init`, `generate`, `toc` and `validate` are commands, not build steps: they run outside a build. `generate`, `toc` and `validate` are passed the project's source directory by the CLI, from the working directory's config.yml (`toc` also its navigation files, resolved as a build resolves them); `init` reads that config.yml itself, as the base of the new project's.
