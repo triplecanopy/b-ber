@@ -141,7 +141,13 @@ async function render(
   const indexOf = (fileName: string) =>
     spine.flattened.findIndex((item) => item.fileName === fileName)
 
-  return fs.readdir(markdownDir).then((files) => {
+  // A project with no `_markdown` has no pages; a build no longer creates
+  // the directory (TASK-170)
+  const read = fs.existsSync(markdownDir)
+    ? fs.readdir(markdownDir)
+    : Promise.resolve([])
+
+  return read.then((files) => {
     const promises = files
       .filter((a) => a.charAt(0) !== '.')
       .sort((a, b) => {

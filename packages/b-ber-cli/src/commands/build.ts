@@ -1,18 +1,14 @@
-import path from 'node:path'
 import {
   loadProject,
-  resolveConfig,
   runBuild,
   type TargetName,
 } from '@canopycanopycanopy/b-ber-lib'
-import { ensure } from '@canopycanopycanopy/b-ber-lib/utils'
 import log from '@canopycanopycanopy/b-ber-logger'
 import {
   build,
   targetNames,
   targetSteps,
 } from '@canopycanopycanopy/b-ber-tasks'
-import Project from '@canopycanopycanopy/b-ber-templates/Project'
 import type { Arguments, Argv } from 'yargs'
 import { knownFormats } from '../lib/arguments'
 import { configOverrides, withConfigFlags } from '../lib/config-options'
@@ -57,11 +53,10 @@ const handler = exitOnFailure(async (argv: Arguments) => {
     }))
   )
 
-  const { src } = resolveConfig(project.config, undefined, overrides)
-  const projectPath = path.resolve(src)
-  const files = [...Project.javascripts(projectPath), ...Project.stylesheets()]
-
-  await ensure({ files, src })
+  // A build writes nothing to the project (TASK-170). It used to create the
+  // source directories, toc.yml and _javascripts/application.js here when
+  // they were missing: a missing one now reads as empty, and the scripts
+  // step uses b-ber's application.js where the project has none
   await runBuild(project, targets, build)
 })
 

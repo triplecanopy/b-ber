@@ -41,13 +41,17 @@ const copy = (ctx: BuildContext, { cover }: CopyInputs = {}) => {
   const promises = dirs.map((dir) =>
     fs
       .mkdirp(dir.to)
-      .then(() => fs.mkdirp(dir.from))
-      .then(() =>
-        fs.copy(dir.from, dir.to, {
-          overwrite: false,
-          filter: (file: string) =>
-            path.basename(file).charAt(0) !== '.' && !dir.skip?.(file),
-        })
+      // A project without the directory has nothing to copy. A build created
+      // it in the project until TASK-170
+      .then(() => fs.pathExists(dir.from))
+      .then((exists) =>
+        exists
+          ? fs.copy(dir.from, dir.to, {
+              overwrite: false,
+              filter: (file: string) =>
+                path.basename(file).charAt(0) !== '.' && !dir.skip?.(file),
+            })
+          : undefined
       )
       .then(() => fs.readdir(dir.to))
       .then((files) => {

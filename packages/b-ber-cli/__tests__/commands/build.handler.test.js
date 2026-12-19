@@ -4,7 +4,6 @@ import { loadProject, runBuild } from '@canopycanopycanopy/b-ber-lib'
 import { ensure } from '@canopycanopycanopy/b-ber-lib/utils'
 import log from '@canopycanopycanopy/b-ber-logger'
 import { build as buildTarget } from '@canopycanopycanopy/b-ber-tasks'
-import Project from '@canopycanopycanopy/b-ber-templates/Project'
 import fs from 'fs-extra'
 import build from '../../src/commands/build'
 import { flushPromises, mockProcessExit, spyOnLogger } from '../helpers/cli'
@@ -25,10 +24,7 @@ jest.mock('@canopycanopycanopy/b-ber-lib/utils', () => ({
   fail: jest.fn(),
 }))
 
-jest.mock('@canopycanopycanopy/b-ber-templates/Project', () => ({
-  javascripts: jest.fn(() => [{ absolutePath: 'application.js' }]),
-  stylesheets: jest.fn(() => []),
-}))
+jest.mock('@canopycanopycanopy/b-ber-templates/Project', () => ({}))
 
 // The order `bber build` runs them in
 const FORMATS = ['epub', 'mobi', 'pdf', 'web', 'sample', 'reader', 'xml']
@@ -212,26 +208,22 @@ describe('build handler', () => {
     })
   })
 
-  it('ensures the project’s scripts and stylesheets exist before building', async () => {
+  // TASK-170: a build writes nothing to the project. It used to create the
+  // source directories, toc.yml and _javascripts/application.js first
+  it('creates nothing in the project before building', async () => {
     await build.handler({ _: ['build', 'epub'], $0: 'bber' })
     await flushPromises()
 
-    expect(Project.javascripts).toHaveBeenCalledWith(path.resolve('_project'))
-    expect(ensure).toHaveBeenCalledWith({
-      files: [{ absolutePath: 'application.js' }],
-      src: '_project',
-    })
-    expect(ensure.mock.invocationCallOrder[0]).toBeLessThan(
-      buildTarget.mock.invocationCallOrder[0]
-    )
+    expect(ensure).not.toHaveBeenCalled()
+    expect(buildTarget).toHaveBeenCalledTimes(1)
   })
 
   it('resolves once the build has run', async () => {
     // Issue 740: the handler used to resolve before the ensure/buildTarget
     // chain had run, so nothing could see a build failure
-    let finishEnsure
-    ensure.mockReturnValueOnce(
-      new Promise((resolve) => (finishEnsure = resolve))
+    let finishBuild
+    buildTarget.mockReturnValueOnce(
+      new Promise((resolve) => (finishBuild = resolve))
     )
 
     let resolved = false
@@ -240,11 +232,11 @@ describe('build handler', () => {
       .then(() => (resolved = true))
     await flushPromises()
     expect(resolved).toBe(false)
-    expect(buildTarget).not.toHaveBeenCalled()
-
-    finishEnsure()
-    await handled
     expect(buildTarget).toHaveBeenCalledTimes(1)
+
+    finishBuild()
+    await handled
+    expect(resolved).toBe(true)
   })
 
   describe('NODE_ENV', () => {
@@ -268,16 +260,11 @@ describe('build handler', () => {
 
   it('applies a --src flag before the project is read', async () => {
     // TASK-162, audit bug 1: the flag used to arrive after State had read the
-    // project from config.yml's src, and `ensure` scaffolded the wrong one
+    // project from config.yml's src
     await build.handler({ _: ['build', 'epub'], $0: 'bber', src: 'content' })
     await flushPromises()
 
     expect(overrides()).toEqual([{ src: 'content' }])
-    expect(Project.javascripts).toHaveBeenCalledWith(path.resolve('content'))
-    // and scaffolds that directory, not `_project`
-    expect(ensure).toHaveBeenCalledWith(
-      expect.objectContaining({ src: 'content' })
-    )
   })
 
   describe('config options', () => {
@@ -510,17 +497,6 @@ describe('build handler', () => {
 
       expect(log.errors.map((e) => e.message)).toEqual(['build rejected'])
       expect(console.error).not.toHaveBeenCalled()
-      expect(exit).toHaveBeenCalledWith(1)
-    })
-
-    it('exits 1 on an ensure rejection the same way, without building', async () => {
-      const error = new Error('ensure rejected')
-      ensure.mockRejectedValueOnce(error)
-
-      await build.handler({ _: ['build', 'epub'], $0: 'bber' })
-
-      expect(log.errors.map((e) => e.message)).toEqual(['ensure rejected'])
-      expect(buildTarget).not.toHaveBeenCalled()
       expect(exit).toHaveBeenCalledWith(1)
     })
 

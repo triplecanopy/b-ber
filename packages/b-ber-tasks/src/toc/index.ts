@@ -19,8 +19,8 @@ export {
   navigationYaml,
 } from './write'
 
-// The navigation file b-ber reads when config.yml names none, and the one
-// `ensure` creates when it is missing
+// The navigation file b-ber reads when config.yml names none. A build reads
+// it as empty when it is missing; `bber toc` creates it
 const DEFAULT_NAVIGATION = 'toc.yml'
 
 // The pages a build writes itself, which a navigation may list though no
@@ -69,7 +69,7 @@ export interface TocFileResult extends NavigationFile {
   // writes. Never removed: a nested structure can't be rewritten safely
   unmatched: string[]
   // The file does not exist, and is not the default `toc.yml`, which `bber
-  // toc` creates as a build would. Neither read nor written
+  // toc` creates (a build reads it as empty). Neither read nor written
   absent: boolean
 }
 
@@ -86,7 +86,7 @@ const sectionsAreLists = (entries: unknown[]): boolean =>
   })
 
 // Reads a navigation file's entries. A missing default file reads as empty,
-// as a build creates it empty; anything but a list can't be appended to
+// as a build reads it; anything but a list can't be appended to
 const readEntries = (file: string): NavigationEntry[] => {
   const entries = YamlAdaptor.load(file) ?? []
   if (!Array.isArray(entries)) {
