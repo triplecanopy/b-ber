@@ -379,7 +379,8 @@ describe('the other methods', () => {
         { name: 'epub', tasks: ['a'] },
         { name: 'web', tasks: ['b'] },
       ],
-      'info  Preparing to run 2 tasks\n',
+      // A build of several targets has a target column, blank for this
+      'info        Preparing to run 2 tasks\n',
     ],
     [[{ name: 'epub', tasks: ['a'] }], 'info  Preparing to run 1 task\n'],
   ])('registerSequence announces the tasks of %j', (plan, line) => {

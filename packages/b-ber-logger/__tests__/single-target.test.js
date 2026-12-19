@@ -55,47 +55,55 @@ const STATE = {
 
 // What happens during a build of one target, as b-ber-tasks drives the
 // logger: messages before the sequence (the config's), then each step
-// between start and stop, then done
-const succeed = (log, { out, err }) => {
+// between start and stop, then done. `inBuild` runs what the target's build
+// does: in `log.withTarget` when the events are tagged, as b-ber-lib's
+// runBuild runs it
+const succeed = (log, { out, err }, inBuild) => {
   log.warn('config.yml: `builds` is no longer used')
   log.registerSequence(PLAN)
-  log.notify('start', 'clean')
-  log.notice('Applying [%s]', 'serif')
-  log.notify('stop', 'clean')
-  log.notify('start', 'render')
-  log.warn('[epub:subchapter] is [deprecated]')
-  log.warn('[epub:subchapter] is [deprecated]')
-  log.warn('first line\nsecond line')
-  log.info('detail [%s]', 'a.md')
-  log.notify('stop', 'render')
-  log.notify('start', 'opf')
-  // A child process's output, piped through
-  err.write('Validating\n')
-  out.write('Checking...')
-  out.write(' done\n')
-  log.warn('[notes] was not declared in the TOC')
-  log.notify('stop', 'opf')
-  log.notify('start', 'web')
-  log.notify('stop', 'web')
-  log.notify('done', { state: STATE })
+  inBuild(() => {
+    log.notify('start', 'clean')
+    log.notice('Applying [%s]', 'serif')
+    log.notify('stop', 'clean')
+    log.notify('start', 'render')
+    log.warn('[epub:subchapter] is [deprecated]')
+    log.warn('[epub:subchapter] is [deprecated]')
+    log.warn('first line\nsecond line')
+    log.info('detail [%s]', 'a.md')
+    log.notify('stop', 'render')
+    log.notify('start', 'opf')
+    // A child process's output, piped through
+    err.write('Validating\n')
+    out.write('Checking...')
+    out.write(' done\n')
+    log.warn('[notes] was not declared in the TOC')
+    log.notify('stop', 'opf')
+    log.notify('start', 'web')
+    log.notify('stop', 'web')
+    log.notify('done', { state: STATE })
+  })
 }
 
-const fail = (log) => {
+const fail = (log, _streams, inBuild) => {
   log.registerSequence(PLAN)
-  log.notify('start', 'clean')
-  log.notify('stop', 'clean')
-  log.notify('start', 'render')
-  log.warn('[epub:subchapter] is [deprecated]')
-  log.error('Image not found [%s]', 'a.jpg')
+  inBuild(() => {
+    log.notify('start', 'clean')
+    log.notify('stop', 'clean')
+    log.notify('start', 'render')
+    log.warn('[epub:subchapter] is [deprecated]')
+    log.error('Image not found [%s]', 'a.jpg')
+  })
   log.printFailure(1)
 }
 
 // `bber serve`: a rebuild, with no sequence
-const rebuild = (log) => {
-  log.notify('start', 'render')
-  log.warn('w')
-  log.notify('stop', 'render')
-  log.notify('done', { state: STATE })
+const rebuild = (log, _streams, inBuild) => {
+  inBuild(() => {
+    log.notify('start', 'render')
+    log.warn('w')
+    log.notify('stop', 'render')
+    log.notify('done', { state: STATE })
+  })
 }
 
 // A command that is not a build (`bber check`, `bber toc`)
@@ -110,7 +118,7 @@ const SCENARIOS = { succeed, fail, rebuild, command }
 
 // Runs `scenario` with a reporter writing to fake streams, and returns every
 // write it made, readable
-const run = (reporter, scenario, options = {}) => {
+const run = (reporter, scenario, { tagged = false, ...options } = {}) => {
   const log = new Logger({ logLevel: 2, boringOutput: true, ...options })
   const out = fakeStream()
   const err = fakeStream()
@@ -120,7 +128,8 @@ const run = (reporter, scenario, options = {}) => {
       ? new LinesReporter(log, out)
       : new CompactReporter(log, reporter === 'progress', out, streams)
   try {
-    SCENARIOS[scenario](log, { out, err })
+    const inBuild = (fn) => (tagged ? log.withTarget('web', fn) : fn())
+    SCENARIOS[scenario](log, { out, err }, inBuild)
   } finally {
     r.detach()
   }
@@ -140,3 +149,28 @@ describe.each(['progress', 'plain', 'lines'])('%s, one target', (reporter) => {
     expect(run(reporter, 'succeed', { summary: true })).toMatchSnapshot()
   })
 })
+
+// What the pipeline does since TASK-167: the build's events carry its target.
+// With one target, nothing it prints changes
+describe.each(['progress', 'plain', 'lines'])(
+  '%s, one target, events tagged with it',
+  (reporter) => {
+    test.each(Object.keys(SCENARIOS))('%s', (scenario) => {
+      expect(run(reporter, scenario, { tagged: true })).toEqual(
+        run(reporter, scenario)
+      )
+    })
+
+    test.each([1, 3, 4])('succeed at log level %d', (logLevel) => {
+      expect(run(reporter, 'succeed', { logLevel, tagged: true })).toEqual(
+        run(reporter, 'succeed', { logLevel })
+      )
+    })
+
+    test('succeed with the summary', () => {
+      expect(run(reporter, 'succeed', { summary: true, tagged: true })).toEqual(
+        run(reporter, 'succeed', { summary: true })
+      )
+    })
+  }
+)
