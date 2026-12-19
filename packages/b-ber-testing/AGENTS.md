@@ -39,6 +39,7 @@ globalSetup.ts rebuilds the kitchen-sink reader fixture with this checkout's CLI
 | `tests/cli/`                           | CLI smoke tests                                           |
 | `tests/cli/golden.spec.ts`             | Golden-output test: every deterministic build vs. a snapshot |
 | `tests/cli/golden/normalize.ts`        | What the golden snapshot ignores (timestamps, random ids, …) |
+| `tests/cli/source-unchanged.spec.ts`   | A build of each target leaves the project byte-for-byte unchanged (TASK-170) |
 | `tests/cli/__golden__/`                | The committed snapshot, one file per output file          |
 | `fixtures/kitchen-sink/`               | Source project; builds are generated and gitignored       |
 
