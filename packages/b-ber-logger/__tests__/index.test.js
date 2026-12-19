@@ -213,7 +213,7 @@ describe('log.error()', () => {
     log.configure({ logLevel })
     const err = log.error('silent')
     expect(log.taskErrors).toBe(1)
-    expect(failure).toHaveBeenCalledWith(err)
+    expect(failure).toHaveBeenCalledWith(err, {})
     log.off('failure', failure)
   })
 
@@ -243,13 +243,18 @@ describe('the failure event', () => {
   test('emits each error it reports, with the error it returns', () => {
     const err = log.error('broken')
     expect(failure).toHaveBeenCalledTimes(1)
-    expect(failure).toHaveBeenCalledWith(err)
+    expect(failure).toHaveBeenCalledWith(err, {})
   })
 
   test('emits an array of errors once, with the combined error', () => {
     const err = log.error(['first', 'second'])
     expect(failure).toHaveBeenCalledTimes(1)
-    expect(failure).toHaveBeenCalledWith(err)
+    expect(failure).toHaveBeenCalledWith(err, {})
+  })
+
+  test('carries the target the error was reported in', () => {
+    const err = log.withTarget('epub', () => log.error('broken'))
+    expect(failure).toHaveBeenCalledWith(err, { target: 'epub' })
   })
 
   test('does not emit an error that has been reported already', () => {
@@ -374,13 +379,12 @@ describe('the other methods', () => {
         { name: 'epub', tasks: ['a'] },
         { name: 'web', tasks: ['b'] },
       ],
-      2,
+      'info  Preparing to run 2 tasks\n',
     ],
-    [[{ name: 'epub', tasks: ['a'] }], 1],
-  ])('registerSequence announces the tasks of %j', (plan, count) => {
+    [[{ name: 'epub', tasks: ['a'] }], 'info  Preparing to run 1 task\n'],
+  ])('registerSequence announces the tasks of %j', (plan, line) => {
     log.registerSequence(plan)
-    const noun = count > 1 ? 'tasks' : 'task'
-    expect(printed()).toBe(`info  Preparing to run ${count} ${noun}\n`)
+    expect(printed()).toBe(line)
   })
 
   test('registerSequence emits the plan as sequence', () => {
@@ -498,6 +502,144 @@ describe('build progress events', () => {
     expect(text).toContain('info  title: A Book\n')
     expect(text).toContain('info  One: one\n')
     expect(text).toContain('info    [no title]: two\n')
+  })
+})
+
+describe('targets', () => {
+  // Every event the logger emits, in order, with its arguments
+  const record = (logger) => {
+    const events = []
+    for (const name of ['message', 'begin', 'end', 'done', 'failure']) {
+      logger.on(name, (...args) => events.push([name, ...args]))
+    }
+    return events
+  }
+  const targetsOf = (events) =>
+    events.map(([name, payload, tag]) => [
+      name,
+      (name === 'failure' ? tag : payload).target,
+    ])
+
+  // A turn of the event loop, so that builds awaiting at once interleave
+  const tick = () => new Promise((resolve) => setImmediate(resolve))
+
+  // A build as b-ber-tasks runs one: steps between start and stop, each
+  // logging and awaiting I/O, then done
+  const build = async (logger, target, steps) => {
+    // A chain, so that the steps run in turn
+    await steps.reduce(
+      (previous, step) =>
+        previous.then(async () => {
+          logger.notify('start', step)
+          await tick()
+          logger.warn('%s: %s', target, step)
+          await tick()
+          logger.notify('stop', step)
+        }),
+      Promise.resolve()
+    )
+    logger.notify('done', { state: { build: target } })
+  }
+
+  test('events outside any build carry no target', () => {
+    const logger = new Logger({ logLevel: 0 })
+    const events = record(logger)
+    logger.warn('w')
+    logger.error('e')
+    logger.notify('start', 'a')
+    logger.notify('stop', 'a')
+    logger.notify('done', { state: {} })
+
+    expect(logger.target).toBeUndefined()
+    for (const [name, payload, tag] of events) {
+      expect(name === 'failure' ? tag : payload).not.toHaveProperty('target')
+    }
+  })
+
+  test('every event in a build carries its target', () => {
+    const logger = new Logger({ logLevel: 0 })
+    const events = record(logger)
+    logger.withTarget('epub', () => {
+      expect(logger.target).toBe('epub')
+      logger.notify('start', 'a')
+      logger.notice('n')
+      logger.error('e')
+      logger.notify('stop', 'a')
+      logger.notify('done', { state: {} })
+    })
+
+    expect(targetsOf(events)).toEqual([
+      ['begin', 'epub'],
+      ['message', 'epub'],
+      ['message', 'epub'],
+      ['failure', 'epub'],
+      ['end', 'epub'],
+      ['done', 'epub'],
+    ])
+    expect(logger.target).toBeUndefined()
+  })
+
+  test('withTarget returns what the build returns', async () => {
+    const logger = new Logger({ logLevel: 0 })
+    expect(logger.withTarget('web', () => 1)).toBe(1)
+    await expect(logger.withTarget('web', async () => 2)).resolves.toBe(2)
+  })
+
+  test('builds awaiting at once tag their own events', async () => {
+    const logger = new Logger({ logLevel: 0 })
+    const events = record(logger)
+    const steps = ['clean', 'render', 'opf']
+
+    await Promise.all([
+      logger.withTarget('epub', () => build(logger, 'epub', steps)),
+      logger.withTarget('web', () => build(logger, 'web', steps)),
+      // Outside any build, while they run
+      tick().then(() => logger.notice('between')),
+    ])
+
+    // They did interleave
+    const order = events.map(([, payload]) => payload.target)
+    expect(order.slice(0, 2)).toEqual(['epub', 'web'])
+
+    for (const [name, payload] of events) {
+      if (name !== 'message') continue
+      const text = String(payload.args[1] ?? payload.args[0])
+      if (text === 'between') expect(payload).not.toHaveProperty('target')
+      else expect(payload.target).toBe(payload.args[1])
+    }
+    for (const [name, payload] of events) {
+      if (name === 'done') expect(payload.state.build).toBe(payload.target)
+    }
+  })
+
+  test('times each target on its own', async () => {
+    const logger = new Logger({ logLevel: 0 })
+    const done = {}
+    logger.on('done', (event) => {
+      done[event.target] = event
+    })
+
+    await Promise.all([
+      logger.withTarget('epub', () => build(logger, 'epub', ['a', 'b'])),
+      logger.withTarget('web', () => build(logger, 'web', ['c'])),
+    ])
+
+    const names = (target) => done[target].taskTimes.map((t) => t.taskName)
+    expect(names('epub')).toEqual(['a', 'b'])
+    expect(names('web')).toEqual(['c'])
+  })
+
+  test('outside any build the timer is the one it always was', () => {
+    const logger = new Logger({ logLevel: 0 })
+    const done = jest.fn()
+    logger.on('done', done)
+    logger.withTarget('epub', () => build(logger, 'epub', []))
+    logger.notify('start', 'x')
+    logger.notify('stop', 'x')
+    logger.notify('done', { state: {} })
+
+    const untagged = done.mock.calls.at(-1)[0]
+    expect(untagged.taskTimes.map((t) => t.taskName)).toEqual(['x'])
   })
 })
 
