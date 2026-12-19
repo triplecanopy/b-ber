@@ -522,7 +522,7 @@ describe('targets', () => {
     ])
 
   // A turn of the event loop, so that builds awaiting at once interleave
-  const tick = () => new Promise((resolve) => setImmediate(resolve))
+  const tick = () => new Promise((resolve) => setTimeout(resolve, 0))
 
   // A build as b-ber-tasks runs one: steps between start and stop, each
   // logging and awaiting I/O, then done
