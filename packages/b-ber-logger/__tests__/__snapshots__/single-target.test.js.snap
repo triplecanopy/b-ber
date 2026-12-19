@@ -1,0 +1,581 @@
+// Jest Snapshot v1, https://goo.gl/fbAQLP
+
+exports[`lines, one target command 1`] = `
+[
+  "info  Checking [config.yml]
+",
+  "warn  \`base_url\` is now \`web.url\`
+",
+  "error Invalid config
+",
+  "error exited with code 1
+",
+]
+`;
+
+exports[`lines, one target fail 1`] = `
+[
+  "info  Preparing to run 4 tasks
+",
+  "warn  [epub:subchapter] is [deprecated]
+",
+  "error Image not found [a.jpg]
+",
+  "error exited with code 1
+",
+]
+`;
+
+exports[`lines, one target rebuild 1`] = `
+[
+  "warn  w
+",
+  "info  Build succeeded
+",
+]
+`;
+
+exports[`lines, one target succeed 1`] = `
+[
+  "warn  config.yml: \`builds\` is no longer used
+",
+  "info  Preparing to run 4 tasks
+",
+  "info  Applying [serif]
+",
+  "warn  [epub:subchapter] is [deprecated]
+",
+  "warn  [epub:subchapter] is [deprecated]
+",
+  "warn  first line
+      second line
+",
+  "Checking...",
+  " done
+",
+  "warn  [notes] was not declared in the TOC
+",
+  "info  Build succeeded
+",
+]
+`;
+
+exports[`lines, one target succeed at log level 1 1`] = `
+[
+  "info  Preparing to run 4 tasks
+",
+  "info  Applying [serif]
+",
+  "Checking...",
+  " done
+",
+  "info  Build succeeded
+",
+]
+`;
+
+exports[`lines, one target succeed at log level 3 1`] = `
+[
+  "[<TS>] warn  config.yml: \`builds\` is no longer used
+",
+  "[<TS>] info  Preparing to run 4 tasks
+",
+  "[<TS>] info  Applying [serif]
+",
+  "[<TS>] info  clean done (<T>)
+",
+  "[<TS>] warn  [epub:subchapter] is [deprecated]
+",
+  "[<TS>] warn  [epub:subchapter] is [deprecated]
+",
+  "[<TS>] warn  first line
+      second line
+",
+  "[<TS>] info  render done (<T>)
+",
+  "Checking...",
+  " done
+",
+  "[<TS>] warn  [notes] was not declared in the TOC
+",
+  "[<TS>] info  opf done (<T>)
+",
+  "[<TS>] info  web done (<T>)
+",
+  "[<TS>] info  Build succeeded
+",
+]
+`;
+
+exports[`lines, one target succeed at log level 4 1`] = `
+[
+  "[<TS>] warn  config.yml: \`builds\` is no longer used
+",
+  "<STACK>",
+  "[<TS>] info  Preparing to run 4 tasks
+",
+  "[<TS>] info  Applying [serif]
+",
+  "[<TS>] info  clean done (<T>)
+",
+  "[<TS>] warn  [epub:subchapter] is [deprecated]
+",
+  "<STACK>",
+  "[<TS>] warn  [epub:subchapter] is [deprecated]
+",
+  "<STACK>",
+  "[<TS>] warn  first line
+      second line
+",
+  "<STACK>",
+  "[<TS>] info  detail [a.md]
+",
+  "[<TS>] info  render done (<T>)
+",
+  "Checking...",
+  " done
+",
+  "[<TS>] warn  [notes] was not declared in the TOC
+",
+  "<STACK>",
+  "[<TS>] info  opf done (<T>)
+",
+  "[<TS>] info  web done (<T>)
+",
+  "[<TS>] info  Build succeeded
+",
+]
+`;
+
+exports[`lines, one target succeed with the summary 1`] = `
+[
+  "warn  config.yml: \`builds\` is no longer used
+",
+  "info  Preparing to run 4 tasks
+",
+  "info  Applying [serif]
+",
+  "warn  [epub:subchapter] is [deprecated]
+",
+  "warn  [epub:subchapter] is [deprecated]
+",
+  "warn  first line
+      second line
+",
+  "Checking...",
+  " done
+",
+  "warn  [notes] was not declared in the TOC
+",
+  "info  Build succeeded
+",
+  "
+",
+  "info  Stats
+",
+  "info  Build Start: <DATE>
+",
+  "info  Build End: <DATE>
+",
+  "info  Elapsed: <T>
+",
+  "
+",
+  "info  Configuration
+",
+  "info  theme: serif
+",
+  "
+",
+  "info  Metadata
+",
+  "info  title: A Book
+",
+  "
+",
+  "info  Navigation
+",
+  "info  One: one
+",
+]
+`;
+
+exports[`plain, one target command 1`] = `
+[
+  "info  Checking [config.yml]
+",
+  "warn  \`base_url\` is now \`web.url\`
+",
+  "error Invalid config
+",
+  "error exited with code 1
+",
+]
+`;
+
+exports[`plain, one target fail 1`] = `
+[
+  "error Image not found [a.jpg]
+",
+  "warn  [epub:subchapter] is [deprecated]
+",
+  "✗ Build failed at render (2/4) after <T> · 1 warning
+",
+]
+`;
+
+exports[`plain, one target rebuild 1`] = `
+[
+  "warn  w
+",
+  "✓ Built web in <T>
+",
+]
+`;
+
+exports[`plain, one target succeed 1`] = `
+[
+  "warn  config.yml: \`builds\` is no longer used
+",
+  "info  Applying [serif]
+",
+  "Checking...",
+  " done
+",
+  "warn  [epub:subchapter] is [deprecated] ×2
+",
+  "warn  first line
+      second line
+",
+  "warn  [notes] was not declared in the TOC
+",
+  "✓ Built web in <T> · 4 warnings
+",
+]
+`;
+
+exports[`plain, one target succeed at log level 1 1`] = `
+[
+  "info  Applying [serif]
+",
+  "Checking...",
+  " done
+",
+  "✓ Built web in <T>
+",
+]
+`;
+
+exports[`plain, one target succeed at log level 3 1`] = `
+[
+  "[<TS>] warn  config.yml: \`builds\` is no longer used
+",
+  "[<TS>] info  Applying [serif]
+",
+  "Checking...",
+  " done
+",
+  "[<TS>] warn  [epub:subchapter] is [deprecated] ×2
+",
+  "[<TS>] warn  first line
+      second line
+",
+  "[<TS>] warn  [notes] was not declared in the TOC
+",
+  "✓ Built web in <T> · 4 warnings
+",
+]
+`;
+
+exports[`plain, one target succeed at log level 4 1`] = `
+[
+  "[<TS>] warn  config.yml: \`builds\` is no longer used
+",
+  "[<TS>] info  Applying [serif]
+",
+  "[<TS>] info  detail [a.md]
+",
+  "Checking...",
+  " done
+",
+  "[<TS>] warn  [epub:subchapter] is [deprecated] ×2
+",
+  "[<TS>] warn  first line
+      second line
+",
+  "[<TS>] warn  [notes] was not declared in the TOC
+",
+  "✓ Built web in <T> · 4 warnings
+",
+]
+`;
+
+exports[`plain, one target succeed with the summary 1`] = `
+[
+  "warn  config.yml: \`builds\` is no longer used
+",
+  "info  Applying [serif]
+",
+  "Checking...",
+  " done
+",
+  "warn  [epub:subchapter] is [deprecated] ×2
+",
+  "warn  first line
+      second line
+",
+  "warn  [notes] was not declared in the TOC
+",
+  "✓ Built web in <T> · 4 warnings
+",
+  "
+",
+  "info  Stats
+",
+  "info  Build Start: <DATE>
+",
+  "info  Build End: <DATE>
+",
+  "info  Elapsed: <T>
+",
+  "
+",
+  "info  Configuration
+",
+  "info  theme: serif
+",
+  "
+",
+  "info  Metadata
+",
+  "info  title: A Book
+",
+  "
+",
+  "info  Navigation
+",
+  "info  One: one
+",
+]
+`;
+
+exports[`progress, one target command 1`] = `
+[
+  "info  Checking [config.yml]
+",
+  "warn  \`base_url\` is now \`web.url\`
+",
+  "error Invalid config
+",
+  "error exited with code 1
+",
+]
+`;
+
+exports[`progress, one target fail 1`] = `
+[
+  "<CR><ESC>[2K⠋ [1/4] clean",
+  "<CR><ESC>[2K⠋ [2/4] render",
+  "<CR><ESC>[2K",
+  "error Image not found [a.jpg]
+",
+  "<CR><ESC>[2K⠋ [2/4] render",
+  "<CR><ESC>[2K",
+  "warn  [epub:subchapter] is [deprecated]
+",
+  "✗ Build failed at render (2/4) after <T> · 1 warning
+",
+]
+`;
+
+exports[`progress, one target rebuild 1`] = `
+[
+  "warn  w
+",
+  "✓ Built web in <T>
+",
+]
+`;
+
+exports[`progress, one target succeed 1`] = `
+[
+  "warn  config.yml: \`builds\` is no longer used
+",
+  "<CR><ESC>[2K⠋ [1/4] clean",
+  "<CR><ESC>[2K",
+  "info  Applying [serif]
+",
+  "<CR><ESC>[2K⠋ [1/4] clean",
+  "<CR><ESC>[2K⠋ [2/4] render",
+  "<CR><ESC>[2K⠋ [3/4] opf",
+  "<CR><ESC>[2K",
+  "<CR><ESC>[2K⠋ [3/4] opf",
+  "<CR><ESC>[2K",
+  "Checking...",
+  " done
+",
+  "<CR><ESC>[2K⠋ [3/4] opf",
+  "<CR><ESC>[2K⠋ [4/4] web",
+  "<CR><ESC>[2K",
+  "warn  [epub:subchapter] is [deprecated] ×2
+",
+  "warn  first line
+      second line
+",
+  "warn  [notes] was not declared in the TOC
+",
+  "✓ Built web in <T> · 4 warnings
+",
+]
+`;
+
+exports[`progress, one target succeed at log level 1 1`] = `
+[
+  "<CR><ESC>[2K⠋ [1/4] clean",
+  "<CR><ESC>[2K",
+  "info  Applying [serif]
+",
+  "<CR><ESC>[2K⠋ [1/4] clean",
+  "<CR><ESC>[2K⠋ [2/4] render",
+  "<CR><ESC>[2K⠋ [3/4] opf",
+  "<CR><ESC>[2K",
+  "<CR><ESC>[2K⠋ [3/4] opf",
+  "<CR><ESC>[2K",
+  "Checking...",
+  " done
+",
+  "<CR><ESC>[2K⠋ [3/4] opf",
+  "<CR><ESC>[2K⠋ [4/4] web",
+  "<CR><ESC>[2K",
+  "✓ Built web in <T>
+",
+]
+`;
+
+exports[`progress, one target succeed at log level 3 1`] = `
+[
+  "[<TS>] warn  config.yml: \`builds\` is no longer used
+",
+  "<CR><ESC>[2K⠋ [1/4] clean",
+  "<CR><ESC>[2K",
+  "[<TS>] info  Applying [serif]
+",
+  "<CR><ESC>[2K⠋ [1/4] clean",
+  "<CR><ESC>[2K⠋ [2/4] render",
+  "<CR><ESC>[2K⠋ [3/4] opf",
+  "<CR><ESC>[2K",
+  "<CR><ESC>[2K⠋ [3/4] opf",
+  "<CR><ESC>[2K",
+  "Checking...",
+  " done
+",
+  "<CR><ESC>[2K⠋ [3/4] opf",
+  "<CR><ESC>[2K⠋ [4/4] web",
+  "<CR><ESC>[2K",
+  "[<TS>] warn  [epub:subchapter] is [deprecated] ×2
+",
+  "[<TS>] warn  first line
+      second line
+",
+  "[<TS>] warn  [notes] was not declared in the TOC
+",
+  "✓ Built web in <T> · 4 warnings
+",
+]
+`;
+
+exports[`progress, one target succeed at log level 4 1`] = `
+[
+  "[<TS>] warn  config.yml: \`builds\` is no longer used
+",
+  "<CR><ESC>[2K⠋ [1/4] clean",
+  "<CR><ESC>[2K",
+  "[<TS>] info  Applying [serif]
+",
+  "<CR><ESC>[2K⠋ [1/4] clean",
+  "<CR><ESC>[2K⠋ [2/4] render",
+  "<CR><ESC>[2K",
+  "[<TS>] info  detail [a.md]
+",
+  "<CR><ESC>[2K⠋ [2/4] render",
+  "<CR><ESC>[2K⠋ [3/4] opf",
+  "<CR><ESC>[2K",
+  "<CR><ESC>[2K⠋ [3/4] opf",
+  "<CR><ESC>[2K",
+  "Checking...",
+  " done
+",
+  "<CR><ESC>[2K⠋ [3/4] opf",
+  "<CR><ESC>[2K⠋ [4/4] web",
+  "<CR><ESC>[2K",
+  "[<TS>] warn  [epub:subchapter] is [deprecated] ×2
+",
+  "[<TS>] warn  first line
+      second line
+",
+  "[<TS>] warn  [notes] was not declared in the TOC
+",
+  "✓ Built web in <T> · 4 warnings
+",
+]
+`;
+
+exports[`progress, one target succeed with the summary 1`] = `
+[
+  "warn  config.yml: \`builds\` is no longer used
+",
+  "<CR><ESC>[2K⠋ [1/4] clean",
+  "<CR><ESC>[2K",
+  "info  Applying [serif]
+",
+  "<CR><ESC>[2K⠋ [1/4] clean",
+  "<CR><ESC>[2K⠋ [2/4] render",
+  "<CR><ESC>[2K⠋ [3/4] opf",
+  "<CR><ESC>[2K",
+  "<CR><ESC>[2K⠋ [3/4] opf",
+  "<CR><ESC>[2K",
+  "Checking...",
+  " done
+",
+  "<CR><ESC>[2K⠋ [3/4] opf",
+  "<CR><ESC>[2K⠋ [4/4] web",
+  "<CR><ESC>[2K",
+  "warn  [epub:subchapter] is [deprecated] ×2
+",
+  "warn  first line
+      second line
+",
+  "warn  [notes] was not declared in the TOC
+",
+  "✓ Built web in <T> · 4 warnings
+",
+  "
+",
+  "info  Stats
+",
+  "info  Build Start: <DATE>
+",
+  "info  Build End: <DATE>
+",
+  "info  Elapsed: <T>
+",
+  "
+",
+  "info  Configuration
+",
+  "info  theme: serif
+",
+  "
+",
+  "info  Metadata
+",
+  "info  title: A Book
+",
+  "
+",
+  "info  Navigation
+",
+  "info  One: one
+",
+]
+`;
