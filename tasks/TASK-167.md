@@ -38,6 +38,10 @@ Today the logger's events carry no target, it has one `Timer`, and
 - Read `packages/b-ber-logger/AGENTS.md` first: the reporter captures stdout
   and stderr while its line is drawn.
 - Lands with or before TASK-166.
+- 2026-12-20: the user confirmed the logger's own `AsyncLocalStorage`
+  (`log.withTarget`) over a `ctx.log` handle (Findings). Lands after
+  TASK-195 (#768): this branch made the OPF manifest race fail the golden
+  test 3 times in 6.
 
 ## Findings
 
