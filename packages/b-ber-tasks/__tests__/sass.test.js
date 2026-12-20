@@ -661,42 +661,72 @@ describe('task: sass', () => {
   })
 
   describe('theme assets', () => {
-    test('copies the theme’s fonts and images into the project, skipping dotfiles', async () => {
+    const built = (...args) => path.join(mockState.distDir, 'OPS', ...args)
+
+    // Into the project's `_fonts` and `_images` until TASK-170, for `copy`
+    // to take from there: a build writes nothing to the project now
+    test('copies the theme’s fonts and images into the build, skipping dotfiles', async () => {
       await writeTheme({
         'application.scss': '',
         'fonts/body.woff2': 'font',
         'fonts/.DS_Store': 'junk',
+        'fonts/more/bold.woff2': 'bold',
         'images/texture.png': 'image',
       })
 
       await sass(ctx)
 
-      expect(await fs.readdir(mockState.src.root('_fonts'))).toEqual([
+      expect((await fs.readdir(built('fonts'))).sort()).toEqual([
         'body.woff2',
+        'more',
       ])
-      expect(await fs.readdir(mockState.src.root('_images'))).toEqual([
-        'texture.png',
-      ])
+      expect(await fs.readdir(built('fonts', 'more'))).toEqual(['bold.woff2'])
+      expect(await fs.readdir(built('images'))).toEqual(['texture.png'])
+      expect(fs.existsSync(mockState.src.root('_fonts'))).toBe(false)
+      expect(fs.existsSync(mockState.src.root('_images'))).toBe(false)
     })
 
-    test('does not overwrite assets already in the project', async () => {
-      await writeTheme({ 'application.scss': '', 'fonts/body.woff2': 'theme' })
-      await writeFiles(mockState.src.root('_fonts'), { 'body.woff2': 'user' })
+    // `copy` copies the project's own file after this step
+    test('leaves out a file the project has under the same name', async () => {
+      await writeTheme({
+        'application.scss': '',
+        'fonts/body.woff2': 'theme',
+        'fonts/other.woff2': 'theme',
+        'fonts/more/bold.woff2': 'theme',
+      })
+      await writeFiles(mockState.src.root('_fonts'), {
+        'body.woff2': 'user',
+        'more/bold.woff2': 'user',
+      })
 
       await sass(ctx)
 
+      expect(await fs.readdir(built('fonts'))).toEqual(['more', 'other.woff2'])
+      expect(await fs.readdir(built('fonts', 'more'))).toEqual([])
       expect(
         await fs.readFile(mockState.src.root('_fonts', 'body.woff2'), 'utf8')
       ).toBe('user')
     })
 
-    test('creates `_fonts` and `_images` when the theme has neither', async () => {
+    test('creates nothing when the theme has neither', async () => {
       await writeTheme({ 'application.scss': '' })
 
       await sass(ctx)
 
-      expect(fs.existsSync(mockState.src.root('_fonts'))).toBe(true)
-      expect(fs.existsSync(mockState.src.root('_images'))).toBe(true)
+      expect(fs.existsSync(built('fonts'))).toBe(false)
+      expect(fs.existsSync(built('images'))).toBe(false)
+      expect(fs.existsSync(mockState.src.root('_fonts'))).toBe(false)
+      expect(fs.existsSync(mockState.src.root('_images'))).toBe(false)
+    })
+
+    // A theme `fonts` or `images` that is a file stopped the build with
+    // ENOTDIR: the check that it was a directory discarded its result
+    test('skips a theme `fonts` or `images` that is not a directory', async () => {
+      await writeTheme({ 'application.scss': '', fonts: 'not a directory' })
+
+      await sass(ctx)
+
+      expect(fs.existsSync(built('fonts'))).toBe(false)
     })
   })
 
@@ -724,20 +754,6 @@ describe('task: sass', () => {
 
       return { thrown }
     }
-
-    test('passes a failed asset copy to the logger', async () => {
-      // DEFECT (#774): `copyThemeAssets` calls `lstatSync(themePath).isDirectory()`
-      // and discards the result, so a theme `fonts` or `images` that is a file
-      // is not skipped. `readdirSync` then fails with ENOTDIR and the build
-      // stops
-      await writeTheme({ 'application.scss': '', fonts: 'not a directory' })
-
-      await expect(sass(ctx)).rejects.toMatchObject({ code: 'ENOTDIR' })
-
-      expect(log.error).toHaveBeenCalledWith(
-        expect.objectContaining({ code: 'ENOTDIR' })
-      )
-    })
 
     const runAsRoot = process.getuid?.() === 0
 

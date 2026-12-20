@@ -1,7 +1,7 @@
 import cover from '../../src/commands/cover'
 
 jest.mock('@canopycanopycanopy/b-ber-tasks', () => ({
-  cover: jest.fn(),
+  saveCover: jest.fn(),
 }))
 
 jest.mock('@canopycanopycanopy/b-ber-lib/utils', () => ({

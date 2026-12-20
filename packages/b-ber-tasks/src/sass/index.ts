@@ -28,8 +28,8 @@ const sassLogger = {
   },
 }
 
-// dirnames that may be referenced in the theme. we copy over assets when
-// running the sass task
+// The directories beside a theme's entry that hold assets its stylesheet
+// references. The sass step copies them into the build
 const ASSET_DIRNAMES = ['fonts', 'images']
 
 // b-ber's browsers, for a project with no browserslist config of its own
@@ -91,54 +91,49 @@ const createSCSSString = (ctx: BuildContext) => {
 // make sure the compiled output dir exists
 const ensureCSSDir = (ctx: BuildContext) => fs.mkdirp(dist(ctx).stylesheets())
 
-// copy assets that exist in theme directory to the corresponding directory in
-// _project:
+// Copies the theme's `fonts/` and `images/` (the directories beside its
+// entry) into the build, where its stylesheet finds them:
 //
-// my-theme/fonts/my-font.ttf    -> _project/_fonts/my-font.ttf
-// my-theme/images/my-image.jpg  -> _project/_images/my-image.jpg
+// my-theme/fonts/my-font.ttf    -> OPS/fonts/my-font.ttf
+// my-theme/images/my-image.jpg  -> OPS/images/my-image.jpg
 //
-// if the asset already exists in the _project dir, it is *not* overwritten.
+// A file the project has in `_fonts/` or `_images/` under the same name wins:
+// it is left for the `copy` step, which copies the project's own. Dotfiles
+// are left out, as `copy` leaves them out.
 //
-// these assets are then copied to the correct build dir by the `copy` task.
-//
+// They were copied into the project's `_fonts/` and `_images/`, for `copy`
+// to take from there, until TASK-170: a build writes nothing to the
+// project. `bber theme set` still copies them there
 const copyThemeAssets = (ctx: BuildContext) => {
   const { theme } = ctx.project
 
-  const fileData = ASSET_DIRNAMES.reduce(
-    (acc, curr) => {
-      const themePath = path.resolve(path.dirname(theme.entry), curr)
-      const srcPath = src(ctx).root(`_${curr}`)
+  const promises = ASSET_DIRNAMES.map(async (dirname) => {
+    const themePath = path.resolve(path.dirname(theme.entry), dirname)
+    const projectPath = path.resolve(src(ctx).root(`_${dirname}`))
+    const buildPath = dist(ctx).ops(dirname)
 
-      fs.mkdirpSync(srcPath)
+    try {
+      if (!(await fs.lstat(themePath)).isDirectory()) return
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code === 'ENOENT') return
+      throw new Error(
+        `There was a problem copying [${themePath}] to [${buildPath}]`
+      )
+    }
 
-      try {
-        fs.lstatSync(themePath).isDirectory()
-      } catch (err) {
-        if ((err as NodeJS.ErrnoException).code === 'ENOENT') return acc
-        throw new Error(
-          `There was a problem copying [${themePath}] to [${srcPath}]`
-        )
-      }
+    // Whether the project has its own file at the same place
+    const inProject = (file: string) =>
+      fs.existsSync(path.join(projectPath, path.relative(themePath, file)))
 
-      const data = fs
-        .readdirSync(themePath)
-        .filter((a) => a.charAt(0) !== '.')
-        .map((fileName) => ({
-          input: path.join(themePath, fileName),
-          output: path.join(srcPath, fileName),
-        }))
-
-      return acc.concat(data)
-    },
-    [] as { input: string; output: string }[]
-  )
-
-  const promises = fileData.map(({ input, output }) =>
-    fs.copy(input, output, {
+    await fs.copy(themePath, buildPath, {
       overwrite: false,
       errorOnExist: false,
+      filter: (file: string) =>
+        file === themePath ||
+        (path.basename(file).charAt(0) !== '.' &&
+          (fs.statSync(file).isDirectory() || !inProject(file))),
     })
-  )
+  })
 
   return Promise.all(promises)
 }

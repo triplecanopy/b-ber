@@ -49,6 +49,13 @@ Additional standards for this package:
   `env` for a render (TASK-177). Nothing here reads the project, or the
   working directory, when it is imported; `build-context.test.js` checks
   that. Do not add module-level state a build writes to.
+- **Reading a project writes nothing to it** (TASK-170). `loadProject` and
+  `createBuildContext` read a missing optional directory or file as empty: no
+  `_media` is no audio or video, the themes directory is searched whether or
+  not it exists, and a missing `toc.yml` makes the spine every Markdown file.
+  A navigation file config.yml names has to exist. `utils.ensure`, which
+  creates the source directories, is for the commands that edit a project
+  (`bber new`, `generate`, `theme`), never a build.
 - A command that is not a build (`bber new`, `generate`, `check`, `theme`)
   reads the working directory's config.yml with
   `resolveConfig(readConfig(process.cwd()))` and passes it on.

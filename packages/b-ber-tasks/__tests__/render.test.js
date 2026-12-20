@@ -209,14 +209,16 @@ describe('task: render', () => {
     expect(fs.existsSync(path.join(project.dist, 'OPS', 'text'))).toBe(false)
   })
 
-  test('rejects when the Markdown directory does not exist', async () => {
+  // It rejected with ENOENT until TASK-170, though a build had always
+  // created the directory first: a missing one reads as empty now
+  test('renders nothing when the Markdown directory does not exist', async () => {
     project = await createProject()
     await fs.remove(path.join(project.src, '_markdown'))
 
-    // The readdir failure is not caught: only the per-file chain is
     await expect(
       render(project.ctx, { spine: project.ctx.settings.spine })
-    ).rejects.toMatchObject({ code: 'ENOENT' })
+    ).resolves.toMatchObject({ figures: [], footnotes: [] })
+    expect(fs.existsSync(path.join(project.src, '_markdown'))).toBe(false)
   })
 
   test('passes a per-file failure to log.error and stops there', async () => {
