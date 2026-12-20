@@ -39,10 +39,21 @@ class Opf {
   ) {
     const manifestAndMetadata = new ManifestAndMetadata(ctx, { remoteAssets })
 
-    return Promise.all([
-      manifestAndMetadata.init(),
-      Navigation.init(ctx, navigation),
-    ])
+    // The navigation documents first, then the manifest: the manifest lists
+    // what is on disk and reads each file's properties, so toc.xhtml and
+    // toc.ncx must be written before it looks (#768)
+    return Navigation.init(ctx, navigation)
+      .then((navigationXML) =>
+        manifestAndMetadata
+          .init()
+          .then(
+            (manifestXML) =>
+              [manifestXML, navigationXML] as [
+                ManifestAndMetadataXML,
+                NavigationXML,
+              ]
+          )
+      )
       .then(Opf.createOpfPackageString)
       .then((contents) => Opf.writeOPF(ctx, contents))
       .catch((err) => {

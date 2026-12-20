@@ -604,43 +604,44 @@ describe('Opf.createOpf', () => {
     expect(contents).toContain('https://example.com/video.mp4')
   })
 
-  // DEFECT (#768): createOpf (src/opf/Opf.ts:31) runs ManifestAndMetadata.init and
-  // Navigation.init concurrently. The manifest is a directory scan of OPS,
-  // and toc.ncx and toc.xhtml are first created by Navigation's
-  // createEmptyNavDocuments, so nothing guarantees they exist when the scan
-  // runs. In a clean build the manifest can omit both: the spine's
-  // toc="_toc_ncx" then names no manifest item and the EPUB has no nav
-  // document. Here the nav documents are held back until the scan is done,
-  // one of the orders the two can run in.
-  test('can omit toc.ncx and toc.xhtml from the manifest (defect)', async () => {
+  // #768: createOpf ran ManifestAndMetadata.init and Navigation.init
+  // concurrently. The manifest is a scan of OPS, and Navigation creates and
+  // writes toc.ncx and toc.xhtml, so a scan that ran first left both out of a
+  // clean build's manifest: the spine's toc="_toc_ncx" named nothing and the
+  // EPUB had no nav document. Navigation now runs to the end before the scan
+  // starts. Here its documents are slowed down, which used to let the scan
+  // win, and must not
+  test('lists toc.ncx and toc.xhtml in the manifest however slowly they are written', async () => {
     project = await createProject({ toc: ['one'], metadata: METADATA })
     await scaffoldOps()
     await writeOps({ 'text/one.xhtml': '' })
 
-    const scan = ManifestAndMetadata.prototype.createManifestObjectFromAssets
-    let scanned
-    const scanDone = new Promise((resolve) => {
-      scanned = resolve
-    })
-    jest
-      .spyOn(ManifestAndMetadata.prototype, 'createManifestObjectFromAssets')
-      .mockImplementation(function scanThenSignal() {
-        return scan.call(this).then((files) => {
-          scanned()
-          return files
-        })
-      })
     const createEmpty = Navigation.createEmptyNavDocuments
     jest
       .spyOn(Navigation, 'createEmptyNavDocuments')
-      .mockImplementation((ctx) => scanDone.then(() => createEmpty(ctx)))
+      .mockImplementation((ctx) =>
+        new Promise((resolve) => setTimeout(resolve, 20)).then(() =>
+          createEmpty(ctx)
+        )
+      )
+    const scan = ManifestAndMetadata.prototype.createManifestObjectFromAssets
+    const seenAtScan = []
+    jest
+      .spyOn(ManifestAndMetadata.prototype, 'createManifestObjectFromAssets')
+      .mockImplementation(function recordThenScan() {
+        seenAtScan.push(
+          fs.existsSync(opsPath('toc.ncx')) &&
+            fs.existsSync(opsPath('toc.xhtml'))
+        )
+        return scan.call(this)
+      })
 
     await opf(project.ctx, opfInputs())
 
     const contents = await fs.readFile(opsPath('content.opf'), 'utf8')
-    expect(fs.existsSync(opsPath('toc.ncx'))).toBe(true)
-    expect(contents).not.toContain('href="toc.ncx"')
-    expect(contents).not.toContain('href="toc.xhtml"')
+    expect(seenAtScan).toEqual([true])
+    expect(contents).toContain('href="toc.ncx"')
+    expect(contents).toContain('href="toc.xhtml"')
     expect(contents).toContain('<spine toc="_toc_ncx">')
   })
 
