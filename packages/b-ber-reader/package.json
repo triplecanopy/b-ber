@@ -23,7 +23,7 @@
     "jest-environment-jsdom-global": "4.0.0",
     "nodemon": "2.0.22",
     "rimraf": "2.7.1",
-    "vite": "8.4.2"
+    "vite": "8.4.4"
   },
   "dependencies": {
     "react": "^19.3.1",
