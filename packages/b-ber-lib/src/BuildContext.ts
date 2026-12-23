@@ -3,6 +3,7 @@
 // passed down, to every task and to the library code they call. Never a
 // global (TASK-160, TASK-163, TASK-173).
 
+import log from '@canopycanopycanopy/b-ber-logger'
 import { type Config, resolveConfig } from './ConfigSchema'
 import {
   type BuildSettings,
@@ -44,7 +45,11 @@ export function createBuildContext(
 
 // Builds each target in turn, each in its own context. A failure stops the
 // run, as `bber build` always has; running targets concurrently, with every
-// target finishing, is TASK-166
+// target finishing, is TASK-166.
+//
+// Each target's build, creating its context included, runs in
+// `log.withTarget`, so that everything it logs is tagged with the target
+// (TASK-167) and the reporters can tell targets apart
 export function runBuild(
   project: Project,
   targets: string[],
@@ -54,9 +59,11 @@ export function runBuild(
   // the previous target has finished
   return targets.reduce<Promise<void>>(
     (previous, target) =>
-      previous.then(async () => {
-        await build(createBuildContext(project, target))
-      }),
+      previous.then(() =>
+        log.withTarget(target, async () => {
+          await build(createBuildContext(project, target))
+        })
+      ),
     Promise.resolve()
   )
 }

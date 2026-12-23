@@ -29,6 +29,16 @@ const LABEL_WIDTH = Math.max(
 // text: the label and the space after it
 const CONTINUATION_INDENT = ' '.repeat(LABEL_WIDTH + 1)
 
+// The gap between a target's name and what follows it, in every reporter
+const TARGET_GUTTER = '  '
+
+// A target's name padded to the column every line of a build of several
+// targets gives it: `epub    `, the width of the longest name in the build,
+// and the gutter. No name, for a message from outside any target's build
+// (preparing the build, the CLI), is a blank cell
+export const targetCell = (name: string | undefined, width: number): string =>
+  `${(name ?? '').padEnd(width)}${TARGET_GUTTER}`
+
 // Formats a byte count for the `{N}` placeholder: 1024 → "1.02 Kb"
 export function floatFormat(value: unknown): string {
   const n = Number(value)
@@ -98,8 +108,10 @@ export class Formatter {
     return composeMessage(args, this.colorEnabled ? this.decorate : undefined)
   }
 
-  // `[timestamp] label message`, the timestamp from LEVEL.info up
-  line(label: Label, message: string): string {
+  // `[timestamp] label message`, the timestamp from LEVEL.info up. With a
+  // `column`, the target's cell of a build of several targets (see
+  // `targetCell`), it goes between the label and the message
+  line(label: Label, message: string, column?: string): string {
     const [text, ...styles] = LABELS[label]
     let prefix = ''
 
@@ -111,7 +123,11 @@ export class Formatter {
     prefix +=
       this.decorate(text, ...styles) + ' '.repeat(LABEL_WIDTH - text.length)
 
-    return `${prefix} ${message}`
+    if (column === undefined) return `${prefix} ${message}`
+
+    // Continuation lines start under the message, past the column too
+    const indent = ' '.repeat(column.length)
+    return `${prefix} ${column}${message.replaceAll('\n', `\n${indent}`)}`
   }
 
   // The frames of a stack trace, without the line that has its message
@@ -128,12 +144,13 @@ export class Formatter {
     })
   }
 
-  // The lines `--summary` prints after a successful build
-  summary(data: DoneEvent): string[] {
+  // The lines `--summary` prints after a successful build, in the target's
+  // `column` when there is one
+  summary(data: DoneEvent, column?: string): string[] {
     const state = data.state as SummaryState
     const lines: string[] = []
     const add = (text: string, depth = 0) =>
-      lines.push(this.line('info', `${'  '.repeat(depth)}${text}`))
+      lines.push(this.line('info', `${'  '.repeat(depth)}${text}`, column))
     const heading = (text: string) => {
       lines.push('')
       add(this.decorate(text, 'blueBright'))

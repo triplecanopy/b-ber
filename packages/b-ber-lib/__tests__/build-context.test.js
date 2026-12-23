@@ -223,6 +223,33 @@ describe('navigation', () => {
   })
 })
 describe('runBuild', () => {
+  // The real logger's, so that the target is really looked up
+  const actual = jest.requireActual('@canopycanopycanopy/b-ber-logger')
+  const realLog = actual.default ?? actual
+
+  beforeEach(() => {
+    log.withTarget.mockImplementation((target, fn) =>
+      realLog.withTarget(target, fn)
+    )
+  })
+
+  it("runs each target's build tagged with the target", async () => {
+    await writeProject(root)
+    const project = loadProject(root)
+    const tags = []
+
+    await runBuild(project, ['epub', 'web'], async (context) => {
+      await nextTurn()
+      tags.push([context.target.name, realLog.target])
+    })
+
+    expect(tags).toEqual([
+      ['epub', 'epub'],
+      ['web', 'web'],
+    ])
+    expect(realLog.target).toBeUndefined()
+  })
+
   it('builds each target in turn, each in its own context', async () => {
     await writeProject(root)
     const project = loadProject(root)

@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks'
 import { EventEmitter } from 'node:events'
 import util from 'node:util'
 import { composeMessage } from './format'
@@ -13,6 +14,7 @@ import {
   type Reporter,
   type ReporterName,
   type ReporterSource,
+  type Tagged,
 } from './types'
 
 export { floatFormat, formatDuration } from './format'
@@ -23,6 +25,7 @@ export type {
   LoggerOptions,
   LogMessage,
   ReporterName,
+  Tagged,
 } from './types'
 
 // What `log.error` returns when it is given something other than an Error.
@@ -44,6 +47,13 @@ class ReportedError extends Error {
 // The logging methods are arrow-function properties rather than prototype
 // methods so that callers can pass them around unbound, as in
 // `promise.then(log.notice)`.
+//
+// Every event carries the target whose build emitted it (`target`), so that
+// targets built at once can be told apart (TASK-167). The pipeline runs each
+// target's build inside `log.withTarget(name, fn)`, and the logger looks the
+// target up from its own AsyncLocalStorage, so every call in that build's
+// async call tree is tagged, down to library code that never sees the build's
+// context. Code outside any target's build logs untagged.
 class Logger extends EventEmitter<LoggerEvents> implements ReporterSource {
   logLevel: number = LEVEL.warn
   boringOutput = false
@@ -58,7 +68,13 @@ class Logger extends EventEmitter<LoggerEvents> implements ReporterSource {
   taskWarnings = 0
   taskErrors = 0
 
+  // Times what runs outside any target's build. Each target has its own,
+  // from the moment `withTarget` enters its build
   private timer = new Timer()
+  private timers = new Map<string, Timer>()
+
+  // The target the running code is building, set by `withTarget`
+  private scope = new AsyncLocalStorage<{ target: string }>()
 
   // The errors `log.error` has reported, so that one which is rethrown and
   // reported again by an outer handler on its way up prints once
@@ -88,6 +104,20 @@ class Logger extends EventEmitter<LoggerEvents> implements ReporterSource {
       this.reporterName = options.reporter
       this.reporter = createReporter(options.reporter, this)
     }
+  }
+
+  // Runs `fn`, the build of `target`, with every event logged from it, and
+  // from whatever it calls or awaits, tagged with `target`. Returns what `fn`
+  // returns. Each call starts the target's timer afresh. Builds of different
+  // targets can run at once; two builds of one target at once share a tag
+  withTarget<T>(target: string, fn: () => T): T {
+    this.timers.set(target, new Timer())
+    return this.scope.run({ target }, fn)
+  }
+
+  // The target whose build the running code is part of, if any
+  get target(): string | undefined {
+    return this.scope.getStore()?.target
   }
 
   reset(): void {
@@ -128,7 +158,7 @@ class Logger extends EventEmitter<LoggerEvents> implements ReporterSource {
       this.reported.add(error)
     }
 
-    this.emit('failure', error)
+    this.emit('failure', error, this.tag({}))
     return error
   }
 
@@ -198,17 +228,29 @@ class Logger extends EventEmitter<LoggerEvents> implements ReporterSource {
   }
 
   start(task: unknown): void {
-    this.timer.start()
-    this.emit('begin', { task })
+    this.currentTimer.start()
+    this.emit('begin', this.tag({ task }))
   }
 
   stop(task: unknown): void {
-    const taskTime = this.timer.stop(util.format(task))
-    this.emit('end', { task, taskTime })
+    const taskTime = this.currentTimer.stop(util.format(task))
+    this.emit('end', this.tag({ task, taskTime }))
   }
 
   done({ state }: { state: unknown }): void {
-    this.emit('done', { state, ...this.timer.done() })
+    this.emit('done', this.tag({ state, ...this.currentTimer.done() }))
+  }
+
+  private get currentTimer(): Timer {
+    const { target } = this
+    return (target !== undefined && this.timers.get(target)) || this.timer
+  }
+
+  // The event, with the target when there is one. Untagged events have no
+  // `target` key at all, as before targets were tagged
+  private tag<E extends object>(event: E): E & Tagged {
+    const { target } = this
+    return target === undefined ? event : { ...event, target }
   }
 
   private onBegin = ({ task }: { task: unknown }): void => {
@@ -218,7 +260,7 @@ class Logger extends EventEmitter<LoggerEvents> implements ReporterSource {
   }
 
   private message(message: LogMessage): void {
-    this.emit('message', message)
+    this.emit('message', this.tag(message))
   }
 
   private reportOne(args: unknown[]): Error {

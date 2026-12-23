@@ -10,7 +10,7 @@
 | ------------------------------- | ---------------------------------------------------------------------------------------------- |
 | `src/Project.ts`                | Reads a project explicitly: `loadProject`, its loaders, and `readConfig`/`parseConfig`, which migrate, check and report a config file |
 | `src/Target.ts`                 | The seven targets: each one's `features`, which render code branches on, and the figure template table it uses |
-| `src/BuildContext.ts`           | One build of one target (`createBuildContext`, `runBuild`), passed to every task |
+| `src/BuildContext.ts`           | One build of one target (`createBuildContext`, `runBuild`), passed to every task. `runBuild` runs each target in `log.withTarget`, which tags what it logs (TASK-167) |
 | `src/ConfigSchema.ts`           | The one declaration of config.yml: the `Config` type, defaults, checks, layering (`resolveConfig`, `mergeConfig`) and the CLI's flags |
 | `src/ConfigMigration.ts`        | `migrateConfig`: maps config.yml's old keys to the new ones, with a warning each; `migrateNavigation`: the `<target>.yml` files |
 | `src/Spine.ts`                  | Reads a target's navigation file (`toc.yml` by default); builds nested + flattened page-flow   |
