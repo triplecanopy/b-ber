@@ -10,10 +10,6 @@ jest.mock('../src/YamlAdaptor', () => ({
   load: jest.fn(() => []),
 }))
 
-jest.mock('glob', () => ({
-  sync: jest.fn(() => []),
-}))
-
 const OPTIONS = {
   src: '/fake',
   dist: 'project-epub',
@@ -21,13 +17,9 @@ const OPTIONS = {
 }
 
 describe('Spine', () => {
-  let glob
-
   beforeEach(() => {
     jest.clearAllMocks()
-    // eslint-disable-next-line global-require
-    glob = require('glob')
-    glob.sync.mockReturnValue([])
+    jest.spyOn(fs, 'globSync').mockReturnValue([])
     YamlAdaptor.load.mockReturnValue([])
     // The navigation file exists; nothing else is read from disk
     jest
@@ -41,7 +33,7 @@ describe('Spine', () => {
   it('reads a missing navigation file as empty, so the spine is every Markdown file', () => {
     fs.existsSync.mockReturnValue(false)
     YamlAdaptor.load.mockReturnValue(['never read'])
-    glob.sync.mockReturnValue(['/fake/_markdown/a.md', '/fake/_markdown/b.md'])
+    fs.globSync.mockReturnValue(['a.md', 'b.md'])
 
     const spine = new Spine(OPTIONS)
 
@@ -147,10 +139,7 @@ describe('Spine', () => {
 
   it('create() appends files from disk not declared in YAML', () => {
     YamlAdaptor.load.mockReturnValue(['chapter-01'])
-    glob.sync.mockReturnValue([
-      '/fake/_markdown/chapter-01.md',
-      '/fake/_markdown/chapter-02.md',
-    ])
+    fs.globSync.mockReturnValue(['chapter-01.md', 'chapter-02.md'])
     const spine = new Spine(OPTIONS)
     expect(spine.entries).toContain('chapter-02')
     expect(spine.entries).toHaveLength(2)
@@ -158,7 +147,7 @@ describe('Spine', () => {
 
   it('create() does not duplicate files already in YAML', () => {
     YamlAdaptor.load.mockReturnValue(['chapter-01'])
-    glob.sync.mockReturnValue(['/fake/_markdown/chapter-01.md'])
+    fs.globSync.mockReturnValue(['chapter-01.md'])
     const spine = new Spine(OPTIONS)
     const chapterCount = spine.entries.filter((e) => e === 'chapter-01').length
     expect(chapterCount).toBe(1)
@@ -168,6 +157,8 @@ describe('Spine', () => {
 // What the spine, the build's append to the navigation file and `bber toc`
 // share (TASK-171)
 describe('the navigation comparison', () => {
+  afterEach(() => jest.restoreAllMocks())
+
   const NESTED = [
     'toc',
     { intro: { linear: false } },
@@ -200,13 +191,11 @@ describe('the navigation comparison', () => {
     })
   })
 
-  it('markdownPages() names the files in _markdown, in the order glob finds them', () => {
-    // eslint-disable-next-line global-require
-    const glob = require('glob')
-    glob.sync.mockReturnValue(['/p/_markdown/a.md', '/p/_markdown/b-c.md'])
-    expect(markdownPages('/p')).toEqual(['a', 'b-c'])
-    expect(glob.sync).toHaveBeenCalledWith(
-      expect.stringMatching(/\/p\/_markdown\/\*\.md$/)
-    )
+  // glob 7 sorted with localeCompare, so case does not group the names as a
+  // byte sort would; fs.globSync returns directory order (TASK-197)
+  it('markdownPages() names the files in _markdown, in localeCompare order', () => {
+    jest.spyOn(fs, 'globSync').mockReturnValue(['b-c.md', 'Z.md', 'a.md'])
+    expect(markdownPages('/p')).toEqual(['a', 'b-c', 'Z'])
+    expect(fs.globSync).toHaveBeenCalledWith('*.md', { cwd: '/p/_markdown' })
   })
 })
