@@ -771,6 +771,20 @@ Before marking any task complete:
 parent against GitHub. It needs a token, so it is not part of `npm test`; it runs
 daily via `.github/workflows/task-hierarchy.yml` and can be run by hand any time.
 
+**Verify with the repo's tests, not the GitLab projects.** The publication
+projects outside the repo (`gitlab-projects/`) are not a test suite. Don't
+build, render or read them to check a change: building them all takes hours
+of CPU and overheats the machine, and nothing checks it again later. A case
+worth checking belongs in a unit test or in a fixture in
+`packages/b-ber-testing`, where it keeps being checked. If a change needs a
+case no test or fixture covers, add one. Use the projects only for research
+the user has asked for, such as surveying how many projects use a key.
+(Decided 2026-12-23. TASK-196 moves the cases earlier corpus runs caught
+into fixtures.)
+
+Run heavy commands at low priority on a laptop: `nice -n 19 taskpolicy -b
+npm run build`, and likewise for `npm test` and Playwright.
+
 **Changing build output.** The e2e suite's golden-output test (TASK-152)
 compares every file of the kitchen-sink fixture's epub, web, reader and sample
 builds with a committed snapshot. A change that alters output fails it. If the
