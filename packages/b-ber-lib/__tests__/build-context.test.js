@@ -99,6 +99,30 @@ describe('createBuildContext', () => {
     expect(context.target.name).toBe('epub')
     expect(context.config.dist).toBe('out')
     expect(context.settings.dist).toBe('out-epub')
+    // Not staged: the packaged file goes to the working directory
+    expect(context.settings.packages).toBe(process.cwd())
+    expect(context.settings.staging).toBeUndefined()
+  })
+
+  // TASK-166: a build in a run writes into its own staging directory, under
+  // `<dist>/.work/`, with the tree under the name it will have, and the
+  // packaged file beside it
+  it('stages a build that is part of a run', async () => {
+    await writeProject(root)
+    const project = loadProject(root, { dist: 'out' })
+    const context = createBuildContext(project, 'epub', { run: 'r1' })
+
+    expect(context.settings).toMatchObject({
+      dist: path.join('out', '.work', 'epub-r1', 'out-epub'),
+      packages: path.join('out', '.work', 'epub-r1'),
+      staging: {
+        dir: path.join('out', '.work', 'epub-r1'),
+        dist: 'out-epub',
+        packages: process.cwd(),
+      },
+    })
+    // Every page of the spine is read from where the build writes it
+    expect(context.settings.spine.dist).toBe(context.settings.dist)
   })
 
   it("resolves the config with the target's section", async () => {
@@ -250,7 +274,7 @@ describe('runBuild', () => {
     expect(realLog.target).toBeUndefined()
   })
 
-  it('builds each target in turn, each in its own context', async () => {
+  it('builds every target at once by default, each in its own context', async () => {
     await writeProject(root)
     const project = loadProject(root)
     const order = []
@@ -261,21 +285,142 @@ describe('runBuild', () => {
       order.push(`end ${context.target.name}`)
     })
 
+    expect(order).toEqual(['start epub', 'start web', 'end epub', 'end web'])
+  })
+
+  it('builds at most `concurrency` targets at once, in the order given', async () => {
+    await writeProject(root)
+    const project = loadProject(root)
+    let running = 0
+    let most = 0
+    const started = []
+
+    await runBuild(
+      project,
+      ['web', 'epub', 'reader', 'sample', 'xml'],
+      async (context) => {
+        started.push(context.target.name)
+        running += 1
+        most = Math.max(most, running)
+        await nextTurn()
+        await nextTurn()
+        running -= 1
+      },
+      { concurrency: 2 }
+    )
+
+    expect(most).toBe(2)
+    expect(started).toEqual(['web', 'epub', 'reader', 'sample', 'xml'])
+  })
+
+  it('builds one target after another with a concurrency of 1', async () => {
+    await writeProject(root)
+    const project = loadProject(root)
+    const order = []
+
+    await runBuild(
+      project,
+      ['epub', 'web'],
+      async (context) => {
+        order.push(`start ${context.target.name}`)
+        await nextTurn()
+        order.push(`end ${context.target.name}`)
+      },
+      { concurrency: 1 }
+    )
+
     expect(order).toEqual(['start epub', 'end epub', 'start web', 'end web'])
   })
 
-  it('stops at the first failure', async () => {
+  it('caps the default at the machine’s parallelism', async () => {
+    await writeProject(root)
+    const project = loadProject(root)
+    const cpus = jest.spyOn(os, 'availableParallelism').mockReturnValue(2)
+    let running = 0
+    let most = 0
+
+    await runBuild(project, ['epub', 'web', 'reader'], async () => {
+      running += 1
+      most = Math.max(most, running)
+      await nextTurn()
+      running -= 1
+    })
+    cpus.mockRestore()
+
+    expect(most).toBe(2)
+  })
+
+  it('builds a target named twice once', async () => {
     await writeProject(root)
     const project = loadProject(root)
     const built = []
 
+    await runBuild(project, ['epub', 'web', 'epub'], async (context) => {
+      built.push(context.target.name)
+    })
+
+    expect(built).toEqual(['epub', 'web'])
+  })
+
+  it('stages each build under the run it is given', async () => {
+    await writeProject(root)
+    const project = loadProject(root)
+    const staged = []
+
+    await runBuild(
+      project,
+      ['epub', 'web'],
+      async (context) => {
+        staged.push(context.settings.staging.dir)
+      },
+      { run: 'r1' }
+    )
+
+    expect(staged).toEqual([
+      path.join('project', '.work', 'epub-r1'),
+      path.join('project', '.work', 'web-r1'),
+    ])
+  })
+
+  // TASK-160: a failing target does not stop the others. Every target runs to
+  // the end; the run rejects with the first failure once all have finished
+  it('builds every target when one fails, then rejects with the first failure', async () => {
+    await writeProject(root)
+    const project = loadProject(root)
+    const finished = []
+    const first = new Error('epub failed')
+    const second = new Error('reader failed')
+
+    const run = runBuild(
+      project,
+      ['epub', 'web', 'reader'],
+      async (context) => {
+        const { name } = context.target
+        await nextTurn()
+        if (name === 'epub') throw first
+        await nextTurn()
+        if (name === 'reader') throw second
+        finished.push(name)
+      },
+      { concurrency: 1 }
+    )
+
+    await expect(run).rejects.toBe(first)
+    expect(finished).toEqual(['web'])
+  })
+
+  it('rejects with the failure that came first, not the first target’s', async () => {
+    await writeProject(root)
+    const project = loadProject(root)
+    const early = new Error('web failed early')
+
     await expect(
       runBuild(project, ['epub', 'web'], async (context) => {
-        built.push(context.target.name)
-        throw new Error('boom')
+        if (context.target.name === 'web') throw early
+        await nextTurn()
+        throw new Error('epub failed late')
       })
-    ).rejects.toThrow('boom')
-    expect(built).toEqual(['epub'])
+    ).rejects.toBe(early)
   })
 })
 

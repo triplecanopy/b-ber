@@ -1,4 +1,4 @@
-export type { BuildContext } from './BuildContext'
+export type { BuildContext, RunOptions } from './BuildContext'
 export { createBuildContext, runBuild } from './BuildContext'
 export { migrateConfig, migrateNavigation } from './ConfigMigration'
 export type {
@@ -64,12 +64,17 @@ export type {
   MediaMap,
   Metadata,
   Project,
+  Staging,
 } from './Project'
 export {
   loadProject,
   parseConfig,
+  randomHash,
   readConfig,
   readNavigation,
+  stagingDirectory,
+  WORK_DIRECTORY,
+  workDirectory,
 } from './Project'
 export type { NavigationEntry } from './Spine'
 export {

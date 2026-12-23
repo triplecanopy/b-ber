@@ -10,7 +10,7 @@
 | ------------------------------- | ---------------------------------------------------------------------------------------------- |
 | `src/Project.ts`                | Reads a project explicitly: `loadProject`, its loaders, and `readConfig`/`parseConfig`, which migrate, check and report a config file |
 | `src/Target.ts`                 | The seven targets: each one's `features`, which render code branches on, and the figure template table it uses |
-| `src/BuildContext.ts`           | One build of one target (`createBuildContext`, `runBuild`), passed to every task. `runBuild` runs each target in `log.withTarget`, which tags what it logs (TASK-167) |
+| `src/BuildContext.ts`           | One build of one target (`createBuildContext`, staged when given a run), passed to every task. `runBuild` builds the targets at once, up to `concurrency`, each in `log.withTarget`, which tags what it logs (TASK-167); a failure stops none of the others, and the run rejects with the first once all have finished (TASK-166) |
 | `src/ConfigSchema.ts`           | The one declaration of config.yml: the `Config` type, defaults, checks, layering (`resolveConfig`, `mergeConfig`) and the CLI's flags |
 | `src/ConfigMigration.ts`        | `migrateConfig`: maps config.yml's old keys to the new ones, with a warning each; `migrateNavigation`: the `<target>.yml` files |
 | `src/Spine.ts`                  | Reads a target's navigation file (`toc.yml` by default); builds nested + flattened page-flow   |
@@ -49,6 +49,21 @@ Additional standards for this package:
   `env` for a render (TASK-177). Nothing here reads the project, or the
   working directory, when it is imported; `build-context.test.js` checks
   that. Do not add module-level state a build writes to.
+- **A build in a run is staged** (TASK-166). `createBuildContext(project,
+  target, { run })` points the build's `settings.dist` at
+  `<dist>/.work/<target>-<run>/<dist>-<target>`, and `settings.packages`,
+  where the packaged file is written, at the staging directory beside it;
+  `settings.staging` says where both go once the build succeeds (the paths of
+  today's layout). Without `run`, `dist` is `<dist>-<target>` and `packages`
+  the working directory, as before. b-ber-tasks' `publish` does the moving.
+  TASK-169 changes where the output goes (`<dist>/<target>/`), not the
+  staging: `stagingDirectory` and `workDirectory` stay as they are.
+- **`runBuild` runs targets at once** (TASK-166). By default every target,
+  up to `os.availableParallelism()`; `concurrency: 1` one after another. A
+  target named twice is built once. Every target that starts runs to the end,
+  and the run rejects with the first failure, in the order they happened,
+  which the build reported already. Nothing a build writes may be shared
+  with another target's: see b-ber-tasks' AGENTS.md.
 - **Reading a project writes nothing to it** (TASK-170). `loadProject` and
   `createBuildContext` read a missing optional directory or file as empty: no
   `_media` is no audio or video, the themes directory is searched whether or
