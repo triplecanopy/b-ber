@@ -3,8 +3,7 @@ import type { RootState } from './types'
 type Listener = () => void
 
 export type StatePatch =
-  | Partial<RootState>
-  | ((state: RootState) => Partial<RootState>)
+  Partial<RootState> | ((state: RootState) => Partial<RootState>)
 
 export interface ReaderStore {
   getSnapshot: () => RootState
