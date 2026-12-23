@@ -52,6 +52,9 @@ alongside directive markup.</p>
 </subchapter>
 </section>
 <pagebreak></pagebreak><section class="bodymatter chapter"><h1>Chapter Two</h1>
+<p>This chapter's notes continue the book's numbering.<a class="footnote-ref" href="notes.xhtml#fn-a-{id:10}">2</a>
+ Under <code>footnotes: numbering: book</code> they follow chapter one's, so they are 2 and 3.<a class="footnote-ref" href="notes.xhtml#fn-b-{id:11}">3</a>
+</p>
 <subchapter class="subchapter bodymatter chapter"><h2>Dialogue</h2>
 <dialogue class=" dialogue"><p><strong>Speaker A:</strong> Hello, world.</p>
 <p><strong>Speaker B:</strong> Hello back.</p>
@@ -87,6 +90,10 @@ alongside directive markup.</p>
 </subchapter>
 </section>
 <pagebreak></pagebreak><section class="bodymatter chapter"><h1>Chapter Three</h1>
+<p>Two more notes, the fourth and fifth of the book.<a class="footnote-ref" href="notes.xhtml#fn-a-{id:12}">4</a>
+ A build that numbered
+them from another target's count would number them higher.<a class="footnote-ref" href="notes.xhtml#fn-b-{id:13}">5</a>
+</p>
 <subchapter class="subchapter bodymatter chapter"><h2>Audio</h2>
 <div class="figure__small figure__small--landscape"><figure><a href="figure-ch-03-audio-01.xhtml#ch-03-audio-01"><img href="file://{fixture}/_builds-xml/OPS/images/placeholder-landscape.png"></img>
 </a>
@@ -293,6 +300,26 @@ alongside directive markup.</p>
 <pagebreak></pagebreak><section class="footnotes break-after"><h1>
 Kitchen Sink Chapter 01</h1>
 <ol class="footnotes"><li class="footnote"><p>This is a footnote attached to the first sentence of section one.<span class="hidden-backlink"><a href="kitchen-sink-chapter-01.xhtml#fnref-1-{id:9}">↵</a>
+</span></p>
+</li>
+</ol>
+</section>
+<section class="footnotes break-after"><h1>
+Kitchen Sink Chapter 02</h1>
+<ol class="footnotes"><li class="footnote"><p>The first note of chapter two, the second of the book.<span class="hidden-backlink"><a href="kitchen-sink-chapter-02.xhtml#fnref-a-{id:10}">↵</a>
+</span></p>
+</li>
+<li class="footnote"><p>The second note of chapter two, the third of the book.<span class="hidden-backlink"><a href="kitchen-sink-chapter-02.xhtml#fnref-b-{id:11}">↵</a>
+</span></p>
+</li>
+</ol>
+</section>
+<section class="footnotes break-after"><h1>
+Kitchen Sink Chapter 03</h1>
+<ol class="footnotes"><li class="footnote"><p>The first note of chapter three, the fourth of the book.<span class="hidden-backlink"><a href="kitchen-sink-chapter-03.xhtml#fnref-a-{id:12}">↵</a>
+</span></p>
+</li>
+<li class="footnote"><p>The second note of chapter three, the fifth of the book.<span class="hidden-backlink"><a href="kitchen-sink-chapter-03.xhtml#fnref-b-{id:13}">↵</a>
 </span></p>
 </li>
 </ol>

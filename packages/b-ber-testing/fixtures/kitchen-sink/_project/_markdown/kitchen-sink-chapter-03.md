@@ -7,6 +7,9 @@ type: bodymatter
 
 # Chapter Three
 
+Two more notes, the fourth and fifth of the book.[^a] A build that numbered
+them from another target's count would number them higher.[^b]
+
 ::: subchapter:ch-03-section-01
 
 ## Audio
@@ -38,3 +41,7 @@ A Vimeo embed.
 ::: exit:ch-03-section-03
 
 ::: exit:kitchen-sink-chapter-03
+
+[^a]: The first note of chapter three, the fourth of the book.
+
+[^b]: The second note of chapter three, the fifth of the book.
