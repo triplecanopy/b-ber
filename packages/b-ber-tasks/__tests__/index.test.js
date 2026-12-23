@@ -21,14 +21,17 @@ describe('b-ber-tasks', () => {
     expect(tasks[name]).toBeFunction()
   })
 
-  // `build` builds a target, `step` runs one of its steps, and `serve`
-  // builds one; the others are the commands' own tasks
+  // `buildTargets` runs a build of several targets (`prepare`, then each
+  // target's `build`, staged, then `publish` or `settle`), `step` runs one of
+  // a build's steps, and `serve` builds one; the others are the commands' own
+  // tasks
   test('exports every task, and what runs them', () => {
     const { targetNames: names, ...functions } = tasks
     expect(Object.keys(functions).sort()).toEqual(
       [
         ...steps,
         'build',
+        'buildTargets',
         'coverImage',
         'deploy',
         'generate',
@@ -36,8 +39,13 @@ describe('b-ber-tasks', () => {
         'isGeneratedCover',
         'metadataWithCover',
         'navigationFiles',
+        'prepare',
+        'prepareDirectory',
+        'publish',
+        'runId',
         'saveCover',
         'serve',
+        'settle',
         'step',
         'targetSteps',
         'toc',

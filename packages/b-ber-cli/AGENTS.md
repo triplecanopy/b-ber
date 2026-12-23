@@ -16,7 +16,7 @@ appropriate task from `b-ber-tasks`, in a build context.
 | `src/index.ts`              | Binary entry point: `--version`, configures the logger, installs the exit handlers, then loads `app.ts` |
 | `src/app.ts`                | Wires yargs commands and defines the custom help message          |
 | `src/commands/index.ts`     | Re-exports all command modules                                    |
-| `src/commands/build.ts`     | `bber build` — runs b-ber-tasks' `build` for each target, each in its own context. Creates nothing in the project (TASK-170) |
+| `src/commands/build.ts`     | `bber build` — runs b-ber-tasks' `buildTargets`: the formats named, each once, built at once (`--concurrency=N` to limit), each in its own staged context. Creates nothing in the project (TASK-170, TASK-166) |
 | `src/commands/new.ts`       | `bber new` — scaffolds a new project via `b-ber-tasks/init`       |
 | `src/commands/generate.ts`  | `bber generate` — creates a chapter file                          |
 | `src/commands/serve.ts`     | `bber serve` — starts a local preview server                      |
@@ -86,10 +86,14 @@ from `src/lib/arguments.ts` (issue 741, TASK-159):
   argument: Project`.
 - **`build`: `knownFormats`**, global, so that it also runs in the format
   sub-command that matched (`bber build epub ebup`). Several known formats
-  are allowed and build in turn. `build`'s command string has **no
+  are allowed and build at once; one named twice builds once. `build`'s
+  command string has **no
   positional** for this reason: a positional would take the first unknown
   word out of `argv._`, and the handler would build every format. Its usage
   line lists the formats from b-ber-tasks' `targetNames` instead.
+- **`build`: `positiveConcurrency`**: `--concurrency` is a whole number of 1 or
+  more. It is a flag only, never a config key, and is kept out of the config
+  overrides, as `--no-compile` is.
 
 A check that returns a message is a usage error. yargs passes that message to
 the fail handler as the error too, so `fail` treats only an `Error` as a
@@ -134,12 +138,17 @@ npm run typecheck  # tsc --noEmit type check without building
 This package follows the monorepo-wide standards in the root AGENTS.md.
 Additional standards for this package:
 
-- **`bber build` reads the project with `loadProject` and runs each target in
-  its own `BuildContext` (`runBuild`)** (TASK-163). The `--config` file and the
-  flags are migrated and checked against b-ber-lib's config schema
-  (`configOverrides`), each value announced once, and passed to `loadProject`
-  as overrides, so they apply before anything reads the project. Each target's
-  build is b-ber-tasks' `build(ctx)` (TASK-165).
+- **`bber build` reads the project with `loadProject` and builds it with
+  b-ber-tasks' `buildTargets`** (TASK-163, TASK-166), which prepares the run
+  once and builds every target in its own `BuildContext`, through b-ber-lib's
+  `runBuild`: at once by default, `--concurrency=N` at most N at a time. A
+  failing target stops none of the others; the handler gets the first failure
+  once every target has finished, already reported, so the exit is 1 and
+  nothing prints twice. The `--config` file and the flags are migrated and
+  checked against b-ber-lib's config schema (`configOverrides`), each value
+  announced once, and passed to `loadProject` as overrides, so they apply
+  before anything reads the project. Each target's build is b-ber-tasks'
+  `build(ctx, shared)` (TASK-165).
 - **A command that runs one build task on its own** (`bber opf`, `bber
   cover`) runs it with `inBuildContext(target, fn)` from `src/lib/context.ts`:
   every build task takes the context as its first argument.

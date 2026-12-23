@@ -7,6 +7,9 @@ type: bodymatter
 
 # Chapter Two
 
+This chapter's notes continue the book's numbering.[^a] Under `footnotes:
+numbering: book` they follow chapter one's, so they are 2 and 3.[^b]
+
 ::: subchapter:ch-02-section-01
 
 ## Dialogue
@@ -58,3 +61,7 @@ An embedded iframe.
 ::: exit:ch-02-section-04
 
 ::: exit:kitchen-sink-chapter-02
+
+[^a]: The first note of chapter two, the second of the book.
+
+[^b]: The second note of chapter two, the third of the book.

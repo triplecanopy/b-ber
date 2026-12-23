@@ -10,14 +10,13 @@ import fs from 'fs-extra'
 import findIndex from 'lodash/findIndex'
 import isPlainObject from 'lodash/isPlainObject'
 import isString from 'lodash/isString'
-import { bookMetadata, dist } from '../context'
+import { bookMetadata, packageDir, published } from '../context'
 
 const fileExtension = '.xhtml'
 
 const writeXML = (ctx: BuildContext, str: string) => {
-  const cwd = process.cwd()
   const uuid = bookMetadata(ctx, 'identifier')
-  const filePath = path.join(cwd, `${uuid}.xml`)
+  const filePath = path.join(packageDir(ctx), `${uuid}.xml`)
   return fs.writeFile(filePath, str, 'utf8')
 }
 
@@ -38,18 +37,20 @@ const parseHTMLFiles = (ctx: BuildContext, files: string[]) =>
       }, [])
       .join('<pagebreak></pagebreak>')
 
+    // The document names the images and media by where they will be once
+    // the build is in place, not where a staged build writes them (TASK-166)
     const parser = new HtmlToXmlParser({
       content,
       onEndCallback: resolve,
-      images: dist(ctx).images,
-      media: dist(ctx).media,
+      images: published(ctx).images,
+      media: published(ctx).media,
     })
     parser.parse()
   })
 
 // Joins the book's pages, in spine order with the figure pages after the
 // figures titlepage, into one InDesign XML document, `<identifier>.xml`, in
-// the working directory
+// the build's package directory (the working directory, once in place)
 const xml = (
   ctx: BuildContext,
   { spine, loi }: { spine: Spine; loi: SpineItem[] }

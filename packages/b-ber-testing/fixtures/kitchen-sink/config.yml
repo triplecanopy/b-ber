@@ -3,6 +3,10 @@ src: _project
 dist: _builds
 ibooks_specified_fonts: false
 theme: b-ber-theme-serif
+# Numbered across the book, so that a build of several targets at once
+# would show a footnote counter one shared with another (TASK-166)
+footnotes:
+  numbering: book
 themes_directory: ./themes
 base_url: /
 base_path: /

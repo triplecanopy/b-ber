@@ -14,6 +14,17 @@ jest.mock('@canopycanopycanopy/b-ber-logger')
 // given.
 jest.mock('../src/targets', () => ({ build: jest.fn() }))
 
+// Each rebuild is a run, which prepares the cover first (run.test.js). The
+// projects here list none, and drawing one takes seconds
+jest.mock('../src/cover', () => ({
+  ...jest.requireActual('../src/cover'),
+  coverImage: jest.fn(async () => ({
+    entry: 'cover.jpg',
+    file: '/cover.jpg',
+    generated: false,
+  })),
+}))
+
 // The task creates its server when it is imported, so the fake is built in
 // the factory, and `create` hands every caller the same one
 jest.mock('browser-sync', () => {
@@ -47,6 +58,8 @@ const setup = async (target, options = {}) => {
 }
 
 beforeEach(() => {
+  // The real tag, so that runBuild runs the build it is given
+  log.withTarget.mockImplementation((_target, fn) => fn())
   builds = []
   build.mockImplementation((ctx) => {
     const { web, reader } = ctx.config
@@ -158,6 +171,10 @@ describe('task: serve', () => {
     await serve({ build: 'web' })
     jest.useFakeTimers()
     const [{ fn: onChange }] = initOptions().files
+    // The rebuild finishes on the file system's time, not the fake clock's
+    const reloaded = new Promise((resolve) =>
+      mockBrowserSync.reload.mockImplementationOnce(resolve)
+    )
 
     onChange()
     onChange()
@@ -166,6 +183,7 @@ describe('task: serve', () => {
 
     // Debounced by half a second
     await jest.advanceTimersByTimeAsync(500)
+    await reloaded
 
     expect(builds).toHaveLength(2)
     expect(builds[1].build).toBe('web')
@@ -177,6 +195,23 @@ describe('task: serve', () => {
     const [[first], [second]] = build.mock.calls
     expect(second).not.toBe(first)
     expect(second.settings).not.toBe(first.settings)
+  })
+
+  // TASK-166: a rebuild is staged, as `bber build` is, so the server goes on
+  // serving the last good build while one runs, and after one fails
+  test('stages each build, and serves where it is published', async () => {
+    await setup('web')
+    await serve({ build: 'web' })
+
+    const [[ctx]] = build.mock.calls
+    expect(ctx.settings.staging).toEqual({
+      dir: expect.stringMatching(/^project\/\.work\/web-\w+$/),
+      dist: 'project-web',
+      packages: process.cwd(),
+    })
+    expect(initOptions().server.baseDir).toBe(
+      path.resolve(ctx.settings.staging.dist)
+    )
   })
 
   // The server root and the watched files used to be fixed paths,

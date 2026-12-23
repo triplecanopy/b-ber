@@ -10,9 +10,11 @@
 // hashed before and after: every directory and every file's bytes. The only
 // paths a build may add are its output, `_builds-<target>/`, and its packaged
 // file in the project root (`<identifier>.epub`, `<uuid>.xml`, …), which
-// TASK-169 moves under the output directory. mobi and pdf fail without
-// Calibre, after they have written everything else, so the check covers them
-// too: a failed build must not touch the project either.
+// TASK-169 moves under the output directory, and, for a build that fails,
+// what it built, kept in its staging directory under `_builds/.work/`
+// (TASK-166). mobi and pdf fail here, mobi at kitchen-sink's figures and pdf
+// without Calibre, so the check covers failed builds too: a failed build
+// must not touch the project either.
 
 import crypto from 'node:crypto'
 import fs from 'node:fs'
@@ -41,7 +43,18 @@ const snapshot = (root: string, prefix = ''): string[] =>
 // the build replaces (globalSetup builds the reader in the fixture itself)
 const isOutput = (target: string, line: string) =>
   line.startsWith(`_builds-${target}/`) ||
-  /^[^/]+\.(epub|mobi|pdf|xml) {2}/.test(line)
+  /^[^/]+\.(epub|mobi|pdf|xml) {2}/.test(line) ||
+  line === '_builds/' ||
+  line === '_builds/.work/' ||
+  line.startsWith(`_builds/.work/${target}-`)
+
+// Where a failed build of `target` kept what it built (TASK-166)
+const kept = (root: string, target: string) => {
+  const work = path.join(root, '_builds', '.work')
+  return fs.existsSync(work)
+    ? fs.readdirSync(work).filter((name) => name.startsWith(`${target}-`))
+    : []
+}
 
 // The project less what a build of `target` writes
 const source = (root: string, target: string) =>
@@ -53,7 +66,10 @@ const source = (root: string, target: string) =>
 // TASK-170. Copied along, they would hide a build creating them again
 const asCommitted = (dir: string) => {
   for (const name of fs.readdirSync(dir)) {
-    if (/^_builds-|\.(epub|mobi|pdf|xml)$/.test(name) || name === 'themes') {
+    if (
+      /^_builds(-|$)|\.(epub|mobi|pdf|xml)$/.test(name) ||
+      name === 'themes'
+    ) {
       fs.rmSync(path.join(dir, name), { recursive: true, force: true })
     }
   }
@@ -90,11 +106,15 @@ for (const variant of ['as it is', 'bare'] as const) {
         const before = source(fixtureCopy, target)
 
         const result = runBber(['build', target], fixtureCopy)
-        // It ran to the end, or failed only in packaging (EPUBCheck on
-        // kitchen-sink's iframe figure, TASK-056; no Calibre for mobi and pdf)
+        // It ran to the end, or failed only once it had written its packaged
+        // file (EPUBCheck on kitchen-sink's iframe figure, TASK-056), which
+        // puts its output in place; or it failed before, and kept what it
+        // built in its staging directory (mobi, pdf)
+        const output = result.stdout + result.stderr
         expect(
-          fs.existsSync(path.join(fixtureCopy, `_builds-${target}`)),
-          result.stdout + result.stderr
+          fs.existsSync(path.join(fixtureCopy, `_builds-${target}`)) ||
+            kept(fixtureCopy, target).length === 1,
+          output
         ).toBe(true)
 
         expect(source(fixtureCopy, target)).toEqual(before)

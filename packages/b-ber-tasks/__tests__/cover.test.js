@@ -33,7 +33,12 @@ const LONG_DESCRIPTION = 'About the book. '.repeat(20).trim()
 // the build's context when it runs. Both used to be read once, when the
 // module was imported. The path is relative to the working directory, so the
 // tests run from inside the project, as the CLI does.
-const { default: cover, metadataWithCover, saveCover } = require('../src/cover')
+const {
+  default: cover,
+  coverImage,
+  metadataWithCover,
+  saveCover,
+} = require('../src/cover')
 
 let project
 
@@ -57,6 +62,12 @@ const setup = async ({ build = 'epub', metadata = METADATA } = {}) => {
   project.ctx.project.metadata = readMetadata(project.src)
 }
 
+// Where the run prepares what its targets share (run.js's `prepare`)
+const prepareDir = () => path.join(project.root, 'project', '.work', 'prepare')
+// The cover the run prepares, then the build's cover step, as a run has them
+const prepareCover = () => coverImage(project.ctx, prepareDir())
+const buildCover = async () => cover(project.ctx, await prepareCover())
+
 const images = () => fs.readdir(path.join(project.src, '_images'))
 const buildImages = () => fs.readdir(path.join(project.dist, 'OPS', 'images'))
 const coverXhtml = () => path.join(project.dist, 'OPS', 'text', 'cover.xhtml')
@@ -74,9 +85,10 @@ describe('task: cover', () => {
   // Generating the image takes a couple of seconds, so one test checks
   // everything a generated cover produces. Before TASK-170 the build saved
   // it into `_images`, deleted the covers it had generated there before, and
-  // added it to metadata.yml
+  // added it to metadata.yml. Since TASK-166 the run generates it once, into
+  // its working directory, and each target's cover step copies it
   test(
-    'with no cover in metadata.yml, generates one into the build, and writes nothing to the project',
+    'with no cover in metadata.yml, the run generates one, each build copies it, and nothing is written to the project',
     async () => {
       await setup()
       // Left by an earlier version's build: left alone
@@ -86,21 +98,33 @@ describe('task: cover', () => {
       )
       const before = await metadataText()
 
-      const image = await cover(project.ctx)
+      const image = await prepareCover()
 
-      // A JPEG in the build's images
-      const files = await buildImages()
-      expect(files).toEqual([expect.stringMatching(/^__bber_cover__\w+\.jpg$/)])
-      const [entry] = files
+      // A JPEG in the run's working directory, and nowhere else yet
+      const prepared = await fs.readdir(prepareDir())
+      expect(prepared).toEqual([
+        expect.stringMatching(/^__bber_cover__\w+\.jpg$/),
+      ])
+      const [entry] = prepared
       expect(image).toEqual({
         entry,
-        file: path.join(project.dist, 'OPS', 'images', entry),
+        file: path.join(prepareDir(), entry),
         generated: true,
       })
       expect(getImageDimensions(image.file)).toEqual({
         width: 1600,
         height: 2400,
       })
+      expect(fs.existsSync(project.dist)).toBe(false)
+
+      // The build's cover step copies it into the build's images
+      expect(await cover(project.ctx, image)).toBe(image)
+      expect(await buildImages()).toEqual([entry])
+      expect(
+        (
+          await fs.readFile(path.join(project.dist, 'OPS', 'images', entry))
+        ).equals(await fs.readFile(image.file))
+      ).toBe(true)
 
       // Shown, at its size, in cover.xhtml
       const xhtml = await fs.readFile(coverXhtml(), 'utf8')
@@ -121,10 +145,10 @@ describe('task: cover', () => {
       await setup()
       await fs.remove(path.join(project.src, '_images'))
 
-      const image = await cover(project.ctx)
+      const image = await prepareCover()
 
       expect(image.generated).toBe(true)
-      expect(await buildImages()).toEqual([image.entry])
+      expect(await fs.readdir(prepareDir())).toEqual([image.entry])
       expect(fs.existsSync(path.join(project.src, '_images'))).toBe(false)
     },
     GENERATES_A_COVER
@@ -140,7 +164,7 @@ describe('task: cover', () => {
         png(600, 900)
       )
 
-      const image = await cover(project.ctx)
+      const image = await buildCover()
 
       expect(image).toEqual({
         entry: 'mine.png',
@@ -148,6 +172,7 @@ describe('task: cover', () => {
         generated: false,
       })
       expect(await images()).toEqual(['mine.png'])
+      expect(fs.existsSync(prepareDir())).toBe(false)
       // The copy step copies it into the build
       expect(fs.existsSync(path.join(project.dist, 'OPS', 'images'))).toBe(
         false
@@ -165,7 +190,7 @@ describe('task: cover', () => {
         png(600, 900)
       )
 
-      await cover(project.ctx)
+      await buildCover()
 
       const xhtml = await fs.readFile(coverXhtml(), 'utf8')
       expect(xhtml).toContain('images/my%20cover.png')
@@ -179,7 +204,7 @@ describe('task: cover', () => {
         png(600, 900)
       )
 
-      await cover(project.ctx)
+      await buildCover()
 
       expect(await fs.readFile(coverXhtml(), 'utf8')).toContain(
         'images/mine.jpg'
@@ -189,26 +214,29 @@ describe('task: cover', () => {
     test('rejects when the image does not exist', async () => {
       await setup({ metadata: withCover('missing.png') })
 
-      await expect(cover(project.ctx)).rejects.toThrow(
+      await expect(prepareCover()).rejects.toThrow(
         'Cover image listed in metadata.yml cannot be found'
       )
       expect(fs.existsSync(coverXhtml())).toBe(false)
     })
   })
 
-  // The PDF build leaves the cover page to the project's own config
-  test(
-    'writes no cover.xhtml for the pdf build',
-    async () => {
-      await setup({ build: 'pdf' })
+  // The PDF build leaves the cover page to the project's own config. A
+  // generated image stands in for one the run drew, which takes seconds
+  test('writes no cover.xhtml for the pdf build', async () => {
+    await setup({ build: 'pdf' })
+    const file = path.join(project.root, '__bber_cover__x.jpg')
+    await fs.writeFile(file, png(600, 900))
 
-      const image = await cover(project.ctx)
+    const image = await cover(project.ctx, {
+      entry: '__bber_cover__x.jpg',
+      file,
+      generated: true,
+    })
 
-      expect(await buildImages()).toEqual([image.entry])
-      expect(fs.existsSync(coverXhtml())).toBe(false)
-    },
-    GENERATES_A_COVER
-  )
+    expect(await buildImages()).toEqual([image.entry])
+    expect(fs.existsSync(coverXhtml())).toBe(false)
+  })
 
   // The path of metadata.yml is worked out when the task runs, from the source
   // directory of the build that is running. It was worked out once, when the
@@ -225,7 +253,7 @@ describe('task: cover', () => {
     await fs.move(path.join(project.root, '_project'), 'book')
     project.ctx.config.src = 'book'
 
-    await cover(project.ctx)
+    await buildCover()
 
     expect(await fs.readFile(coverXhtml(), 'utf8')).toContain('images/mine.png')
     expect(fs.existsSync(path.join(project.root, '_project'))).toBe(false)
@@ -357,7 +385,7 @@ describe('generated cover', () => {
       const thrown = new Promise((resolve) => {
         reportThrown = resolve
       })
-      let isolatedCover
+      let isolatedCoverImage
       jest.isolateModules(() => {
         const PureImage = require('pureimage')
         const registerFont = PureImage.registerFont
@@ -375,10 +403,10 @@ describe('generated cover', () => {
           return font
         })
 
-        isolatedCover = require('../src/cover').default
+        isolatedCoverImage = require('../src/cover').coverImage
       })
 
-      const result = isolatedCover(project.ctx).then(
+      const result = isolatedCoverImage(project.ctx, prepareDir()).then(
         () => 'settled',
         () => 'settled'
       )

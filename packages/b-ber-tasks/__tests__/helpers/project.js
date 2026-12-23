@@ -88,6 +88,9 @@ export async function createProject({
     settings: {
       src,
       dist,
+      // Not staged: the packaged file goes to the working directory, as
+      // createBuildContext gives a build outside a run
+      packages: process.cwd(),
       config: {},
       guide: [],
       spine,

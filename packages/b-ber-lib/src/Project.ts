@@ -50,7 +50,16 @@ export interface FootnotesEntry {
 // `readBuildSettings`
 export interface BuildSettings {
   src: string
+  // The directory the build writes its tree to: `<dist>-<target>`, or its
+  // copy in the staging directory when the build is staged
   dist: string
+  // Where the build writes its packaged file (`<identifier>.epub`, `.mobi`,
+  // `.pdf`, xml's `<identifier>.xml`): the working directory, or the staging
+  // directory when the build is staged
+  packages: string
+  // Set when the build is staged: it writes everything into `dir`, and b-ber-
+  // tasks moves it to `dist` and `packages` once it succeeds (TASK-166)
+  staging?: Staging
   // The build's section of config.yml, merged over the base config later
   config: Record<string, unknown>
   guide: GuideItem[]
@@ -65,6 +74,17 @@ export interface BuildSettings {
   remoteAssets: string[]
   // The pages b-ber-tasks' `loi` task generates for each figure
   loi: SpineItem[]
+}
+
+// A staged build's directory, and where its output goes when it succeeds
+export interface Staging {
+  // `<dist>/.work/<target>-<run>/`. It holds the tree, under the name it
+  // will have (`<dir>/<dist>-<target>/`), and the packaged file beside it
+  dir: string
+  // Where the tree goes: `<dist>-<target>`
+  dist: string
+  // Where the packaged file goes: the working directory
+  packages: string
 }
 
 export type Metadata = Yaml<MetadataEntry[]>
@@ -253,12 +273,31 @@ export function readTheme(config: Config): ThemeModule {
   }
 }
 
+// The directory a run's intermediates go in: the staged builds and what the
+// run prepares for every target (the generated cover). Under `dist`, which
+// after TASK-169 holds every target's output too
+export const WORK_DIRECTORY = '.work'
+
+export const workDirectory = (dist: string): string =>
+  path.join(dist, WORK_DIRECTORY)
+
+// Where a staged build of `target` in `run` writes. Kept relative when
+// `dist` is: the reader task joins its paths onto the working directory
+export const stagingDirectory = (
+  dist: string,
+  target: string,
+  run: string
+): string => path.join(workDirectory(dist), `${target}-${run}`)
+
 // One target's settings and the collections its tasks fill. `section` is the
-// target's section of config.yml
+// target's section of config.yml. With `run`, the build is staged: it writes
+// into its own directory under `<dist>/.work/`, and its output is moved into
+// place only once it has succeeded
 export function readBuildSettings(
   config: Config,
   type: string,
-  section: unknown = {}
+  section: unknown = {},
+  run?: string
 ): BuildSettings {
   const { src, dist } = config
   const projectDir = path.resolve(src)
@@ -279,12 +318,21 @@ export function readBuildSettings(
       `The ${type} build's navigation file [${path.join(src, config.navigation)}] does not exist. \`navigation\` in config.yml names it`
     )
 
-  const buildDist = `${dist}-${type}`
+  const output = `${dist}-${type}`
+  const packages = process.cwd()
+  const staging = run
+    ? { dir: stagingDirectory(dist, type, run), dist: output, packages }
+    : undefined
+  const buildDist = staging
+    ? path.join(staging.dir, path.basename(output))
+    : output
   const spine = new Spine({ src, dist: buildDist, navigationConfigFile })
 
   return {
     src,
     dist: buildDist,
+    packages: staging ? staging.dir : packages,
+    ...(staging && { staging }),
     // `resolveConfig` merges the section; it is kept here as well, as it
     // always has been
     config: { ...(section as Record<string, unknown>) },

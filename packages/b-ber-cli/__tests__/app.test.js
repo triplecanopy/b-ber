@@ -9,15 +9,22 @@ import {
 // `bber <command>` end to end in-process: the real yargs wiring in
 // src/app.ts and the real command modules, with the tasks mocked.
 
-jest.mock('@canopycanopycanopy/b-ber-tasks', () => ({
-  build: jest.fn(() => Promise.resolve()),
-  targetNames: ['epub', 'mobi', 'pdf', 'web', 'sample', 'reader', 'xml'],
-  targetSteps: () => [],
-  validate: jest.fn(),
-  xml: jest.fn(),
-  opf: jest.fn(),
-  init: jest.fn(),
-}))
+jest.mock('@canopycanopycanopy/b-ber-tasks', () => {
+  const tasks = {
+    build: jest.fn(() => Promise.resolve()),
+    targetNames: ['epub', 'mobi', 'pdf', 'web', 'sample', 'reader', 'xml'],
+    targetSteps: () => [],
+    validate: jest.fn(),
+    xml: jest.fn(),
+    opf: jest.fn(),
+    init: jest.fn(),
+  }
+  tasks.buildTargets = require('./helpers/cli').mockBuildTargets(
+    tasks,
+    require('@canopycanopycanopy/b-ber-lib')
+  )
+  return tasks
+})
 
 jest.mock('@canopycanopycanopy/b-ber-lib', () =>
   require('./helpers/cli').createMockBuildApi()

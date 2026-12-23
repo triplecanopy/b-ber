@@ -59,8 +59,25 @@ jest.mock('../src/mobi/mobi-css', () => ({
   }),
 }))
 
+// Moving a staged build's output is publish.test.js's
+jest.mock('../src/publish', () => ({
+  publish: jest.fn(async () => {}),
+  settle: jest.fn(async () => {}),
+}))
+
 // Required once the tasks are mocked, which doMock does not hoist
-const { build, targetNames, targetSteps } = require('../src/targets')
+const {
+  build: buildTarget,
+  targetNames,
+  targetSteps,
+} = require('../src/targets')
+const { publish, settle } = require('../src/publish')
+
+// What the run prepared (run.js's `prepare`): the cover
+const SHARED = {
+  cover: { entry: 'cover.jpg', file: '/cover.jpg', generated: false },
+}
+const build = (ctx) => buildTarget(ctx, SHARED)
 
 const context = (name) => ({
   target: getTarget(name),
@@ -169,29 +186,77 @@ describe('target builds', () => {
     })
   })
 
-  // TASK-170: metadata.yml is read, never written. The build lists the cover
-  // it generated in its own copy of the metadata, which the OPF, web and
-  // reader read, and leaves the project, which every target shares, alone
-  test("lists a generated cover in the build's metadata only", async () => {
-    const { default: cover } = require('../src/cover')
-    const generated = { entry: 'gen.jpg', file: '/gen.jpg', generated: true }
-    cover.mockImplementationOnce(async () => {
-      mockCalls.push('cover')
-      return generated
-    })
+  // TASK-166: the run prepares the cover once, and lists a generated one in
+  // the metadata of the project every target builds. The cover step is
+  // given that image; the build no longer replaces its project
+  test('gives the cover step the cover the run prepared', async () => {
     const ctx = context('epub')
     const { project } = ctx
-    let seen
-    const { default: opf } = require('../src/opf')
-    opf.mockImplementationOnce(async (c) => {
-      mockCalls.push('opf')
-      seen = c.project.metadata.json()
-    })
 
     await build(ctx)
 
-    expect(seen).toEqual([{ term: 'cover', value: 'gen.jpg' }])
-    expect(project.metadata.json()).toEqual([])
-    expect(ctx.project).not.toBe(project)
+    const { default: cover } = require('../src/cover')
+    expect(cover).toHaveBeenCalledWith(ctx, SHARED.cover)
+    expect(ctx.project).toBe(project)
+  })
+
+  describe('a staged build', () => {
+    test('is published once every step has run, before it is done', async () => {
+      const order = []
+      publish.mockImplementationOnce(async () => order.push('publish'))
+      log.notify.mockImplementation((event) => {
+        if (event === 'done') order.push('done')
+      })
+      const ctx = context('web')
+
+      await build(ctx)
+
+      expect(publish).toHaveBeenCalledWith(ctx)
+      expect(settle).not.toHaveBeenCalled()
+      expect(order).toEqual(['publish', 'done'])
+    })
+
+    test('that fails is reported, then settled, and rejects', async () => {
+      const error = new Error('render failed')
+      const { default: render } = require('../src/render')
+      render.mockImplementationOnce(async () => {
+        throw error
+      })
+      const ctx = context('web')
+
+      await expect(build(ctx)).rejects.toBe(error)
+
+      expect(publish).not.toHaveBeenCalled()
+      expect(settle).toHaveBeenCalledWith(ctx)
+      expect(log.error.mock.invocationCallOrder[0]).toBeLessThan(
+        settle.mock.invocationCallOrder[0]
+      )
+    })
+
+    test('that fails to publish is not settled as well', async () => {
+      const error = new Error('EXDEV')
+      publish.mockImplementationOnce(async () => {
+        throw error
+      })
+
+      await expect(build(context('web'))).rejects.toBe(error)
+      expect(settle).not.toHaveBeenCalled()
+      expect(log.notify).not.toHaveBeenCalledWith('done', expect.anything())
+    })
+
+    test('rejects with the build’s failure when settling fails too', async () => {
+      const error = new Error('render failed')
+      const { default: render } = require('../src/render')
+      render.mockImplementationOnce(async () => {
+        throw error
+      })
+      const settling = new Error('EACCES')
+      settle.mockImplementationOnce(async () => {
+        throw settling
+      })
+
+      await expect(build(context('web'))).rejects.toBe(error)
+      expect(log.error).toHaveBeenCalledWith(settling)
+    })
   })
 })

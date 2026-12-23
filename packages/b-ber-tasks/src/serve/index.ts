@@ -10,23 +10,25 @@ import log from '@canopycanopycanopy/b-ber-logger'
 import { create } from 'browser-sync' // eslint-disable-line import/no-unresolved
 import debounce from 'lodash/debounce'
 import { distDir, srcDir } from '../context'
-import { build } from '../targets'
+import { buildTargets } from '../run'
 
 type BrowserSync = ReturnType<typeof create>
 
 const port = 4000
 const debounceSpeed = 500
 
-// Each rebuild is a build of its own, with a new context, so that nothing a
-// build collects (figures, footnotes, the spine's additions) carries over to
-// the next. The URLs are the server's
-const rebuild = (project: Project, target: string, url: string) => () => {
-  const ctx = createBuildContext(project, target)
-  ctx.config.web.url = '/'
-  ctx.config.reader.url = url
-
-  return build(ctx)
-}
+// Each rebuild is a run of its own, as `bber build` runs one: prepared, with
+// a new context, and staged, so that nothing a build collects (figures,
+// footnotes, the spine's additions) carries over to the next, and the server
+// goes on serving the last good build while it runs, or when it fails. The
+// URLs are the server's
+const rebuild = (project: Project, target: string, url: string) => () =>
+  buildTargets(project, [target], {
+    configure: (ctx) => {
+      ctx.config.web.url = '/'
+      ctx.config.reader.url = url
+    },
+  })
 
 // Browsersync's own `files` option takes exactly this {match, fn} shape, so the
 // watch does not need a plugin. It used to be nested inside bs-html-injector's

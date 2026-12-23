@@ -110,13 +110,13 @@
   {
     "id": "{id}",
     "title": "Chapter Two",
-    "body": "\n      \n\nChapter Two\n\n\nDialogue\nSpeaker A: Hello, world.\nSpeaker B: Hello back.\n\n\n\n\n\n\nGallery\n\n                \n                \n                \n                \n        \n\n\n        \n        \n        \n        \n        \n        \n        \n        \n\n\n        \n        \n        \n        \n        \n        \n        \n        \n\n\n        \n        \n        \n        \n        \n        \n        \n            \n            \n            \n\n\n\n\n\nSpread\n\n        \n          \n        \n\n\n        \n        \n        \n        \n        \n        \n        \n            \n\n            \n\n            \n\n\n\n\n\nIframe\n\n    \n      \n        \n          \n        \n      \n    An embedded iframe.\n\n\n\n\nwindow.bber = window.bber || {}; window.bber.env = 'web';",
+    "body": "\n      \n\nChapter Two\nThis chapter's notes continue the book's numbering.2 Under footnotes: numbering: book they follow chapter one's, so they are 2 and 3.3\n\n\nDialogue\nSpeaker A: Hello, world.\nSpeaker B: Hello back.\n\n\n\n\n\n\nGallery\n\n                \n                \n                \n                \n        \n\n\n        \n        \n        \n        \n        \n        \n        \n        \n\n\n        \n        \n        \n        \n        \n        \n        \n        \n\n\n        \n        \n        \n        \n        \n        \n        \n            \n            \n            \n\n\n\n\n\nSpread\n\n        \n          \n        \n\n\n        \n        \n        \n        \n        \n        \n        \n            \n\n            \n\n            \n\n\n\n\n\nIframe\n\n    \n      \n        \n          \n        \n      \n    An embedded iframe.\n\n\n\n\nwindow.bber = window.bber || {}; window.bber.env = 'web';",
     "url": "/text/kitchen-sink-chapter-02.xhtml"
   },
   {
     "id": "{id}",
     "title": "Chapter Three",
-    "body": "\n      \n\nChapter Three\n\n\nAudio\n\n    \n      \n        \n          \n        \n      \n    Sample audio track.\n\n\n\n\nVideo\n\n    \n      \n        \n          \n        \n      \n    Sample video clip.\n\n\n\n\nVimeo\n\n    \n      \n        \n          \n        \n      \n    A Vimeo embed.\n\n\n\n\nwindow.bber = window.bber || {}; window.bber.env = 'web';",
+    "body": "\n      \n\nChapter Three\nTwo more notes, the fourth and fifth of the book.4 A build that numbered\nthem from another target's count would number them higher.5\n\n\nAudio\n\n    \n      \n        \n          \n        \n      \n    Sample audio track.\n\n\n\n\nVideo\n\n    \n      \n        \n          \n        \n      \n    Sample video clip.\n\n\n\n\nVimeo\n\n    \n      \n        \n          \n        \n      \n    A Vimeo embed.\n\n\n\n\nwindow.bber = window.bber || {}; window.bber.env = 'web';",
     "url": "/text/kitchen-sink-chapter-03.xhtml"
   },
   {

@@ -28,10 +28,12 @@ export interface FigureToken extends DirectiveToken {
 }
 
 // Book-wide footnote numbering: b-ber-markdown's footnote `Counter`. Under
-// `group_footnotes: false` the notes are numbered across the whole book, so
-// one is made per build and carries from one document to the next (five
-// published books rely on it). `page` is how many documents' footnotes the
-// build has collected so far. TASK-166 moves it onto the build context
+// `footnotes: numbering: book` (`group_footnotes: false` before) the notes
+// are numbered across the whole book, so one is made per build and carries
+// from one document to the next (five published books rely on it). `page` is
+// how many documents' footnotes the build has collected so far. b-ber-tasks'
+// render task makes it, once per target's build, so targets building at once
+// never share one (TASK-166's concurrency test)
 export interface FootnoteNumbering {
   listCounter(grouped: boolean, page: number): number
   listItemCounter(grouped: boolean, page: number): number
