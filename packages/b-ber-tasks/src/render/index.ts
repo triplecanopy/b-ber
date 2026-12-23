@@ -136,7 +136,9 @@ async function render(
   { spine }: { spine: Spine }
 ): Promise<RenderOutput> {
   const markdownDir = src(ctx).markdown()
-  // One per build: footnotes may be numbered across the whole book
+  // One per build: footnotes may be numbered across the whole book. Made
+  // here, by the target's own render, so that targets building at once never
+  // share one (TASK-166)
   const footnotes = createFootnoteNumbering()
   const indexOf = (fileName: string) =>
     spine.flattened.findIndex((item) => item.fileName === fileName)
