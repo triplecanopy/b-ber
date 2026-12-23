@@ -9,13 +9,7 @@
 // themes' SCSS `$build`, and `window.bber.env`.
 
 export type TargetName =
-  | 'epub'
-  | 'mobi'
-  | 'pdf'
-  | 'web'
-  | 'reader'
-  | 'sample'
-  | 'xml'
+  'epub' | 'mobi' | 'pdf' | 'web' | 'reader' | 'sample' | 'xml'
 
 export interface TargetFeatures {
   // Inline iframe and Vimeo embeds render live, and audio and video may take

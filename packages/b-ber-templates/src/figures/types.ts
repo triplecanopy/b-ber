@@ -66,10 +66,7 @@ export interface VimeoFigureData extends FigureBase {
 }
 
 export type FigureData =
-  | ImageFigureData
-  | MediaFigureData
-  | IframeFigureData
-  | VimeoFigureData
+  ImageFigureData | MediaFigureData | IframeFigureData | VimeoFigureData
 
 // An embed that the build cannot play, which is rendered as its poster image
 export type UnsupportedFigureData = IframeFigureData | VimeoFigureData

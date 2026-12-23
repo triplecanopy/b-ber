@@ -65,12 +65,7 @@ export interface GroupField<F extends Fields = Fields> extends Described {
 }
 
 export type Field =
-  | StringField
-  | BooleanField
-  | EnumField
-  | ListField
-  | MapField
-  | GroupField
+  StringField | BooleanField | EnumField | ListField | MapField | GroupField
 
 export type Fields = { [key: string]: Field }
 
