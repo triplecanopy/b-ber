@@ -12,7 +12,7 @@ import log from '@canopycanopycanopy/b-ber-logger'
 import clean from './clean'
 import container from './container'
 import copy from './copy'
-import cover, { metadataWithCover } from './cover'
+import cover, { type CoverImage } from './cover'
 import epub from './epub'
 import footnotes from './footnotes'
 import inject from './inject'
@@ -21,6 +21,7 @@ import mobi from './mobi'
 import mobiCSS from './mobi/mobi-css'
 import opf from './opf'
 import pdf from './pdf'
+import { publish, settle } from './publish'
 import reader from './reader'
 import render from './render'
 import sample from './sample'
@@ -53,17 +54,19 @@ interface Book {
   loi: SpineItem[]
 }
 
-async function book(ctx: BuildContext): Promise<Book> {
+// What a run prepares once, before any target builds, and every target's
+// build reads (b-ber-tasks' `run`, TASK-166)
+export interface SharedArtifacts {
+  // The cover metadata.yml lists, or the one the run generated. A generated
+  // one is listed already in the metadata of the project the targets build
+  // (`metadataWithCover`)
+  cover: CoverImage
+}
+
+async function book(ctx: BuildContext, shared: SharedArtifacts): Promise<Book> {
   await step(ctx, 'clean', () => clean(ctx))
   await step(ctx, 'container', () => container(ctx))
-  const image = await step(ctx, 'cover', () => cover(ctx))
-  // A generated cover is listed in this build's metadata, where the OPF, web
-  // and reader read it, and never in metadata.yml (TASK-170). The project
-  // object is every target's, so the context gets its own
-  ctx.project = {
-    ...ctx.project,
-    metadata: metadataWithCover(ctx.project.metadata, image),
-  }
+  const image = await step(ctx, 'cover', () => cover(ctx, shared.cover))
   await step(ctx, 'sass', () => sass(ctx))
   await step(ctx, 'copy', () => copy(ctx, { cover: image }))
   await step(ctx, 'scripts', () => scripts(ctx))
@@ -93,7 +96,7 @@ interface TargetBuild {
   // The names of the steps `build` runs, in order. The logger counts them to
   // show a build's progress before it starts; a test checks that they match
   steps: readonly string[]
-  build(ctx: BuildContext): Promise<void>
+  build(ctx: BuildContext, shared: SharedArtifacts): Promise<void>
 }
 
 const packaged = (
@@ -101,8 +104,8 @@ const packaged = (
   pack: (ctx: BuildContext, book: Book) => Promise<unknown>
 ): TargetBuild => ({
   steps: [...BOOK_STEPS, name],
-  async build(ctx) {
-    const pages = await book(ctx)
+  async build(ctx, shared) {
+    const pages = await book(ctx, shared)
     await step(ctx, name, () => pack(ctx, pages))
   },
 })
@@ -112,8 +115,8 @@ const builds: Record<TargetName, TargetBuild> = {
   epub: packaged('epub', (ctx) => epub(ctx)),
   mobi: {
     steps: [...BOOK_STEPS, 'mobiCSS', 'mobi'],
-    async build(ctx) {
-      await book(ctx)
+    async build(ctx, shared) {
+      await book(ctx, shared)
       await step(ctx, 'mobiCSS', () => mobiCSS(ctx))
       await step(ctx, 'mobi', () => mobi(ctx))
     },
@@ -134,20 +137,37 @@ export const targetNames = Object.keys(builds) as TargetName[]
 export const targetSteps = (name: TargetName): readonly string[] =>
   builds[name].steps
 
-// Builds the context's target. A failure is reported once and rethrown; on
-// success the logger's `done` event carries what its summary prints
-export async function build(ctx: BuildContext): Promise<void> {
+// Builds the context's target, from what the run prepared. A failure is
+// reported once and rethrown; on success the logger's `done` event carries
+// what its summary prints.
+//
+// A staged build (b-ber-lib's `createBuildContext` with a run) moves its
+// output into place when it succeeds (`publish`). When it fails, the
+// previous output stays where it is, and the staged one is kept for a look
+// (`settle`), unless the build had written its packaged file: an epub that
+// EPUBCheck rejects is still the epub, as it always was (TASK-166)
+export async function build(
+  ctx: BuildContext,
+  shared: SharedArtifacts
+): Promise<void> {
+  let built = false
   try {
-    await builds[ctx.target.name].build(ctx)
-    log.notify('done', {
-      state: {
-        build: ctx.target.name,
-        config: ctx.config,
-        metadata: ctx.project.metadata,
-        toc: ctx.settings.toc,
-      },
-    })
+    await builds[ctx.target.name].build(ctx, shared)
+    built = true
+    await publish(ctx)
   } catch (err) {
-    throw log.error(err)
+    const error = log.error(err)
+    // A failure to settle is reported too, but the build's is what it rejects
+    // with
+    if (!built) await settle(ctx).catch((settling) => log.error(settling))
+    throw error
   }
+  log.notify('done', {
+    state: {
+      build: ctx.target.name,
+      config: ctx.config,
+      metadata: ctx.project.metadata,
+      toc: ctx.settings.toc,
+    },
+  })
 }

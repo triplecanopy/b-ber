@@ -3,7 +3,7 @@ import type { BuildContext } from '@canopycanopycanopy/b-ber-lib'
 import EbookConvert from '@canopycanopycanopy/b-ber-lib/EbookConvert'
 import log from '@canopycanopycanopy/b-ber-logger'
 import fs from 'fs-extra'
-import { bookMetadata, dist } from '../context'
+import { bookMetadata, dist, packageDir } from '../context'
 
 // config.yml's `pdf.calibre`: ebook-convert's options, named in camelCase.
 // Anything not listed here is ignored
@@ -164,7 +164,7 @@ const pdf = (ctx: BuildContext) => {
       ? Promise.resolve()
       : EbookConvert.convert({
           inputPath,
-          outputPath: process.cwd(),
+          outputPath: packageDir(ctx),
           fileType: 'pdf',
           fileName: bookMetadata(ctx, 'identifier'),
           flags,

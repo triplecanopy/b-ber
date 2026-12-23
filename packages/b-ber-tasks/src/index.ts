@@ -20,14 +20,28 @@ export { default as mobi } from './mobi'
 export { default as mobiCSS } from './mobi/mobi-css'
 export { default as opf } from './opf'
 export { default as pdf } from './pdf'
+export { publish, settle } from './publish'
 export { default as reader } from './reader'
 export { default as render } from './render'
+export {
+  type BuildTargetsOptions,
+  buildTargets,
+  type Prepared,
+  prepare,
+  prepareDirectory,
+  runId,
+} from './run'
 export { default as sample } from './sample'
 export { default as sass } from './sass'
 export { default as scripts } from './scripts'
 export { default as serve } from './serve'
 export { step } from './step'
-export { build, targetNames, targetSteps } from './targets'
+export {
+  build,
+  type SharedArtifacts,
+  targetNames,
+  targetSteps,
+} from './targets'
 export {
   default as toc,
   type NavigationFile,

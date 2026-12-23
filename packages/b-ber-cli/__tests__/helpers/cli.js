@@ -44,15 +44,32 @@ const createMockBuildApi = () => {
         remoteAssets: [],
       },
     })),
-    runBuild: jest.fn((project, targets, build) =>
-      targets.reduce(
+    // As b-ber-lib's, one target at a time: every target builds, and the run
+    // rejects with the first failure once all have (TASK-166)
+    runBuild: jest.fn(async (project, targets, build) => {
+      const failures = []
+      await targets.reduce(
         (previous, target) =>
-          previous.then(() => build({ project, target: getTarget(target) })),
+          previous.then(() =>
+            Promise.resolve(
+              build({ project, target: getTarget(target) })
+            ).catch((err) => failures.push(err))
+          ),
         Promise.resolve()
       )
-    ),
+      if (failures.length) throw failures[0]
+    }),
   }
 }
+
+// b-ber-tasks' `buildTargets`, which prepares a run and builds its targets
+// through b-ber-lib's `runBuild`, so that a test sees each target's context
+// in b-ber-tasks' mocked `build`. Given the mocked modules themselves, from
+// b-ber-tasks' mock factory: `runCli` loads them in an isolated registry
+const mockBuildTargets = (tasks, lib) =>
+  jest.fn((project, targets, options) =>
+    lib.runBuild(project, targets, (ctx) => tasks.build(ctx), options)
+  )
 
 // Replaces process.exit with a no-op, so that a test can assert on the exit
 // and carry on.
@@ -137,6 +154,7 @@ const runCli = (args, setup = () => {}) => {
 module.exports = {
   createMockBuildApi,
   flushPromises,
+  mockBuildTargets,
   mockProcessExit,
   runCli,
   spyOnLogger,

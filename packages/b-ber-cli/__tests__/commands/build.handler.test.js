@@ -3,17 +3,27 @@ import path from 'node:path'
 import { loadProject, runBuild } from '@canopycanopycanopy/b-ber-lib'
 import { ensure } from '@canopycanopycanopy/b-ber-lib/utils'
 import log from '@canopycanopycanopy/b-ber-logger'
-import { build as buildTarget } from '@canopycanopycanopy/b-ber-tasks'
+import {
+  build as buildTarget,
+  buildTargets,
+} from '@canopycanopycanopy/b-ber-tasks'
 import fs from 'fs-extra'
 import build from '../../src/commands/build'
 import { flushPromises, mockProcessExit, spyOnLogger } from '../helpers/cli'
 
 // Each target's steps are stood in for by `clean` and the target's name
-jest.mock('@canopycanopycanopy/b-ber-tasks', () => ({
-  build: jest.fn(),
-  targetNames: ['epub', 'mobi', 'pdf', 'web', 'sample', 'reader', 'xml'],
-  targetSteps: jest.fn((name) => ['clean', name]),
-}))
+jest.mock('@canopycanopycanopy/b-ber-tasks', () => {
+  const tasks = {
+    build: jest.fn(),
+    targetNames: ['epub', 'mobi', 'pdf', 'web', 'sample', 'reader', 'xml'],
+    targetSteps: jest.fn((name) => ['clean', name]),
+  }
+  tasks.buildTargets = require('../helpers/cli').mockBuildTargets(
+    tasks,
+    require('@canopycanopycanopy/b-ber-lib')
+  )
+  return tasks
+})
 
 jest.mock('@canopycanopycanopy/b-ber-lib', () =>
   require('../helpers/cli').createMockBuildApi()
@@ -192,20 +202,64 @@ describe('build handler', () => {
       )
     })
 
-    it('waits for each format to finish before starting the next', async () => {
-      let finishEpub
-      buildTarget.mockImplementationOnce(
-        () => new Promise((resolve) => (finishEpub = resolve))
-      )
-
-      const handled = build.handler({ _: ['build'], $0: 'bber' })
+    // TASK-166: how many at once is the run's to decide (b-ber-lib's
+    // runBuild): every format, up to the machine's parallelism
+    it('leaves the concurrency to the run', async () => {
+      await build.handler({ _: ['build'], $0: 'bber' })
       await flushPromises()
-      expect(buildTarget).toHaveBeenCalledTimes(1)
 
-      finishEpub()
-      await handled
-      expect(buildTarget).toHaveBeenCalledTimes(FORMATS.length)
+      expect(buildTargets.mock.calls[0][2]).toEqual({ concurrency: undefined })
     })
+  })
+
+  describe('--concurrency', () => {
+    it('is passed to the run, and is not a config key', async () => {
+      await build.handler({ _: ['build'], $0: 'bber', concurrency: 1 })
+      await flushPromises()
+
+      expect(buildTargets.mock.calls[0][2]).toEqual({ concurrency: 1 })
+      expect(overrides()).toEqual([{}])
+      expect(logger.warn).not.toHaveBeenCalled()
+    })
+
+    it('is registered as a number option', () => {
+      const yargs = mockYargs()
+      build.builder(yargs)
+      expect(yargs.option).toHaveBeenCalledWith(
+        'concurrency',
+        expect.objectContaining({ type: 'number' })
+      )
+    })
+
+    it.each([
+      [1, true],
+      [4, true],
+      [undefined, true],
+      [0, '--concurrency must be a whole number of 1 or more; it is 0'],
+      [1.5, '--concurrency must be a whole number of 1 or more; it is 1.5'],
+      [
+        Number.NaN,
+        '--concurrency must be a whole number of 1 or more; it is NaN',
+      ],
+    ])('checks a value of %s', (concurrency, expected) => {
+      const yargs = mockYargs()
+      build.builder(yargs)
+      const check = yargs.check.mock.calls[1][0]
+      expect(check({ _: ['build'], concurrency })).toBe(expected)
+    })
+  })
+
+  // TASK-167: two builds of one target at once would share their output, their
+  // log tag and their timer
+  it('builds a format named twice once', async () => {
+    await build.handler({ _: ['build', 'epub', 'web', 'epub'], $0: 'bber' })
+    await flushPromises()
+
+    expect(runBuild.mock.calls[0][1]).toEqual(['epub', 'web'])
+    expect(logger.registerSequence).toHaveBeenCalledWith([
+      { name: 'epub', tasks: ['clean', 'epub'] },
+      { name: 'web', tasks: ['clean', 'web'] },
+    ])
   })
 
   // TASK-170: a build writes nothing to the project. It used to create the
@@ -500,18 +554,19 @@ describe('build handler', () => {
       expect(exit).toHaveBeenCalledWith(1)
     })
 
-    it('exits 1 when a format after the first fails, building no more', async () => {
+    it('exits 1 when a format after the first fails, once every format has built', async () => {
       // Issue 740: run() used to start the next format inside `.then`
       // without returning it, so a rejection from the second format onward
       // was unhandled: Node crashed with a stack trace, not through the
-      // logger.
+      // logger. TASK-166: a failing format no longer stops the others
       const error = new Error('mobi failed')
       buildTarget.mockResolvedValueOnce().mockRejectedValueOnce(error)
 
       await build.handler({ _: ['build'], $0: 'bber' })
 
-      expect(buildTarget).toHaveBeenCalledTimes(2)
+      expect(buildTarget).toHaveBeenCalledTimes(FORMATS.length)
       expect(log.errors.map((e) => e.message)).toEqual(['mobi failed'])
+      expect(exit).toHaveBeenCalledTimes(1)
       expect(exit).toHaveBeenCalledWith(1)
     })
   })

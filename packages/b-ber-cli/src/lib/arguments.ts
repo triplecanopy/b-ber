@@ -44,3 +44,14 @@ export const knownFormats =
     if (unknown.length === 0) return true
     return `Unknown format${unknown.length > 1 ? 's' : ''}: ${unknown.join(', ')}`
   }
+
+// `bber build --concurrency=N`: a whole number, at least 1. yargs parses a
+// number option it cannot read as NaN
+export const positiveConcurrency: Check = (argv) => {
+  const { concurrency } = argv
+  if (concurrency === undefined) return true
+  return (
+    (Number.isInteger(concurrency) && (concurrency as number) >= 1) ||
+    `--concurrency must be a whole number of 1 or more; it is ${concurrency}`
+  )
+}

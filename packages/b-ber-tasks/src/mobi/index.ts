@@ -1,7 +1,7 @@
 import type { BuildContext } from '@canopycanopycanopy/b-ber-lib'
 import EbookConvert from '@canopycanopycanopy/b-ber-lib/EbookConvert'
 import log from '@canopycanopycanopy/b-ber-logger'
-import { bookMetadata, dist } from '../context'
+import { bookMetadata, dist, packageDir } from '../context'
 
 const pageBreakBeforeXPATH = () =>
   [
@@ -21,7 +21,7 @@ const mobi = (ctx: BuildContext) =>
     : EbookConvert.convert({
         // https://manual.calibre-ebook.com/generated/en/ebook-convert.html#mobi-output-options
         inputPath: dist(ctx).ops('content.opf'),
-        outputPath: process.cwd(),
+        outputPath: packageDir(ctx),
         fileType: 'mobi',
         fileName: bookMetadata(ctx, 'identifier'),
         flags: [
