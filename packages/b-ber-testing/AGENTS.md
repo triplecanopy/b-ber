@@ -40,6 +40,7 @@ globalSetup.ts rebuilds the kitchen-sink reader fixture with this checkout's CLI
 | `tests/cli/golden.spec.ts`             | Golden-output test: every deterministic build vs. a snapshot |
 | `tests/cli/golden/normalize.ts`        | What the golden snapshot ignores (timestamps, random ids, …) |
 | `tests/cli/source-unchanged.spec.ts`   | A build of each target leaves the project byte-for-byte unchanged (TASK-170) |
+| `tests/cli/concurrent-targets.spec.ts` | Several formats at once: a failing one stops none of the others, keeps its previous output and its staging directory (TASK-166) |
 | `tests/cli/__golden__/`                | The committed snapshot, one file per output file          |
 | `fixtures/kitchen-sink/`               | Source project; builds are generated and gitignored       |
 
@@ -84,7 +85,12 @@ would say nothing about the branch (TASK-130). Requires `npm run build` first;
 
 **Golden output** (TASK-152) — `golden.spec.ts` builds the kitchen-sink
 fixture as epub, web, reader, sample and xml, normalizes the output, and
-compares every file with `tests/cli/__golden__/<format>/`. xml's document,
+compares every file with `tests/cli/__golden__/<format>/`. It builds them
+once each on its own, and twice all in one run, at once and with
+`--concurrency=1`, against the same snapshot: a format built alongside others
+must come out as it does alone (TASK-166). The fixture numbers its footnotes
+across the book (`footnotes: numbering: book`), in three chapters, so a
+footnote counter two formats shared would show. xml's document,
 which it writes to the project root, is compared under `xml/_root/`. `FILES.txt` in each lists
 every output file, with a hash for binaries, so an added or removed file fails
 too. When a change is *meant* to alter output, regenerate and commit the
