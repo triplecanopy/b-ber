@@ -23,7 +23,9 @@ templates, `generateWebpubManifest`, `xml`) are given that same object.
 | File                             | Purpose                                                               |
 | -------------------------------- | --------------------------------------------------------------------- |
 | `src/index.ts`                   | Re-exports all task functions, `build`, `step` and the target names   |
-| `src/targets.ts`                 | Each target's build: its steps, in order, and what passes between them |
+| `src/targets.ts`                 | Each target's build: its steps, in order, and what passes between them; publishing it, or settling it when it fails |
+| `src/run.ts`                     | `buildTargets`: a run of `bber build` (and each `bber serve` rebuild): `prepare` once (the cover), then every target at once through b-ber-lib's `runBuild`, then cleaning up the run's working directory (TASK-166) |
+| `src/publish.ts`                 | Moving a staged build's output into place (`publish`), or what happens to it when it fails (`settle`) (TASK-166) |
 | `src/step.ts`                    | `step(ctx, name, fn)`: one step, between the logger's start and stop events |
 | `src/context.ts`                 | What tasks read from the context: source and output paths, metadata, b-ber-lib's version |
 | `src/render/index.ts`            | Converts Markdown source files to XHTML via `b-ber-markdown` |
@@ -35,14 +37,14 @@ templates, `generateWebpubManifest`, `xml`) are given that same object.
 | `src/sass/`                      | Compiles SCSS to CSS with autoprefixer                                |
 | `src/scripts/`                   | Bundles and minifies JavaScript assets                                |
 | `src/copy/`                      | Copies static assets (images, fonts, media) into the build            |
-| `src/cover/`                     | `cover.xhtml`, for the cover metadata.yml lists or one generated into the build; `saveCover`, which `bber cover` runs to keep a generated cover in the project |
+| `src/cover/`                     | `coverImage`, which the run's prepare step calls once: the cover metadata.yml lists, or one generated into the run's working directory; the `cover` step, which copies a generated one into the build and writes `cover.xhtml`; `saveCover`, which `bber cover` runs to keep a generated cover in the project |
 | `src/footnotes/`                 | Collects and renders footnote pages                                   |
 | `src/loi/`                       | Generates the List of Illustrations page                              |
 | `src/generate/`                  | Generates placeholder XHTML files for non-Markdown content            |
 | `src/toc/`                       | `bber toc`, and what it shares with `generate` and opf: the navigation files a build reads (`navigationFiles`) and the writer that appends to them (`appendToNavigation`) |
 | `src/inject/`                    | Injects navigation and UI elements into rendered HTML                 |
 | `src/init/`                      | Scaffolds a new b-ber project directory                               |
-| `src/clean/`                     | Removes build output directories                                      |
+| `src/clean/`                     | Removes build output directories (`removeOutput`, which `publish` also uses on the real output) |
 | `src/mobi/`                      | Runs Calibre conversion to produce `.mobi`                            |
 | `src/pdf/`                       | Produces PDF output                                                   |
 | `src/web/`                       | Builds static website output including Lunr search index              |
@@ -68,7 +70,9 @@ Additional standards for this package:
 - All tasks return Promises. Do not use callbacks.
 - A build task takes the `BuildContext` as its first argument. What it needs from an earlier step is an argument, and what a later step needs is its return value, passed on by the target's build in `src/targets.ts`. Library code the tasks call (b-ber-lib's utils, the templates, the grammars) is passed what it reads: the target, the metadata, the spine, a path helper (`src(ctx)`, `dist(ctx)`), or for a render the document's env. There is no global build state: `State` was deleted in TASK-173.
 - **A build never writes to the project's source directory** (TASK-170). Write only under the target's output (`dist(ctx)`), and read a missing optional directory or file (`_media`, `_javascripts`, `toc.yml`, …) as empty rather than creating it. A step that needs something the project lacks makes it in the build: a generated cover goes into the build's images and into that build's copy of the metadata (`metadataWithCover`), never `metadata.yml`. Only the commands that exist to edit a project write to it: `init`, `generate`, `toc`, `saveCover` (`bber cover`) and b-ber-lib's `Theme.set`. b-ber-testing's `source-unchanged.spec.ts` builds every target and fails on any change to the project.
-- No module-level mutable state and no instances created at import. Several targets will build at once in one process (TASK-166), and anything that outlives one call is shared between them.
+- No module-level mutable state and no instances created at import. Several targets build at once in one process (TASK-166), and anything that outlives one call is shared between them. `__tests__/concurrency.test.js` renders every target at once and compares each with its render alone; its negative control shows a counter shared between targets is caught.
+- **A build writes only its own staging directory** (TASK-166). In a run every target builds staged: its tree in `dist(ctx)`, its packaged file (`<identifier>.epub`, `.mobi`, `.pdf`, `.xml`) in `packageDir(ctx)`, never `process.cwd()`, and nothing anywhere else. `publish` moves both into place once the build succeeds, removing what `clean` removed before staging (the old tree and the target's `*.<target>` files beside it). Output that names its own files by path must use where they will be, `published(ctx)`, not `dist(ctx)`: xml's document refers to the images by absolute path. A build that fails leaves the previous output in place and keeps its staging directory, named in a notice, unless it had written its packaged file (an epub EPUBCheck rejects), which is published as a failed build always left it. The next successful build of the target removes what failed ones kept.
+- **What every target shares is prepared once, before any builds** (`prepare` in `src/run.ts`), outside every target's `log.withTarget`, and passed to each build as `SharedArtifacts`. Today that is the cover: generated into `<dist>/.work/prepare-<run>/` where metadata.yml lists none, and listed in the metadata of the project the targets build (`metadataWithCover`).
 - A new step goes in a target's build in `src/targets.ts` and in that target's `steps` list, which the logger counts; `__tests__/targets.test.js` checks the two agree.
 - `init`, `generate`, `toc` and `validate` are commands, not build steps: they run outside a build. `generate`, `toc` and `validate` are passed the project's source directory by the CLI, from the working directory's config.yml (`toc` also its navigation files, resolved as a build resolves them); `init` reads that config.yml itself, as the base of the new project's.
 - Anything that adds to a navigation file goes through `appendToNavigation` (`src/toc/`): one write per file, in a stable order, with names quoted where YAML would misread them. What counts as missing is b-ber-lib's `compareNavigation`, which the spine uses too (TASK-171).

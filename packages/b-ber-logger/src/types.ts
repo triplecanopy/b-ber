@@ -37,6 +37,14 @@ export interface LoggerOptions {
   reporter?: ReporterName
 }
 
+// What every event a build emits carries: the target whose build emitted
+// it, when the code that logged runs inside `log.withTarget`. A message from
+// outside any target's build (preparing the build, a command that is not a
+// build) has none
+export interface Tagged {
+  target?: string
+}
+
 // One recorded warning or error
 export interface LogEntry {
   message: string
@@ -44,7 +52,7 @@ export interface LogEntry {
 }
 
 // Each call to a logging method, as the `message` event carries it
-export interface LogMessage {
+export interface LogMessage extends Tagged {
   kind: 'error' | 'warn' | 'notice' | 'info' | 'inspect'
   // What the caller passed, an Error replaced by its message. A reporter
   // formats them, so that it decides the colour. For `inspect`, the value
@@ -60,7 +68,7 @@ export interface BuildPlan {
 }
 
 // What `done` emits on `done`
-export interface DoneEvent extends RunTime {
+export interface DoneEvent extends RunTime, Tagged {
   state: unknown
 }
 
@@ -69,13 +77,15 @@ export interface LoggerEvents {
   message: [LogMessage]
   // The formats a `bber build` is about to run, in order
   sequence: [BuildPlan[]]
-  begin: [{ task: unknown }]
-  end: [{ task: unknown; taskTime: TaskTime }]
+  begin: [{ task: unknown } & Tagged]
+  end: [{ task: unknown; taskTime: TaskTime } & Tagged]
   // Once per format, when its tasks have all run
   done: [DoneEvent]
   // Each error `log.error` reports, once. Not `error`: an EventEmitter throws
-  // an `error` event that nothing listens for
-  failure: [Error]
+  // an `error` event that nothing listens for. An error reported inside a
+  // target's build is that target's failure: every site that reports one
+  // stops (see AGENTS.md)
+  failure: [Error, Tagged]
   // The CLI is about to exit with this status, after a failure
   exit: [{ code: number }]
 }

@@ -25,15 +25,24 @@ const DIST_DIR_MEDIA = 'media'
 
 type PathFn = (...args: string[]) => string
 
-// The project's source directory, config.yml's `src`
-export const srcDir = (ctx: BuildContext): string => ctx.config.src
+// What reading the project needs, which every build's context has. The run's
+// prepare step, which no target's build owns, makes one of its own
+export type ProjectContext = Pick<BuildContext, 'project' | 'config'>
 
-// The target's output directory, `<dist>-<target>`
+// The project's source directory, config.yml's `src`
+export const srcDir = (ctx: ProjectContext): string => ctx.config.src
+
+// The directory the target's build writes: `<dist>-<target>`, or its staged
+// copy under `<dist>/.work/` (TASK-166)
 export const distDir = (ctx: BuildContext): string => ctx.settings.dist
+
+// Where the target's packaged file is written: the working directory, or the
+// staging directory, from which it is moved there (TASK-166)
+export const packageDir = (ctx: BuildContext): string => ctx.settings.packages
 
 // The project's source directories, and the target's output directories
 export const src = (
-  ctx: BuildContext
+  ctx: ProjectContext
 ): Record<
   | 'root'
   | 'images'
@@ -56,9 +65,7 @@ export const src = (
   }
 }
 
-export const dist = (
-  ctx: BuildContext
-): Record<
+type DistPaths = Record<
   | 'root'
   | 'ops'
   | 'text'
@@ -68,8 +75,9 @@ export const dist = (
   | 'fonts'
   | 'media',
   PathFn
-> => {
-  const root = distDir(ctx)
+>
+
+const distPaths = (root: string): DistPaths => {
   const ops = (...args: string[]) => path.join(root, DIST_DIR_OPS, ...args)
   return {
     root: (...args) => path.join(root, ...args),
@@ -82,6 +90,17 @@ export const dist = (
     media: (...args) => ops(DIST_DIR_MEDIA, ...args),
   }
 }
+
+// The directories the target's build writes
+export const dist = (ctx: BuildContext): DistPaths => distPaths(distDir(ctx))
+
+// The same directories where they will be once the build is in place: for a
+// staged build, `<dist>-<target>` rather than its staging copy. For output
+// that names its own files by path, which must not name the staging
+// directory: xml's document refers to the build's images by their absolute
+// paths
+export const published = (ctx: BuildContext): DistPaths =>
+  distPaths(ctx.settings.staging?.dist ?? distDir(ctx))
 
 // `development` unless NODE_ENV says otherwise
 export const env = (): string => process.env.NODE_ENV || 'development'
@@ -100,7 +119,7 @@ export const libVersion = (): string =>
 
 // The value of one term of metadata.yml, as b-ber-lib's `getBookMetadata`
 // gives it: the empty string, with a warning, when it is missing
-export const bookMetadata = (ctx: BuildContext, term: string): string => {
+export const bookMetadata = (ctx: ProjectContext, term: string): string => {
   const entry = ctx.project.metadata.json().find((item) => item.term === term)
   if (entry?.value) return entry.value
   log.warn(`Could not find metadata value for ${term}`)

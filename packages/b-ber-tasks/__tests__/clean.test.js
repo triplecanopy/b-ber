@@ -1,11 +1,13 @@
-import clean from '../src/clean'
+import clean, { removeOutput } from '../src/clean'
 
 const mockFsRemove = jest.fn().mockResolvedValue(undefined)
+const mockFsMkdirp = jest.fn().mockResolvedValue(undefined)
 const mockFsReaddirSync = jest
   .fn()
   .mockReturnValue(['publication.epub', 'publication.mobi', 'output'])
 
 jest.mock('fs-extra', () => ({
+  mkdirp: (...args) => mockFsMkdirp(...args),
   readdirSync: (...args) => mockFsReaddirSync(...args),
   remove: (...args) => mockFsRemove(...args),
 }))
@@ -20,6 +22,7 @@ jest.mock('@canopycanopycanopy/b-ber-logger')
 
 beforeEach(() => {
   mockFsRemove.mockClear()
+  mockFsMkdirp.mockClear()
   mockFsReaddirSync.mockClear()
 })
 
@@ -56,5 +59,24 @@ describe('task: clean', () => {
 
   test('returns a promise', () => {
     expect(clean(ctx)).toBeInstanceOf(Promise)
+  })
+
+  // TASK-166: a staged build's output directory is in its own staging
+  // directory, `<dist>/.work/<target>-<run>/`, which does not exist yet
+  test('creates the directory the output directory is in', async () => {
+    await clean(ctx)
+    expect(mockFsMkdirp).toHaveBeenCalledWith('/project/builds')
+  })
+})
+
+describe('removeOutput', () => {
+  // What publishing a staged build removes before moving its output in: the
+  // same as clean removed before a build that was not staged
+  test('removes a directory and the target’s files beside it', async () => {
+    await removeOutput('/project/builds/epub', 'epub')
+    expect(mockFsRemove.mock.calls.map(([p]) => p)).toEqual([
+      '/project/builds/publication.epub',
+      '/project/builds/epub',
+    ])
   })
 })

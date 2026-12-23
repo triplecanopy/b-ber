@@ -10,7 +10,13 @@ import log from '@canopycanopycanopy/b-ber-logger'
 import Xhtml from '@canopycanopycanopy/b-ber-templates/Xhtml'
 import fs from 'fs-extra'
 import PureImage from 'pureimage'
-import { bookMetadata, dist, libVersion, src } from '../context'
+import {
+  bookMetadata,
+  dist,
+  libVersion,
+  type ProjectContext,
+  src,
+} from '../context'
 
 // The part of pureimage's 2D context that `wrapText` uses. Written out rather
 // than imported because pureimage's types are an ambient stub, which tsdown's
@@ -56,7 +62,7 @@ export interface CoverImage {
 
 // metadata.yml's terms and values. They were read when the module was
 // imported, so `--src` drew the cover from `config.yml`'s source directory
-const metadataObject = (ctx: BuildContext) =>
+const metadataObject = (ctx: ProjectContext) =>
   ctx.project.metadata.json().reduce<Record<string, string>>((acc, curr) => {
     if (curr.term && curr.value) {
       acc[curr.term] = curr.value
@@ -92,7 +98,7 @@ const wrapText = (
 
 // Draws a cover showing the book's metadata (title, b-ber's version, …) into
 // `file`
-const drawCover = (ctx: BuildContext, file: string) =>
+const drawCover = (ctx: ProjectContext, file: string) =>
   new Promise<void>((resolve) => {
     const img = PureImage.make(WIDTH, HEIGHT)
     const canvas = img.getContext('2d')
@@ -157,11 +163,11 @@ const drawCover = (ctx: BuildContext, file: string) =>
 // `_images`, or one generated from the book's metadata into `dir`. It reads
 // the project and writes only to `dir`.
 //
-// It depends on nothing a target sets, so TASK-166's prepare step can run it
-// once for every target, into the run's working directory, where a build now
-// runs it once per target, into its own output (see TASK-170's Findings)
+// It depends on nothing a target sets, so a run prepares it once, before
+// any target builds, into the run's working directory (b-ber-tasks' `run`,
+// TASK-166), and every target's `cover` step uses that one
 export async function coverImage(
-  ctx: BuildContext,
+  ctx: ProjectContext,
   dir: string
 ): Promise<CoverImage> {
   const listed = bookMetadata(ctx, 'cover')
@@ -223,13 +229,20 @@ const writeCoverXHTML = async (ctx: BuildContext, content: string) => {
   log.info('cover wrote XML [cover.xhtml]')
 }
 
-// The build's cover: `cover.xhtml`, for the image metadata.yml lists, or for
-// one generated from the book's metadata into the build's images. Resolves
-// to the image, which the build lists in its metadata when it generated it
-// (`metadataWithCover`). Writes nothing to the project
-const cover = async (ctx: BuildContext): Promise<CoverImage> => {
+// The build's cover step: `cover.xhtml`, for the image the run prepared
+// (`coverImage`): the one metadata.yml lists, or one generated from the
+// book's metadata, which is copied into the build's images. The build's
+// metadata lists a generated one already (`metadataWithCover`). Writes
+// nothing to the project
+const cover = async (
+  ctx: BuildContext,
+  image: CoverImage
+): Promise<CoverImage> => {
   try {
-    const image = await coverImage(ctx, dist(ctx).images())
+    if (image.generated) {
+      await fs.mkdirp(dist(ctx).images())
+      await fs.copy(image.file, dist(ctx).images(image.entry))
+    }
     await writeCoverXHTML(ctx, coverXHTML(image))
     return image
   } catch (err) {

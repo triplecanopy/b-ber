@@ -6,7 +6,7 @@
 
 import { formatDuration } from '../src/format'
 import Logger from '../src/Logger'
-import { CompactReporter } from '../src/reporters'
+import { CompactReporter, LinesReporter } from '../src/reporters'
 
 // The redrawing line's prefix: back to the start of the line, and clear it
 const CLEAR = '\r\x1b[2K'
@@ -25,20 +25,35 @@ const fakeStream = (columns = 100) => {
   return stream
 }
 
-// What a terminal would show once the output had been written: `\r` and
-// clear-line erase the line being drawn
+// What a terminal would show once the output had been written. Knows the
+// sequences the reporter writes: `\r`, clear the line (`ESC[2K`), up n lines
+// (`ESC[nA`) and clear to the end of the screen (`ESC[J`)
 const screen = (text) => {
-  const lines = []
-  let line = ''
-  for (const part of text.replaceAll(CLEAR, '\0').split(/(\n|\0)/)) {
+  const rows = ['']
+  let row = 0
+  let col = 0
+  // biome-ignore lint/suspicious/noControlCharactersInRegex: matches an ANSI escape
+  for (const part of text.split(/(\n|\r|\x1b\[\d*[AJK]|\x1b\[2K)/)) {
+    if (!part) continue
     if (part === '\n') {
-      lines.push(line)
-      line = ''
-    } else if (part === '\0') line = ''
-    else line += part
+      row += 1
+      col = 0
+      if (rows[row] === undefined) rows[row] = ''
+    } else if (part === '\r') col = 0
+    else if (part === '\x1b[2K') rows[row] = ''
+    else if (part === '\x1b[J') {
+      rows[row] = rows[row].slice(0, col)
+      rows.length = row + 1
+    } else if (part.startsWith('\x1b[') && part.endsWith('A')) {
+      row -= Number(part.slice(2, -1))
+    } else {
+      rows[row] =
+        rows[row].slice(0, col) + part + rows[row].slice(col + part.length)
+      col += part.length
+    }
   }
-  if (line) lines.push(line)
-  return lines
+  while (rows.length && rows.at(-1) === '') rows.pop()
+  return rows
 }
 
 const PLAN = [{ name: 'web', tasks: ['clean', 'render', 'web'] }]
@@ -52,19 +67,33 @@ const STATE = {
   toc: [{ title: 'One', name: 'one' }],
 }
 
-// Runs the tasks of each format in `plan` as b-ber-tasks' build does,
-// calling `during(format, task)` inside each
-const build = (log, plan, during = () => {}) => {
+// Runs the tasks of each format in `plan` one after another, as b-ber-tasks'
+// build does, calling `during(format, task)` inside each. `tagged`: each
+// format's build inside `log.withTarget`, as b-ber-lib's runBuild runs it
+const build = (log, plan, during = () => {}, { tagged = false } = {}) => {
   log.registerSequence(plan)
   for (const { name, tasks } of plan) {
-    for (const task of tasks) {
-      log.notify('start', task)
-      during(name, task)
-      log.notify('stop', task)
+    const run = () => {
+      for (const task of tasks) {
+        log.notify('start', task)
+        during(name, task)
+        log.notify('stop', task)
+      }
+      log.notify('done', { state: { ...STATE, build: name } })
     }
-    log.notify('done', { state: { ...STATE, build: name } })
+    if (tagged) log.withTarget(name, run)
+    else run()
   }
 }
+
+// Runs `fn` in the build of `target`: what a concurrent build interleaves
+const inTarget = (target, fn) => log.withTarget(target, fn)
+const start = (target, task) =>
+  inTarget(target, () => log.notify('start', task))
+const finish = (target) =>
+  inTarget(target, () =>
+    log.notify('done', { state: { ...STATE, build: target } })
+  )
 
 let log
 let reporter
@@ -131,23 +160,6 @@ describe('plain (CompactReporter, not live)', () => {
     ])
   })
 
-  test('prints a line per format, then the whole build', () => {
-    setup()
-    build(log, TWO)
-
-    expect(screen(out.text())).toEqual([
-      expect.stringMatching(/^✓ epub \d+ms$/),
-      expect.stringMatching(/^✓ web \d+ms$/),
-      expect.stringMatching(/^✓ Built 2 formats in \d+ms$/),
-    ])
-  })
-
-  test('counts a warning repeated in every format once, with the total', () => {
-    setup()
-    build(log, TWO, (_, task) => task === 'clean' && log.warn('same'))
-    expect(screen(out.text())).toContain('warn  same ×2')
-  })
-
   test('puts the count of a multi-line warning on its first line', () => {
     setup()
     build(log, PLAN, (_, task) => {
@@ -180,17 +192,6 @@ describe('plain (CompactReporter, not live)', () => {
         /^✗ Build failed at render \(2\/3\) after \d+ms · 1 warning$/
       ),
     ])
-  })
-
-  test('names the format a multi-format build failed in', () => {
-    setup()
-    log.registerSequence(TWO)
-    log.notify('start', 'clean')
-    log.printFailure(1)
-
-    expect(screen(out.text()).at(-1)).toMatch(
-      /^✗ Build failed at epub › clean \(1\/2\) after \d+ms$/
-    )
   })
 
   test('prints messages as they happen when no build is running', () => {
@@ -265,13 +266,6 @@ describe('progress (CompactReporter, live)', () => {
     expect(out.text()).toBe(`${CLEAR}⠋ [ 1/12] t`)
   })
 
-  test('names the format when the build runs more than one', () => {
-    setup({ live: true })
-    log.registerSequence(TWO)
-    log.notify('start', 'clean')
-    expect(out.text()).toBe(`${CLEAR}⠋ [1/2] epub clean`)
-  })
-
   test('prints a line above the redrawing one, and redraws it', () => {
     setup({ live: true })
     log.registerSequence(PLAN)
@@ -295,10 +289,10 @@ describe('progress (CompactReporter, live)', () => {
   })
 
   test('leaves out what does not fit in the terminal', () => {
-    setup({ live: true, columns: 20 })
-    log.registerSequence(TWO)
+    setup({ live: true, columns: 12 })
+    log.registerSequence(PLAN)
     log.notify('start', 'a-long-task-name')
-    expect(out.text()).toBe(`${CLEAR}⠋ [1/2] epub`)
+    expect(out.text()).toBe(`${CLEAR}⠋ [1/3]`)
   })
 
   test('turns the spinner on a timer, and stops it at the end', () => {
@@ -360,6 +354,274 @@ describe('progress (CompactReporter, live)', () => {
       build(log, PLAN)
       expect(err.write).toBe(write)
     })
+  })
+})
+
+const THREE = [
+  { name: 'epub', tasks: ['clean', 'render', 'epub'] },
+  { name: 'web', tasks: ['clean', 'web'] },
+  { name: 'reader', tasks: new Array(12).fill('t') },
+]
+
+// Two targets building at once: their events interleave. epub fails at
+// render; web finishes. Both raise the same warning
+const interleaved = () => {
+  log.registerSequence(TWO)
+  log.notice('Preparing [%s]', 'cover')
+  start('epub', 'clean')
+  start('web', 'clean')
+  inTarget('epub', () => log.warn('[a] is deprecated'))
+  inTarget('web', () => log.warn('[a] is deprecated'))
+  inTarget('web', () => log.warn('only web'))
+  start('epub', 'epub')
+  inTarget('epub', () => log.error('Image not found [%s]', 'a.jpg'))
+  inTarget('web', () => log.notice('Applying [x]'))
+  start('web', 'web')
+  finish('web')
+}
+
+describe('plain, several targets', () => {
+  test('prints each target as it finishes, then the whole build', () => {
+    setup()
+    build(log, TWO, () => {}, { tagged: true })
+
+    expect(screen(out.text())).toEqual([
+      expect.stringMatching(/^✓ epub {2}\d+ms$/),
+      expect.stringMatching(/^✓ web {3}\d+ms$/),
+      expect.stringMatching(/^✓ Built 2 formats in \d+ms$/),
+    ])
+  })
+
+  test('tags errors and notices, and a failed target as it fails', () => {
+    setup()
+    interleaved()
+    log.printFailure(1)
+
+    expect(screen(out.text())).toEqual([
+      'info        Preparing [cover]',
+      'error epub  Image not found [a.jpg]',
+      expect.stringMatching(/^✗ epub {2}failed at epub \(2\/2\) after \d+ms$/),
+      'info  web   Applying [x]',
+      expect.stringMatching(/^✓ web {3}\d+ms$/),
+      'warn  [a] is deprecated ×2 (epub, web)',
+      'warn  only web (web)',
+      expect.stringMatching(
+        /^✗ 1 of 2 formats failed \(epub\) after \d+ms · 3 warnings$/
+      ),
+    ])
+  })
+
+  test('waits for the CLI to exit once a target has failed', () => {
+    setup()
+    interleaved()
+    expect(screen(out.text()).at(-1)).toMatch(/^✓ web/)
+  })
+
+  test('says which targets were never built', () => {
+    setup()
+    log.registerSequence(THREE)
+    start('epub', 'clean')
+    inTarget('epub', () => log.error('broken'))
+    log.printFailure(1)
+
+    expect(screen(out.text())).toEqual([
+      'error epub    broken',
+      expect.stringMatching(/^✗ epub {4}failed at clean \(1\/3\) after \d+ms$/),
+      '- web     not built',
+      '- reader  not built',
+      expect.stringMatching(/^✗ 1 of 3 formats failed \(epub\) after \d+ms$/),
+    ])
+  })
+
+  test('a target running when the CLI exits failed there', () => {
+    setup()
+    log.registerSequence(TWO)
+    start('epub', 'clean')
+    // Not reported in a target's build: nothing says whose it is
+    log.error('broken')
+    log.printFailure(1)
+
+    expect(screen(out.text())).toEqual([
+      'error       broken',
+      expect.stringMatching(/^✗ epub {2}failed at clean \(1\/2\) after \d+ms$/),
+      '- web   not built',
+      expect.stringMatching(/^✗ 1 of 2 formats failed \(epub\) after \d+ms$/),
+    ])
+  })
+
+  test('attributes untagged progress to the next target, one after another', () => {
+    setup()
+    build(log, TWO, (_format, task) => {
+      if (task === 'clean') log.warn('same')
+    })
+
+    expect(screen(out.text())).toEqual([
+      expect.stringMatching(/^✓ epub {2}\d+ms$/),
+      expect.stringMatching(/^✓ web {3}\d+ms$/),
+      'warn  same ×2',
+      expect.stringMatching(/^✓ Built 2 formats in \d+ms · 2 warnings$/),
+    ])
+  })
+
+  test('prints the summary of each target in its column', () => {
+    setup({ summary: true })
+    build(log, TWO, () => {}, { tagged: true })
+    const lines = screen(out.text())
+    expect(lines).toContain('info  epub  Stats')
+    expect(lines).toContain('info  web   title: A Book')
+  })
+})
+
+describe('progress, several targets', () => {
+  test('draws a line for each target that has started', () => {
+    setup({ live: true })
+    log.registerSequence(THREE)
+    start('epub', 'clean')
+    expect(screen(out.text())).toEqual(['⠋ epub    [1/3]   clean'])
+
+    start('reader', 't')
+    start('epub', 'render')
+    expect(screen(out.text())).toEqual([
+      '⠋ epub    [2/3]   render',
+      '⠋ reader  [ 1/12] t',
+    ])
+  })
+
+  test('prints errors above the block, tagged, and redraws it', () => {
+    setup({ live: true })
+    interleaved()
+
+    expect(screen(out.text())).toEqual([
+      'info        Preparing [cover]',
+      'error epub  Image not found [a.jpg]',
+      'info  web   Applying [x]',
+      expect.stringMatching(/^✗ epub {2}failed at epub \(2\/2\) after \d+ms$/),
+      expect.stringMatching(/^✓ web {3}\d+ms$/),
+    ])
+  })
+
+  test('ends with each target, the warnings, the failures, and the result', () => {
+    setup({ live: true })
+    interleaved()
+    log.printFailure(1)
+
+    expect(screen(out.text())).toEqual([
+      'info        Preparing [cover]',
+      'error epub  Image not found [a.jpg]',
+      'info  web   Applying [x]',
+      expect.stringMatching(/^✓ web {3}\d+ms$/),
+      'warn  [a] is deprecated ×2 (epub, web)',
+      'warn  only web (web)',
+      expect.stringMatching(/^✗ epub {2}failed at epub \(2\/2\) after \d+ms$/),
+      expect.stringMatching(
+        /^✗ 1 of 2 formats failed \(epub\) after \d+ms · 3 warnings$/
+      ),
+    ])
+  })
+
+  test('ends a build where every target succeeded', () => {
+    jest.useFakeTimers()
+    setup({ live: true })
+    log.registerSequence(TWO)
+    start('epub', 'clean')
+    start('web', 'clean')
+    inTarget('web', () => log.warn('w'))
+    finish('web')
+    finish('epub')
+
+    expect(screen(out.text())).toEqual([
+      expect.stringMatching(/^✓ epub {2}\d+ms$/),
+      expect.stringMatching(/^✓ web {3}\d+ms$/),
+      'warn  w (web)',
+      expect.stringMatching(/^✓ Built 2 formats in \d+ms · 1 warning$/),
+    ])
+    expect(jest.getTimerCount()).toBe(0)
+  })
+
+  test('erases the whole block before printing above it', () => {
+    setup({ live: true })
+    log.registerSequence(TWO)
+    start('epub', 'clean')
+    start('web', 'clean')
+    inTarget('web', () => log.error('broken'))
+
+    const printed = out.chunks.indexOf('error web   broken\n')
+    expect(out.chunks[printed - 1]).toBe('\r\x1b[1A\x1b[J')
+  })
+
+  test('keeps output it does not write above the block', () => {
+    setup({ live: true })
+    log.registerSequence(TWO)
+    start('epub', 'clean')
+    start('web', 'clean')
+    out.write('Validating\n')
+
+    expect(screen(out.text())).toEqual([
+      'Validating',
+      '⠋ epub  [1/2] clean',
+      '⠋ web   [1/2] clean',
+    ])
+  })
+
+  test('leaves out of each line what does not fit in the terminal', () => {
+    setup({ live: true, columns: 20 })
+    log.registerSequence(TWO)
+    start('epub', 'a-long-task-name')
+    expect(screen(out.text())).toEqual(['⠋ epub  [1/2]'])
+  })
+})
+
+describe('lines, several targets', () => {
+  const setupLines = (options = {}) => {
+    log = new Logger({ logLevel: 3, boringOutput: true, ...options })
+    out = fakeStream()
+    reporter = new LinesReporter(log, out)
+  }
+  // Without the timestamps and the task times
+  const lines = () =>
+    out
+      .text()
+      .replace(/\[[^\]]+Z\] /g, '')
+      .replace(/\(\d+\.\d+ms\)/g, '(T)')
+      .trimEnd()
+      .split('\n')
+
+  test('puts the target after the label, blank outside any target', () => {
+    setupLines()
+    log.registerSequence(TWO)
+    start('epub', 'clean')
+    inTarget('epub', () => log.warn('careful\nsecond line'))
+    log.notice('outside')
+    inTarget('epub', () => log.notify('stop', 'clean'))
+    finish('epub')
+    start('web', 'clean')
+    finish('web')
+    log.notice('after')
+
+    expect(lines()).toEqual([
+      'info        Preparing to run 4 tasks',
+      'warn  epub  careful',
+      '            second line',
+      'info        outside',
+      'info  epub  clean done (T)',
+      'info  epub  Build succeeded',
+      'info  web   Build succeeded',
+      // Every target has finished
+      'info  after',
+    ])
+  })
+
+  test('has no column for a build of one target', () => {
+    setupLines()
+    log.registerSequence(PLAN)
+    start('web', 'clean')
+    inTarget('web', () => log.warn('w'))
+    finish('web')
+    expect(lines()).toEqual([
+      'info  Preparing to run 3 tasks',
+      'warn  w',
+      'info  Build succeeded',
+    ])
   })
 })
 
