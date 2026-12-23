@@ -782,8 +782,10 @@ the user has asked for, such as surveying how many projects use a key.
 (Decided 2026-12-23. TASK-196 moves the cases earlier corpus runs caught
 into fixtures.)
 
-Run heavy commands at low priority on a laptop: `nice -n 19 taskpolicy -b
-npm run build`, and likewise for `npm test` and Playwright.
+Run heavy commands at low priority on a laptop: `nice -n 19 npm run build`,
+and likewise for `npm test` and Playwright. Not `taskpolicy -b`: it keeps
+the processes on the efficiency cores, where Jest's 5-second timeouts fail
+(`sass.test.js` did, 2026-12-23).
 
 **Changing build output.** The e2e suite's golden-output test (TASK-152)
 compares every file of the kitchen-sink fixture's epub, web, reader and sample
