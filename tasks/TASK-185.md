@@ -30,7 +30,7 @@ keys and how many there are, never one per entry.
 - [ ] One warning per file that uses an old key
 - [ ] Every writer writes camelCase: the `bber new` templates, `bber generate`'s append, `bber toc` (TASK-171), and, until TASK-170 removes them, the build's navigation append and `cover`'s `metadata.yml` write
 - [ ] Convert the kitchen-sink fixture. Output is unchanged: the golden test passes as is
-- [ ] Run over the GitLab projects (`gitlab-projects/_survey/`): every file reads without an error, with the expected warnings
+- [ ] A fixture with snake_case `metadata.yml` and navigation keys reads without an error, with the expected warnings (not a run over the GitLab projects: AGENTS.md, "Verify with the repo's tests")
 - [ ] Update the docs
 
 ## Notes
