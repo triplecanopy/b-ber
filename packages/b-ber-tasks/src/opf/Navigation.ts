@@ -1,3 +1,4 @@
+import { globSync } from 'node:fs'
 import path from 'node:path'
 import type {
   BuildContext,
@@ -18,7 +19,6 @@ import Guide from '@canopycanopycanopy/b-ber-templates/Opf/Guide'
 import Spine from '@canopycanopycanopy/b-ber-templates/Opf/Spine'
 import Toc from '@canopycanopycanopy/b-ber-templates/Toc'
 import fs from 'fs-extra'
-import glob from 'glob'
 import find from 'lodash/find'
 import remove from 'lodash/remove'
 import File from 'vinyl'
@@ -54,9 +54,10 @@ class Navigation {
   // comparison is b-ber-lib's `compareNavigation`, which `bber toc` uses too
   // (TASK-171)
   static async compareXhtmlWithYaml(ctx: BuildContext) {
-    // Get the XHTML file names, in the order glob finds them
-    const files = glob
-      .sync(dist(ctx).ops('**', '*.xhtml'))
+    // The XHTML file names, at any depth, in the `localeCompare` order glob 7
+    // gave them (TASK-197)
+    const files = globSync('**/*.xhtml', { cwd: dist(ctx).ops() })
+      .sort((a, b) => a.localeCompare(b, 'en'))
       .map((file) => path.basename(file, '.xhtml'))
 
     // The target's navigation file, which its spine was read from

@@ -1,6 +1,5 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import glob from 'glob'
 import difference from 'lodash/difference'
 import SpineItem from './SpineItem'
 import YamlAdaptor from './YamlAdaptor'
@@ -12,12 +11,15 @@ export type NavigationEntry =
   | { section: NavigationEntry[] }
   | { [fileName: string]: Record<string, unknown> }
 
-// The project's Markdown pages: each `.md` file in `_markdown`, by name,
-// without its extension, in the order glob finds them. This is the order the
-// spine adds the ones its navigation leaves out. Subdirectories are not read
+// The project's Markdown pages: each `.md` file in `_markdown` that is not a
+// dotfile, by name, without its extension, in `localeCompare` order. This is
+// the order the spine adds the ones its navigation leaves out. Subdirectories
+// are not read. `fs.globSync` returns directory order, so the sort is the one
+// glob 7 applied, kept so the spine stays as it was (TASK-197)
 export function markdownPages(src: string): string[] {
-  return glob
-    .sync(path.resolve(src, '_markdown', '*.md'))
+  return fs
+    .globSync('*.md', { cwd: path.resolve(src, '_markdown') })
+    .sort((a, b) => a.localeCompare(b, 'en'))
     .map((file) => path.basename(file, '.md'))
 }
 
