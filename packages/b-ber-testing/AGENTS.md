@@ -90,8 +90,10 @@ once each on its own, and twice all in one run, at once and with
 `--concurrency=1`, against the same snapshot: a format built alongside others
 must come out as it does alone (TASK-166). The fixture numbers its footnotes
 across the book (`footnotes: numbering: book`), in three chapters, so a
-footnote counter two formats shared would show. xml's document,
-which it writes to the project root, is compared under `xml/_root/`. `FILES.txt` in each lists
+footnote counter two formats shared would show. Each format's output is
+`_builds/<format>/` (TASK-169). epub's is the `.epub` alone, so its contents
+are compared, unzipped with the system `unzip`. xml's document is beside its
+tree. `FILES.txt` in each lists
 every output file, with a hash for binaries, so an added or removed file fails
 too. When a change is *meant* to alter output, regenerate and commit the
 snapshot, and review its diff like code:
