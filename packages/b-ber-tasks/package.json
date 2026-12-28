@@ -42,7 +42,7 @@
     "vinyl": "^2.2.1"
   },
   "devDependencies": {
-    "@swc/core": "1.16.31",
+    "@swc/core": "1.16.32",
     "@swc/jest": "0.2.39",
     "@types/browser-sync": "2.29.1",
     "@types/recursive-readdir": "2.2.4",
