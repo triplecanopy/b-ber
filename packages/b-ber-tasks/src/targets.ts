@@ -97,22 +97,28 @@ interface TargetBuild {
   // show a build's progress before it starts; a test checks that they match
   steps: readonly string[]
   build(ctx: BuildContext, shared: SharedArtifacts): Promise<void>
+  // The tree is only what the packaged file is made from, so the target's
+  // output is the packaged file alone, or the tree with `--no-compile`
+  // (`publish`, TASK-169)
+  intermediateTree?: boolean
 }
 
 const packaged = (
   name: string,
-  pack: (ctx: BuildContext, book: Book) => Promise<unknown>
+  pack: (ctx: BuildContext, book: Book) => Promise<unknown>,
+  { intermediateTree = false } = {}
 ): TargetBuild => ({
   steps: [...BOOK_STEPS, name],
   async build(ctx, shared) {
     const pages = await book(ctx, shared)
     await step(ctx, name, () => pack(ctx, pages))
   },
+  intermediateTree,
 })
 
 // In the order `bber build` alone builds them
 const builds: Record<TargetName, TargetBuild> = {
-  epub: packaged('epub', (ctx) => epub(ctx)),
+  epub: packaged('epub', (ctx) => epub(ctx), { intermediateTree: true }),
   mobi: {
     steps: [...BOOK_STEPS, 'mobiCSS', 'mobi'],
     async build(ctx, shared) {
@@ -120,8 +126,9 @@ const builds: Record<TargetName, TargetBuild> = {
       await step(ctx, 'mobiCSS', () => mobiCSS(ctx))
       await step(ctx, 'mobi', () => mobi(ctx))
     },
+    intermediateTree: true,
   },
-  pdf: packaged('pdf', (ctx) => pdf(ctx)),
+  pdf: packaged('pdf', (ctx) => pdf(ctx), { intermediateTree: true }),
   web: packaged('web', (ctx, { spine, loi, toc }) =>
     web(ctx, { spine, loi, toc })
   ),
@@ -150,16 +157,20 @@ export async function build(
   ctx: BuildContext,
   shared: SharedArtifacts
 ): Promise<void> {
+  const target = builds[ctx.target.name]
+  const options = { intermediateTree: target.intermediateTree }
   let built = false
   try {
-    await builds[ctx.target.name].build(ctx, shared)
+    await target.build(ctx, shared)
     built = true
-    await publish(ctx)
+    await publish(ctx, options)
   } catch (err) {
     const error = log.error(err)
     // A failure to settle is reported too, but the build's is what it rejects
     // with
-    if (!built) await settle(ctx).catch((settling) => log.error(settling))
+    if (!built) {
+      await settle(ctx, options).catch((settling) => log.error(settling))
+    }
     throw error
   }
   log.notify('done', {

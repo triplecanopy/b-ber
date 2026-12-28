@@ -8,8 +8,8 @@
 // from the project root has. Some tasks join process.cwd() onto the context's
 // paths and only work that way.
 //
-// `dist` is config.yml's `dist`, the stem of each build's directory
-// (`<dist>-<build>`).
+// `dist` is config.yml's `dist`, the directory each build's is in
+// (`<dist>/<build>`, TASK-169).
 
 import crypto from 'node:crypto'
 import os from 'node:os'
@@ -52,7 +52,7 @@ export async function createProject({
   const base = chdir ? '' : root
   const src = path.join(base, '_project')
   const distBase = path.join(base, distName)
-  const dist = `${distBase}-${build}`
+  const dist = path.join(distBase, build)
 
   await fs.ensureDir(path.join(src, '_markdown'))
   await fs.writeFile(path.join(src, 'toc.yml'), toYamlList(toc))
@@ -88,9 +88,9 @@ export async function createProject({
     settings: {
       src,
       dist,
-      // Not staged: the packaged file goes to the working directory, as
+      // Not staged: the packaged file goes in the build's directory, as
       // createBuildContext gives a build outside a run
-      packages: process.cwd(),
+      packages: dist,
       config: {},
       guide: [],
       spine,

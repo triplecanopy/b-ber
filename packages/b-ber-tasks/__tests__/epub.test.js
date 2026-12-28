@@ -34,7 +34,9 @@ describe('task: epub', () => {
     expect(zipper.create).toHaveBeenCalledTimes(1)
     expect(zipper.create).toHaveBeenCalledWith({
       input: project.dist,
-      output: process.cwd(),
+      // The build's package directory: `<dist>/epub/`, or the staging
+      // directory (TASK-166, TASK-169)
+      output: project.ctx.settings.packages,
       clean: true,
       fileName: 'book-id',
     })

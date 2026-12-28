@@ -1,5 +1,7 @@
-_builds-*/
+# Every build is under _builds/ (TASK-169). _builds-*/ and *.epub are what
+# builds before 5.0 left
 _builds/
+_builds-*/
 *.epub
 _project/_javascripts/
 themes/

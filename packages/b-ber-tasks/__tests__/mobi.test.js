@@ -35,14 +35,14 @@ const METADATA = [{ term: 'identifier', value: 'book-id' }]
 const command = () => exec.mock.calls[0][0]
 
 describe('task: mobi', () => {
-  test('converts content.opf to <identifier>.mobi in the working directory', async () => {
+  test("converts content.opf to <identifier>.mobi in the build's package directory", async () => {
     project = await createProject({ build: 'mobi', metadata: METADATA })
 
     await mobi(project.ctx)
 
     expect(exec).toHaveBeenCalledTimes(1)
     const opf = path.join(project.dist, 'OPS', 'content.opf')
-    const book = path.resolve(process.cwd(), 'book-id.mobi')
+    const book = path.resolve(project.ctx.settings.packages, 'book-id.mobi')
     expect(command()).toStartWith(`ebook-convert "${opf}" "${book}" `)
     expect(exec.mock.calls[0][1]).toEqual({ cwd: process.cwd() })
   })

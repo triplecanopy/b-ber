@@ -50,12 +50,12 @@ export interface FootnotesEntry {
 // `readBuildSettings`
 export interface BuildSettings {
   src: string
-  // The directory the build writes its tree to: `<dist>-<target>`, or its
-  // copy in the staging directory when the build is staged
+  // The directory the build writes its tree to: `<dist>/<target>`, or
+  // `<target>` in the staging directory when the build is staged
   dist: string
   // Where the build writes its packaged file (`<identifier>.epub`, `.mobi`,
-  // `.pdf`, xml's `<identifier>.xml`): the working directory, or the staging
-  // directory when the build is staged
+  // `.pdf`, xml's `<identifier>.xml`): the staging directory when the build is
+  // staged, beside its tree; otherwise the target's output directory
   packages: string
   // Set when the build is staged: it writes everything into `dir`, and b-ber-
   // tasks moves it to `dist` and `packages` once it succeeds (TASK-166)
@@ -78,12 +78,14 @@ export interface BuildSettings {
 
 // A staged build's directory, and where its output goes when it succeeds
 export interface Staging {
-  // `<dist>/.work/<target>-<run>/`. It holds the tree, under the name it
-  // will have (`<dir>/<dist>-<target>/`), and the packaged file beside it
+  // `<dist>/.work/<target>-<run>/`. It holds the tree, `<dir>/<target>/`,
+  // and the packaged file beside it
   dir: string
-  // Where the tree goes: `<dist>-<target>`
+  // The target's output directory, `<dist>/<target>`, which b-ber-tasks'
+  // `publish` replaces: with the tree, or for epub, mobi and pdf with only
+  // the packaged file when there is one (TASK-169)
   dist: string
-  // Where the packaged file goes: the working directory
+  // Where the packaged file goes: the same directory
   packages: string
 }
 
@@ -278,6 +280,12 @@ export function readTheme(config: Config): ThemeModule {
 // after TASK-169 holds every target's output too
 export const WORK_DIRECTORY = '.work'
 
+// Where `target`'s output goes: `<dist>/<target>`, which the target owns
+// (TASK-169). It was `<dist>-<target>`, beside `dist`, with the packaged
+// file in the working directory
+export const outputDirectory = (dist: string, target: string): string =>
+  path.join(dist, target)
+
 export const workDirectory = (dist: string): string =>
   path.join(dist, WORK_DIRECTORY)
 
@@ -318,20 +326,19 @@ export function readBuildSettings(
       `The ${type} build's navigation file [${path.join(src, config.navigation)}] does not exist. \`navigation\` in config.yml names it`
     )
 
-  const output = `${dist}-${type}`
-  const packages = process.cwd()
+  // Every target owns one directory under `dist`, and puts its packaged file
+  // there too (TASK-169)
+  const output = outputDirectory(dist, type)
   const staging = run
-    ? { dir: stagingDirectory(dist, type, run), dist: output, packages }
+    ? { dir: stagingDirectory(dist, type, run), dist: output, packages: output }
     : undefined
-  const buildDist = staging
-    ? path.join(staging.dir, path.basename(output))
-    : output
+  const buildDist = staging ? path.join(staging.dir, type) : output
   const spine = new Spine({ src, dist: buildDist, navigationConfigFile })
 
   return {
     src,
     dist: buildDist,
-    packages: staging ? staging.dir : packages,
+    packages: staging ? staging.dir : output,
     ...(staging && { staging }),
     // `resolveConfig` merges the section; it is kept here as well, as it
     // always has been

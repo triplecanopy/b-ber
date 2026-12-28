@@ -32,12 +32,12 @@ export type ProjectContext = Pick<BuildContext, 'project' | 'config'>
 // The project's source directory, config.yml's `src`
 export const srcDir = (ctx: ProjectContext): string => ctx.config.src
 
-// The directory the target's build writes: `<dist>-<target>`, or its staged
-// copy under `<dist>/.work/` (TASK-166)
+// The directory the target's build writes: `<dist>/<target>` (TASK-169), or
+// its staged copy under `<dist>/.work/` (TASK-166)
 export const distDir = (ctx: BuildContext): string => ctx.settings.dist
 
-// Where the target's packaged file is written: the working directory, or the
-// staging directory, from which it is moved there (TASK-166)
+// Where the target's packaged file is written: the target's output directory,
+// or the staging directory, from which it is moved there (TASK-166, TASK-169)
 export const packageDir = (ctx: BuildContext): string => ctx.settings.packages
 
 // The project's source directories, and the target's output directories
@@ -95,7 +95,7 @@ const distPaths = (root: string): DistPaths => {
 export const dist = (ctx: BuildContext): DistPaths => distPaths(distDir(ctx))
 
 // The same directories where they will be once the build is in place: for a
-// staged build, `<dist>-<target>` rather than its staging copy. For output
+// staged build, `<dist>/<target>` rather than its staging copy. For output
 // that names its own files by path, which must not name the staging
 // directory: xml's document refers to the build's images by their absolute
 // paths

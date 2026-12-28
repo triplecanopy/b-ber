@@ -1,18 +1,29 @@
 import { exec, execSync } from 'node:child_process'
 import path from 'node:path'
 import readline from 'node:readline'
-import { readConfig, resolveConfig } from '@canopycanopycanopy/b-ber-lib'
+import {
+  type ConfigFile,
+  readConfig,
+  resolveConfig,
+} from '@canopycanopycanopy/b-ber-lib'
 import log from '@canopycanopycanopy/b-ber-logger'
 
 const cwd = process.cwd()
 const defaultBuilds = ['epub', 'mobi', 'reader']
+
+// What each build uploads from its output directory, `<dist>/<target>/`, to
+// `<bucket>/<target>/`: the packaged file, or the whole tree (TASK-169). The
+// URLs a build writes are `<url>/<target>`, `url` being where the bucket is
+// served (b-ber-lib's `targetURL`). Before 5.0 this uploaded `*.epub`,
+// `project-reader/*` and the like from the project's root, whatever `dist`
+// said
 const args = new Map([
-  ['epub', '--include "*.epub"'],
-  ['mobi', '--include "*.mobi"'],
-  ['pdf', '--include "*.pdf"'],
-  ['xml', '--include "*.xml"'],
-  ['reader', '--include "project-reader/*"'],
-  ['web', '--include "project-web/*"'],
+  ['epub', ['--exclude "*"', '--include "*.epub"']],
+  ['mobi', ['--exclude "*"', '--include "*.mobi"']],
+  ['pdf', ['--exclude "*"', '--include "*.pdf"']],
+  ['xml', ['--exclude "*"', '--include "*.xml"']],
+  ['reader', []],
+  ['web', []],
 ])
 
 // Set far off cache for all files. Must not use `--metadata-directive REPLACE` or files
@@ -93,35 +104,38 @@ function run(command: string, callback?: () => void) {
   })
 }
 
-function deploy({
-  bucketURL,
-  awsRegion,
-  builds,
-}: {
+interface DeployConfig {
   bucketURL: string
   awsRegion: string
   builds: string[]
-}) {
+  // config.yml, for each build's `dist`, which its section may set
+  file: ConfigFile
+}
+
+// One build's upload
+function upload(
+  { bucketURL, awsRegion, file }: DeployConfig,
+  build: string
+): Promise<void> {
+  const sourceDir = path.resolve(cwd, resolveConfig(file, build).dist, build)
+  const command = [
+    `aws s3 cp ${sourceDir} ${bucketURL.replace(/\/+$/, '')}/${build}`,
+    '--recursive',
+    ...(args.get(build) ?? []),
+    `--region ${awsRegion}`,
+  ].join(' ')
+  return new Promise<void>((resolve) => run(command, () => resolve()))
+}
+
+// One build at a time: the aws CLI prints each file it uploads, and several
+// at once would interleave
+function deploy(config: DeployConfig): Promise<void> {
   console.log('')
   console.log('Uploading project files...')
-  return new Promise<void>((resolve) => {
-    const sourceDir = path.resolve(cwd, './')
-    const commandParts = [
-      `aws s3 cp ${sourceDir} ${bucketURL}`,
-      '--recursive',
-      '--exclude "*"',
-      `--region ${awsRegion}`,
-    ]
-
-    builds.forEach((arg: string) => {
-      const val = args.get(arg)
-      if (val) commandParts.push(val)
-    })
-
-    const command = commandParts.join(' ')
-
-    return run(command, () => resolve())
-  })
+  return config.builds.reduce<Promise<void>>(
+    (done, build) => done.then(() => upload(config, build)),
+    Promise.resolve()
+  )
 }
 
 function ensureEnvVars() {
@@ -136,7 +150,8 @@ function ensureEnvVars() {
 
   // config.yml's `deploy.bucket`, read like any build's config: checked,
   // with the old `bucket_url` migrated
-  const { bucket: bucketURL } = resolveConfig(readConfig(cwd)).deploy
+  const file = readConfig(cwd)
+  const { bucket: bucketURL } = resolveConfig(file).deploy
 
   if (!bucketURL) {
     throw log.error(
@@ -144,15 +159,13 @@ function ensureEnvVars() {
     )
   }
 
-  return { bucketURL, awsRegion: BBER_BUCKET_REGION }
+  return { bucketURL, awsRegion: BBER_BUCKET_REGION, file }
 }
 
-function extractVars(config: {
-  bucketURL: string
-  awsRegion: string
-  builds?: string[]
-}) {
-  const { bucketURL, awsRegion } = config
+function extractVars(
+  config: Omit<DeployConfig, 'builds'> & { builds?: string[] }
+): DeployConfig {
+  const { bucketURL, awsRegion, file } = config
 
   let builds =
     config.builds && config.builds.length ? config.builds : defaultBuilds
@@ -160,14 +173,10 @@ function extractVars(config: {
     .map((str: string) => str.toLowerCase())
     .filter((arg: string) => args.has(arg))
 
-  return { bucketURL, awsRegion, builds }
+  return { bucketURL, awsRegion, builds, file }
 }
 
-function deployWithPrompt(config: {
-  bucketURL: string
-  awsRegion: string
-  builds: string[]
-}) {
+function deployWithPrompt(config: DeployConfig) {
   return new Promise((resolve) => {
     const rl = readline.createInterface(process.stdin, process.stdout)
     const { bucketURL, awsRegion, builds } = config
@@ -185,7 +194,7 @@ function deployWithPrompt(config: {
 
     rl.on('line', (data) => {
       if (data === 'y' || data === 'yes') {
-        return deploy({ bucketURL, awsRegion, builds }).then(() => rl.close())
+        return deploy(config).then(() => rl.close())
       }
 
       process.exit(0)
@@ -193,11 +202,7 @@ function deployWithPrompt(config: {
   })
 }
 
-function deployWithoutPrompt(config: {
-  bucketURL: string
-  awsRegion: string
-  builds: string[]
-}) {
+function deployWithoutPrompt(config: DeployConfig) {
   log.notice('Deploy command run with "--yes", skipping confirmation')
   return deploy(config)
 }
@@ -218,7 +223,7 @@ function setCachePolicy(
 
 function main({ builds, yes }: { builds?: string[]; yes?: boolean }) {
   // Assigned in the first `then`, before any later step reads it
-  let config!: { bucketURL: string; awsRegion: string; builds: string[] }
+  let config!: DeployConfig
   return ensureAwsCli()
     .then(ensureEnvVars)
     .then((response) => {

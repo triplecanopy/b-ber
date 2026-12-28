@@ -8,6 +8,22 @@ export const FIXTURE_DIR = path.join(__dirname, '../../fixtures/kitchen-sink')
 export const FIXTURE_SLUG = 'kitchen-sink-b-ber-fixture-001'
 export const EPUB_FILENAME = `${FIXTURE_SLUG}.epub`
 
+// The fixture's `dist`, and the directory each target owns in it (TASK-169)
+export const DIST = '_builds'
+export const outputDir = (root: string, target: string): string =>
+  path.join(root, DIST, target)
+
+// Extracts a zip, an epub, into a new directory, which it returns. Node has
+// no zip reader; macOS and the CI runner both have `unzip`
+export function unzip(file: string): string {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'b-ber-unzip-'))
+  const result = spawnSync('unzip', ['-q', file, '-d', dir], {
+    encoding: 'utf8',
+  })
+  if (result.status !== 0) throw new Error(`unzip ${file}: ${result.stderr}`)
+  return dir
+}
+
 function copyDirSync(src: string, dst: string): void {
   fs.mkdirSync(dst, { recursive: true })
   for (const entry of fs.readdirSync(src, { withFileTypes: true })) {

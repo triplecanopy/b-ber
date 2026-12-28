@@ -9,7 +9,6 @@ import {
   getMediaType,
   getTitle,
   opsPath,
-  resolveIntersectingUrl,
 } from '../src/utils'
 
 describe('opsPath', () => {
@@ -54,28 +53,6 @@ describe('getImageOrientation', () => {
 
   it('classifies landscape when width > height', () => {
     expect(getImageOrientation(200, 100)).toBe('landscape')
-  })
-})
-
-describe('resolveIntersectingUrl', () => {
-  it('resolves a path relative to the base URL at the intersection segment', () => {
-    const result = resolveIntersectingUrl(
-      'http://localhost:4000/project-web',
-      'project-web/OPS/text/ch01.xhtml'
-    )
-    expect(result).toContain('/project-web/OPS/text/ch01.xhtml')
-  })
-
-  it('returns the original string for an invalid URL', () => {
-    expect(resolveIntersectingUrl('not-a-url', 'some/path')).toBe('not-a-url')
-  })
-
-  it('pops a filename segment from the URL path before finding intersection', () => {
-    const result = resolveIntersectingUrl(
-      'http://example.com/dir/index.html',
-      'dir/subdir/page.xhtml'
-    )
-    expect(result).toContain('/dir/subdir/page.xhtml')
   })
 })
 

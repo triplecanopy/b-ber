@@ -1,6 +1,7 @@
 // Moving a staged build's output into place (TASK-166), in a real temporary
 // project: a staged build writes into `<dist>/.work/<target>-<run>/`, and only
-// a build that succeeded, or wrote its packaged file, replaces the output.
+// a build that succeeded, or wrote its packaged file, replaces the output,
+// `<dist>/<target>/` (TASK-169).
 
 import os from 'node:os'
 import path from 'node:path'
@@ -44,10 +45,10 @@ const writeBuild = async (ctx, { packaged } = {}) => {
   }
 }
 
-// The previous build's output, in place
+// The previous build's output, in place: its tree, or its packaged file
 const writePrevious = async (target, packaged) => {
-  await fs.outputFile(`project-${target}/OPS/old.xhtml`, 'old')
-  if (packaged) await fs.outputFile(packaged, 'old')
+  if (packaged) await fs.outputFile(`project/${target}/${packaged}`, 'old')
+  else await fs.outputFile(`project/${target}/OPS/old.xhtml`, 'old')
 }
 
 const tree = (dir) =>
@@ -58,38 +59,72 @@ const tree = (dir) =>
         .sort()
     : null
 
+// What `build` passes for epub, mobi and pdf
+const BOOK = { intermediateTree: true }
+
 describe('publish', () => {
-  test('replaces the output with the staged build', async () => {
+  test('replaces an epub with the staged one, without the tree it was made from', async () => {
     const { ctx, dir } = staged('epub')
     await writePrevious('epub', 'book.epub')
-    await fs.outputFile('other.epub', 'an epub clean always removed')
-    await fs.outputFile('book.mobi', 'another target’s')
+    await fs.outputFile('project/epub/stale.epub', 'an earlier identifier')
+    await fs.outputFile('other.epub', 'the user’s, in the project root')
     await writeBuild(ctx, { packaged: 'book.epub' })
 
-    await publish(ctx)
+    await publish(ctx, BOOK)
 
-    expect(tree('project-epub')).toEqual(['OPS', 'OPS/new.xhtml'])
-    expect(await fs.readFile('book.epub', 'utf8')).toBe('new')
-    // clean's `*.<target>` in the project root, as before staging
-    expect(fs.existsSync('other.epub')).toBe(false)
-    expect(fs.existsSync('book.mobi')).toBe(true)
+    expect(tree('project/epub')).toEqual(['book.epub'])
+    expect(await fs.readFile('project/epub/book.epub', 'utf8')).toBe('new')
+    // A target owns `<dist>/<target>` and nothing else
+    expect(fs.existsSync('other.epub')).toBe(true)
     // Nothing is left behind
     expect(fs.existsSync(dir)).toBe(false)
     expect(tree('project/.work')).toEqual([])
   })
 
+  // `--no-compile`: the tree is all there is
+  test('publishes an epub’s tree when it was not packaged', async () => {
+    const { ctx } = staged('epub')
+    await writePrevious('epub', 'book.epub')
+    await writeBuild(ctx)
+
+    await publish(ctx, BOOK)
+
+    expect(tree('project/epub')).toEqual(['OPS', 'OPS/new.xhtml'])
+  })
+
+  // xml's document names the images in its tree by path
+  test('keeps a tree that is output beside the packaged file', async () => {
+    const { ctx } = staged('xml')
+    await writeBuild(ctx, { packaged: 'book.xml' })
+
+    await publish(ctx)
+
+    expect(tree('project/xml')).toEqual(['OPS', 'OPS/new.xhtml', 'book.xml'])
+  })
+
   test('moves a tree with no packaged file', async () => {
+    const { ctx } = staged('web')
+    await writePrevious('web')
+    await writeBuild(ctx)
+
+    await publish(ctx)
+
+    expect(tree('project/web')).toEqual(['OPS', 'OPS/new.xhtml'])
+  })
+
+  test('touches no other target’s output', async () => {
+    await writePrevious('reader')
     const { ctx } = staged('web')
     await writeBuild(ctx)
 
     await publish(ctx)
 
-    expect(tree('project-web')).toEqual(['OPS', 'OPS/new.xhtml'])
+    expect(tree('project/reader')).toEqual(['OPS', 'OPS/old.xhtml'])
   })
 
   test('removes what earlier failed builds of the target kept', async () => {
-    await fs.outputFile('project/.work/web-old/project-web/x', '')
-    await fs.outputFile('project/.work/epub-old/project-epub/x', '')
+    await fs.outputFile('project/.work/web-old/web/x', '')
+    await fs.outputFile('project/.work/epub-old/epub/x', '')
     const { ctx } = staged('web')
     await writeBuild(ctx)
 
@@ -104,7 +139,7 @@ describe('publish', () => {
 
     await publish(ctx)
 
-    expect(tree('project-web')).toEqual(['OPS', 'OPS/old.xhtml'])
+    expect(tree('project/web')).toEqual(['OPS', 'OPS/old.xhtml'])
   })
 })
 
@@ -114,15 +149,11 @@ describe('settle, after a build fails', () => {
     await writePrevious('pdf', 'book.pdf')
     await writeBuild(ctx)
 
-    await settle(ctx)
+    await settle(ctx, BOOK)
 
-    expect(tree('project-pdf')).toEqual(['OPS', 'OPS/old.xhtml'])
-    expect(await fs.readFile('book.pdf', 'utf8')).toBe('old')
-    expect(tree(dir)).toEqual([
-      'project-pdf',
-      'project-pdf/OPS',
-      'project-pdf/OPS/new.xhtml',
-    ])
+    expect(tree('project/pdf')).toEqual(['book.pdf'])
+    expect(await fs.readFile('project/pdf/book.pdf', 'utf8')).toBe('old')
+    expect(tree(dir)).toEqual(['pdf', 'pdf/OPS', 'pdf/OPS/new.xhtml'])
     expect(log.notice).toHaveBeenCalledWith(
       '%s failed; what it built is in [%s], and its previous output is unchanged',
       'pdf',
@@ -130,17 +161,17 @@ describe('settle, after a build fails', () => {
     )
   })
 
-  // EPUBCheck rejects an epub after it is written: the epub and its tree are
-  // what a failed epub build always left
+  // EPUBCheck rejects an epub after it is written: the epub is what a failed
+  // epub build always left
   test('publishes a build that wrote its packaged file', async () => {
     const { ctx, dir } = staged('epub')
     await writePrevious('epub', 'book.epub')
     await writeBuild(ctx, { packaged: 'book.epub' })
 
-    await settle(ctx)
+    await settle(ctx, BOOK)
 
-    expect(tree('project-epub')).toEqual(['OPS', 'OPS/new.xhtml'])
-    expect(await fs.readFile('book.epub', 'utf8')).toBe('new')
+    expect(tree('project/epub')).toEqual(['book.epub'])
+    expect(await fs.readFile('project/epub/book.epub', 'utf8')).toBe('new')
     expect(fs.existsSync(dir)).toBe(false)
   })
 
@@ -152,7 +183,7 @@ describe('settle, after a build fails', () => {
 
     await settle(ctx)
 
-    expect(tree('project-web')).toEqual(['OPS', 'OPS/old.xhtml'])
+    expect(tree('project/web')).toEqual(['OPS', 'OPS/old.xhtml'])
     expect(fs.existsSync(dir)).toBe(false)
     expect(log.notice).not.toHaveBeenCalled()
   })

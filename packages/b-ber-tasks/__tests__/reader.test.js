@@ -45,6 +45,8 @@ const setup = async (options = {}) => {
     toc: ['one'],
     metadata: METADATA,
     chdir: true,
+    // An absolute URL, as production needs; `url`'s default is `/`
+    config: { reader: { url: 'http://localhost:4000/reader' } },
     ...options,
   })
   await writeEpubBuild()
@@ -122,7 +124,7 @@ describe('task: reader', () => {
     const books = await fs.readJson(
       path.join(project.dist, 'api', 'books.json')
     )
-    const url = 'http://localhost:4000/project-reader/epub/book-id'
+    const url = 'http://localhost:4000/reader/epub/book-id'
     expect(books).toEqual([
       {
         title: 'A Book',
@@ -158,7 +160,7 @@ describe('task: reader', () => {
 
     const html = await readIndex()
     const [, json] = html.match(/__SERVER_DATA__ = (\{.*\})/)
-    const readerURL = 'http://localhost:4000/project-reader/'
+    const readerURL = 'http://localhost:4000/reader/'
     expect(JSON.parse(json)).toEqual({
       books: [
         {
@@ -168,7 +170,7 @@ describe('task: reader', () => {
         },
       ],
       bookURL: `${readerURL}epub/book-id`,
-      projectURL: 'http://localhost:4000/project-reader/',
+      projectURL: 'http://localhost:4000/reader/',
       downloads: [],
       loadRemoteLibrary: false,
       uiOptions: UI_OPTIONS,
@@ -183,7 +185,7 @@ describe('task: reader', () => {
     const html = await readIndex()
     expect(html).not.toMatch(/(src|href)="\/[^"]/)
     expect(html).toMatch(
-      /src="http:\/\/localhost:4000\/project-reader\/assets\/[^"]+\.js"/
+      /src="http:\/\/localhost:4000\/reader\/assets\/[^"]+\.js"/
     )
   })
 
@@ -192,7 +194,7 @@ describe('task: reader', () => {
     await run()
 
     expect(await readIndex()).toContain(
-      '<link rel="manifest" type="application/webpub+json" href="http://localhost:4000/project-reader/manifest.json"></head>'
+      '<link rel="manifest" type="application/webpub+json" href="http://localhost:4000/reader/manifest.json"></head>'
     )
   })
 
@@ -282,7 +284,7 @@ describe('task: reader', () => {
     const [book] = await fs.readJson(
       path.join(project.dist, 'api', 'books.json')
     )
-    expect(book.url).toBe(`http://localhost:4000/project-reader/epub/${dir}`)
+    expect(book.url).toBe(`http://localhost:4000/reader/epub/${dir}`)
     const index = await fs.readFile(
       path.join(project.dist, 'index.html'),
       'utf8'

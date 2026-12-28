@@ -13,7 +13,6 @@ import fs from 'fs-extra'
 
 class Initializer {
   src!: string
-  dist!: string
   name!: string
   // Overrides for the new project's config.yml
   config!: Record<string, unknown>
@@ -24,7 +23,6 @@ class Initializer {
     config,
   }: { name?: string; config?: Record<string, unknown> } = {}) {
     this.src = '_project'
-    this.dist = 'project'
     this.name = name
     this.config = config || {}
     this.path = path.join(name, this.src)
@@ -44,7 +42,10 @@ class Initializer {
       ...Project.stylesheets(),
       ...Project.markdown(this.path),
       Project.readme(this.path),
-      Project.gitignore(this.path),
+      Project.gitignore(
+        this.path,
+        (this.config.dist as string | undefined) ?? base.dist
+      ),
     ]
 
     const dirs = Project.directories(this.path)

@@ -2,7 +2,7 @@ import path from 'node:path'
 import { defineConfig } from '@playwright/test'
 
 const FIXTURE_DIR = path.join(__dirname, 'fixtures/kitchen-sink')
-const MANIFEST_URL = `http://localhost:4000${path.join(FIXTURE_DIR, '_builds-reader/manifest.json')}`
+const MANIFEST_URL = `http://localhost:4000${path.join(FIXTURE_DIR, '_builds/reader/manifest.json')}`
 
 export default defineConfig({
   timeout: 120_000,

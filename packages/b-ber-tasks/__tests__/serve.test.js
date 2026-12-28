@@ -53,8 +53,14 @@ let project
 
 // A project for the build the test serves, in the working directory, where
 // serve reads it from. Its cleanup puts the directory back
+// The project has no config.yml, so serve builds into `dist`'s default
 const setup = async (target, options = {}) => {
-  project = await createProject({ build: target, chdir: true, ...options })
+  project = await createProject({
+    build: target,
+    chdir: true,
+    dist: 'dist',
+    ...options,
+  })
 }
 
 beforeEach(() => {
@@ -205,9 +211,9 @@ describe('task: serve', () => {
 
     const [[ctx]] = build.mock.calls
     expect(ctx.settings.staging).toEqual({
-      dir: expect.stringMatching(/^project\/\.work\/web-\w+$/),
-      dist: 'project-web',
-      packages: process.cwd(),
+      dir: expect.stringMatching(/^dist\/\.work\/web-\w+$/),
+      dist: path.join('dist', 'web'),
+      packages: path.join('dist', 'web'),
     })
     expect(initOptions().server.baseDir).toBe(
       path.resolve(ctx.settings.staging.dist)
@@ -227,7 +233,7 @@ describe('task: serve', () => {
     await serve({ build: 'web' })
 
     expect(initOptions().server.baseDir).toBe(
-      path.join(project.root, 'out-web')
+      path.join(project.root, 'out', 'web')
     )
     expect(initOptions().files[0].match).toEqual([
       path.join(src, '**', '*.scss'),

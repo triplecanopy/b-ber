@@ -1,7 +1,14 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { load } from 'js-yaml'
-import { EPUB_FILENAME, expect, runBber, test } from './helpers'
+import {
+  EPUB_FILENAME,
+  expect,
+  outputDir,
+  runBber,
+  test,
+  unzip,
+} from './helpers'
 
 // toc.yml entry → OPF spine idref, e.g. "kitchen-sink-ch-01" → "_kitchen-sink-ch-01_xhtml"
 function tocEntryToIdref(entry: string): string {
@@ -24,11 +31,15 @@ function parseSpineIdrefs(opfPath: string): string[] {
   return [...spineMatch[1].matchAll(/idref="([^"]+)"/g)].map((m) => m[1])
 }
 
+// The epub's contents. Its tree is kept only with `--no-compile` (TASK-169)
+const extracted = (root: string) =>
+  unzip(path.join(outputDir(root, 'epub'), EPUB_FILENAME))
+
 test.describe('bber build epub', () => {
   test('creates epub zip archive', ({ fixtureCopy }) => {
     runBber(['build', 'epub'], fixtureCopy)
 
-    const epubPath = path.join(fixtureCopy, EPUB_FILENAME)
+    const epubPath = path.join(outputDir(fixtureCopy, 'epub'), EPUB_FILENAME)
     expect(fs.existsSync(epubPath), `${EPUB_FILENAME} not found`).toBe(true)
 
     // Verify ZIP magic bytes (PK\x03\x04)
@@ -40,10 +51,32 @@ test.describe('bber build epub', () => {
     expect(header[1]).toBe(0x4b) // K
   })
 
+  // TASK-169: the target owns `<dist>/epub/`, and the tree the epub is made
+  // from is not output
+  test('writes the epub alone into its output directory', ({ fixtureCopy }) => {
+    runBber(['build', 'epub'], fixtureCopy)
+
+    expect(fs.readdirSync(outputDir(fixtureCopy, 'epub'))).toEqual([
+      EPUB_FILENAME,
+    ])
+    expect(fs.readdirSync(fixtureCopy)).not.toContain(EPUB_FILENAME)
+  })
+
+  test('writes the tree instead with --no-compile', ({ fixtureCopy }) => {
+    const result = runBber(['build', 'epub', '--no-compile'], fixtureCopy)
+    expect(result.status, result.stderr).toBe(0)
+
+    expect(fs.readdirSync(outputDir(fixtureCopy, 'epub')).sort()).toEqual([
+      'META-INF',
+      'OPS',
+      'mimetype',
+    ])
+  })
+
   test('extracted content has required EPUB structure', ({ fixtureCopy }) => {
     runBber(['build', 'epub'], fixtureCopy)
 
-    const builtDir = path.join(fixtureCopy, '_builds-epub')
+    const builtDir = extracted(fixtureCopy)
     expect(
       fs.existsSync(path.join(builtDir, 'META-INF', 'container.xml'))
     ).toBe(true)
@@ -57,7 +90,7 @@ test.describe('bber build epub', () => {
 
     const tocPath = path.join(fixtureCopy, '_project', 'epub.yml')
     const names = parseTocNames(tocPath)
-    const opsDir = path.join(fixtureCopy, '_builds-epub', 'OPS')
+    const opsDir = path.join(extracted(fixtureCopy), 'OPS')
     const textDir = path.join(opsDir, 'text')
 
     for (const name of names) {
@@ -77,7 +110,7 @@ test.describe('bber build epub', () => {
     runBber(['build', 'epub'], fixtureCopy)
 
     const tocPath = path.join(fixtureCopy, '_project', 'epub.yml')
-    const opfPath = path.join(fixtureCopy, '_builds-epub', 'OPS', 'content.opf')
+    const opfPath = path.join(extracted(fixtureCopy), 'OPS', 'content.opf')
 
     const tocNames = parseTocNames(tocPath)
     const spineIdrefs = parseSpineIdrefs(opfPath)

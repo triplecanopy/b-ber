@@ -19,14 +19,14 @@ describe('configDefaults', () => {
     const defaults = configDefaults()
     expect(defaults).toMatchObject({
       src: '_project',
-      dist: 'project',
+      dist: 'dist',
       theme: 'b-ber-theme-serif',
-      url: 'http://localhost:4000/',
+      url: '/',
       noindex: false,
       navigation: 'toc.yml',
       footnotes: { numbering: 'document' },
       reader: {
-        url: 'http://localhost:4000/project-reader',
+        url: '/reader',
         layout: 'columns',
         downloads: [],
         controls: {
@@ -37,7 +37,7 @@ describe('configDefaults', () => {
           page: true,
         },
       },
-      web: { url: 'http://localhost:4000/project-web' },
+      web: { url: '/web' },
       pdf: { calibre: {} },
       deploy: { bucket: undefined },
     })
@@ -134,61 +134,56 @@ describe('resolveConfig', () => {
 // One url, and each target's URL derived from it unless its section sets
 // one (TASK-182). Under today's layout a target is published in
 // `<dist>-<target>/`, beside the others, from the project's root
+// Each target's output is `<dist>/<target>/`, and `bber deploy` uploads it
+// to `<url>/<target>` (TASK-169). It was `<url>/<dist>-<target>` before 5.0
 describe('the target URLs', () => {
-  it('are <url>/<dist>-<target> by default', () => {
+  it('are <url>/<target> by default', () => {
     const config = resolveConfig({ url: 'https://x.org/book/', dist: 'out' })
-    expect(config.web.url).toBe('https://x.org/book/out-web')
-    expect(config.reader.url).toBe('https://x.org/book/out-reader')
+    expect(config.web.url).toBe('https://x.org/book/web')
+    expect(config.reader.url).toBe('https://x.org/book/reader')
   })
 
-  it("keep the old defaults with url's and dist's", () => {
+  it("are /<target> with url's default", () => {
     const config = resolveConfig({})
-    expect(config.web.url).toBe('http://localhost:4000/project-web')
-    expect(config.reader.url).toBe('http://localhost:4000/project-reader')
+    expect(config.url).toBe('/')
+    expect(config.web.url).toBe('/web')
+    expect(config.reader.url).toBe('/reader')
   })
 
   it("are the target's own when its section sets one", () => {
     const file = { url: 'https://x.org', reader: { url: 'https://r.org/' } }
     expect(resolveConfig(file, 'web').reader.url).toBe('https://r.org/')
-    expect(resolveConfig(file, 'web').web.url).toBe('https://x.org/project-web')
+    expect(resolveConfig(file, 'web').web.url).toBe('https://x.org/web')
   })
 
-  it('follow url and dist from the overrides', () => {
+  it('follow url from the overrides', () => {
     const config = resolveConfig({ url: 'https://x.org' }, 'reader', {
-      url: '/',
-      dist: 'd',
+      url: '/d',
     })
-    expect(config.reader.url).toBe('/d-reader')
+    expect(config.reader.url).toBe('/d/reader')
   })
 
-  it("use each target's own dist, whichever target builds", () => {
-    const file = {
-      url: 'https://x.org',
-      reader: { dist: 'r' },
-      epub: { dist: 'e' },
-    }
+  it("do not depend on dist, the target's own included", () => {
+    const file = { url: 'https://x.org', dist: 'out', reader: { dist: 'r' } }
     for (const target of ['epub', 'web', 'reader', undefined]) {
       const config = resolveConfig(file, target)
-      expect(config.reader.url).toBe('https://x.org/r-reader')
-      expect(config.web.url).toBe('https://x.org/project-web')
+      expect(config.reader.url).toBe('https://x.org/reader')
+      expect(config.web.url).toBe('https://x.org/web')
     }
   })
 
   it('take a relative url', () => {
-    expect(resolveConfig({ url: '/' }).web.url).toBe('/project-web')
     expect(resolveConfig({ url: '/books/a/' }).reader.url).toBe(
-      '/books/a/project-reader'
+      '/books/a/reader'
     )
   })
 })
 
 describe('targetURL', () => {
-  it("is the dist's path under the project, or its last name outside it", () => {
-    expect(targetURL('https://x/', './build/out/', 'web')).toBe(
-      'https://x/build/out-web'
-    )
-    expect(targetURL('https://x', '/tmp/out', 'web')).toBe('https://x/out-web')
-    expect(targetURL('https://x', '../out', 'web')).toBe('https://x/out-web')
+  it('is the target under url, with one slash between', () => {
+    expect(targetURL('https://x/', 'web')).toBe('https://x/web')
+    expect(targetURL('https://x//', 'reader')).toBe('https://x/reader')
+    expect(targetURL('/', 'web')).toBe('/web')
   })
 })
 

@@ -1,6 +1,6 @@
 /* eslint-disable */
 
-// This file is written as-is to `project-web` on `bber build --web`.
+// This file is written as-is to `<dist>/web` on `bber build web`.
 // It manages the WebWorker for search.
 
 importScripts('%BASE_URL%lunr.js') // BASE_URL added dynamically on build

@@ -50,7 +50,8 @@ const parseHTMLFiles = (ctx: BuildContext, files: string[]) =>
 
 // Joins the book's pages, in spine order with the figure pages after the
 // figures titlepage, into one InDesign XML document, `<identifier>.xml`, in
-// the build's package directory (the working directory, once in place)
+// the build's package directory, beside the tree whose images it names
+// (`<dist>/xml/`, once in place)
 const xml = (
   ctx: BuildContext,
   { spine, loi }: { spine: Spine; loi: SpineItem[] }

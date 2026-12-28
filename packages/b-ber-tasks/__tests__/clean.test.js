@@ -1,10 +1,8 @@
-import clean, { removeOutput } from '../src/clean'
+import clean from '../src/clean'
 
 const mockFsRemove = jest.fn().mockResolvedValue(undefined)
 const mockFsMkdirp = jest.fn().mockResolvedValue(undefined)
-const mockFsReaddirSync = jest
-  .fn()
-  .mockReturnValue(['publication.epub', 'publication.mobi', 'output'])
+const mockFsReaddirSync = jest.fn().mockReturnValue(['publication.epub'])
 
 jest.mock('fs-extra', () => ({
   mkdirp: (...args) => mockFsMkdirp(...args),
@@ -27,34 +25,18 @@ beforeEach(() => {
 })
 
 describe('task: clean', () => {
-  test('reads the parent directory of distDir', async () => {
+  test("removes the target's output directory", async () => {
     await clean(ctx)
-    expect(mockFsReaddirSync).toHaveBeenCalledWith('/project/builds')
+    expect(mockFsRemove.mock.calls.map(([p]) => p)).toEqual([
+      '/project/builds/epub',
+    ])
   })
 
-  test('removes files matching the build extension', async () => {
+  // TASK-169: each target owns `<dist>/<target>`. clean removed the target's
+  // `*.<target>` files from the directory above until then
+  test('touches nothing beside it', async () => {
     await clean(ctx)
-    expect(mockFsRemove).toHaveBeenCalledWith(
-      '/project/builds/publication.epub'
-    )
-  })
-
-  test('does not remove files with a different extension', async () => {
-    await clean(ctx)
-    const removedPaths = mockFsRemove.mock.calls.map(([p]) => p)
-    expect(removedPaths).not.toContain('/project/builds/publication.mobi')
-  })
-
-  test('does not remove files with no extension', async () => {
-    await clean(ctx)
-    const removedPaths = mockFsRemove.mock.calls.map(([p]) => p)
-    expect(removedPaths).not.toContain('/project/builds/output')
-  })
-
-  test('removes distDir after removing artifact files', async () => {
-    await clean(ctx)
-    const removedPaths = mockFsRemove.mock.calls.map(([p]) => p)
-    expect(removedPaths).toContain('/project/builds/epub')
+    expect(mockFsReaddirSync).not.toHaveBeenCalled()
   })
 
   test('returns a promise', () => {
@@ -66,17 +48,5 @@ describe('task: clean', () => {
   test('creates the directory the output directory is in', async () => {
     await clean(ctx)
     expect(mockFsMkdirp).toHaveBeenCalledWith('/project/builds')
-  })
-})
-
-describe('removeOutput', () => {
-  // What publishing a staged build removes before moving its output in: the
-  // same as clean removed before a build that was not staged
-  test('removes a directory and the target’s files beside it', async () => {
-    await removeOutput('/project/builds/epub', 'epub')
-    expect(mockFsRemove.mock.calls.map(([p]) => p)).toEqual([
-      '/project/builds/publication.epub',
-      '/project/builds/epub',
-    ])
   })
 })

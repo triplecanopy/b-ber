@@ -98,27 +98,28 @@ describe('createBuildContext', () => {
 
     expect(context.target.name).toBe('epub')
     expect(context.config.dist).toBe('out')
-    expect(context.settings.dist).toBe('out-epub')
-    // Not staged: the packaged file goes to the working directory
-    expect(context.settings.packages).toBe(process.cwd())
+    // The target owns `<dist>/<target>`, its packaged file included
+    // (TASK-169)
+    expect(context.settings.dist).toBe(path.join('out', 'epub'))
+    expect(context.settings.packages).toBe(path.join('out', 'epub'))
     expect(context.settings.staging).toBeUndefined()
   })
 
   // TASK-166: a build in a run writes into its own staging directory, under
-  // `<dist>/.work/`, with the tree under the name it will have, and the
-  // packaged file beside it
+  // `<dist>/.work/`, with the tree under the target's name, and the packaged
+  // file beside it. Both go to `<dist>/<target>` (TASK-169)
   it('stages a build that is part of a run', async () => {
     await writeProject(root)
     const project = loadProject(root, { dist: 'out' })
     const context = createBuildContext(project, 'epub', { run: 'r1' })
 
     expect(context.settings).toMatchObject({
-      dist: path.join('out', '.work', 'epub-r1', 'out-epub'),
+      dist: path.join('out', '.work', 'epub-r1', 'epub'),
       packages: path.join('out', '.work', 'epub-r1'),
       staging: {
         dir: path.join('out', '.work', 'epub-r1'),
-        dist: 'out-epub',
-        packages: process.cwd(),
+        dist: path.join('out', 'epub'),
+        packages: path.join('out', 'epub'),
       },
     })
     // Every page of the spine is read from where the build writes it

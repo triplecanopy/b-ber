@@ -19,17 +19,31 @@ import {
   isText,
   sha256,
 } from './golden/normalize'
-import { expect, runBber, test } from './helpers'
+import {
+  DIST,
+  EPUB_FILENAME,
+  expect,
+  outputDir,
+  runBber,
+  test,
+  unzip,
+} from './helpers'
 
 // mobi and pdf need Calibre and wkhtmltopdf, which CI does not have
 const FORMATS = ['epub', 'web', 'reader', 'sample', 'xml'] as const
 
-// Output a format writes to the project root rather than its build directory:
-// xml's document, `<identifier>.xml`. Its snapshot is under `<format>/_root/`
-const packagedFiles = (format: (typeof FORMATS)[number], root: string) =>
-  format === 'xml'
-    ? fs.readdirSync(root).filter((name) => name.endsWith('.xml'))
-    : []
+// What is compared: each format's output directory, `<dist>/<format>/`
+// (TASK-169). epub's is the `.epub` alone, so it is its contents, which
+// are the tree that was there until 5.0. xml's document is in its directory,
+// beside the tree whose images it names; it was in the project root
+const comparedDir = (format: (typeof FORMATS)[number], root: string) => {
+  const dir = outputDir(root, format)
+  if (format !== 'epub') return dir
+  expect(fs.readdirSync(dir), 'the epub output directory').toEqual([
+    EPUB_FILENAME,
+  ])
+  return unzip(path.join(dir, EPUB_FILENAME))
+}
 
 const listFiles = (dir: string, prefix = ''): string[] =>
   fs
@@ -48,8 +62,9 @@ function expectGoldenOutput(
   format: (typeof FORMATS)[number],
   root: string
 ): void {
-  const outDir = path.join(root, `_builds-${format}`)
-  expect(fs.existsSync(outDir), `${outDir} was not created`).toBe(true)
+  const built = outputDir(root, format)
+  expect(fs.existsSync(built), `${built} was not created`).toBe(true)
+  const outDir = comparedDir(format, root)
 
   const normalizer = createNormalizer([root, fs.realpathSync(root)])
   const inventory: string[] = []
@@ -69,16 +84,6 @@ function expectGoldenOutput(
     } else {
       inventory.push(`${rel}  sha256:${sha256(data)}`)
     }
-  }
-
-  for (const name of packagedFiles(format, root)) {
-    inventory.push(`_root/${name}  text`)
-    expect
-      .soft(
-        normalizer.text(name, fs.readFileSync(path.join(root, name), 'utf8')),
-        name
-      )
-      .toMatchSnapshot([format, '_root', name])
   }
 
   expect
@@ -129,6 +134,8 @@ for (const flags of [[], ['--concurrency=1']]) {
     for (const format of FORMATS) expectGoldenOutput(format, fixtureCopy)
 
     // Nothing of the run is left but the outputs
-    expect(fs.existsSync(path.join(fixtureCopy, '_builds')), output).toBe(false)
+    expect(fs.existsSync(path.join(fixtureCopy, DIST, '.work')), output).toBe(
+      false
+    )
   })
 }

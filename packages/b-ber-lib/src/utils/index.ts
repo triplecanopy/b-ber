@@ -159,49 +159,6 @@ export const ensure = ({
       throw log.error(err)
     })
 
-export const resolveIntersectingUrl = (u: string, p: string): string => {
-  let url: URL
-
-  try {
-    url = new URL(u)
-  } catch (err) {
-    log.warn(`${(err as Error).message}: "${u}"`)
-    return u
-  }
-
-  const { pathname } = url
-
-  let urlParts = pathname.split('/').filter(Boolean)
-  let pathParts = p.split('/').filter(Boolean)
-
-  // Remove filename if there is one
-  if (/\./.test(urlParts[urlParts.length - 1])) {
-    urlParts.pop()
-  }
-
-  // Find indices where to slice arrays
-  let intersectionIndices: number[] = []
-  for (let i = 0; i < urlParts.length; i++) {
-    for (let j = 0; j < pathParts.length; j++) {
-      if (urlParts[i] === pathParts[j]) {
-        intersectionIndices = [i, j]
-        break
-      }
-    }
-  }
-
-  const [uIdx, pIdx] = intersectionIndices
-
-  urlParts = urlParts.slice(0, uIdx)
-  pathParts = pathParts.slice(pIdx)
-
-  const intersection = urlParts.concat(pathParts)
-
-  url.pathname = intersection.join('/')
-
-  return url.href
-}
-
 // A file's URL: the target's URL and the file's path in the target's output
 // directory. The URLs were the deploy root's (`remote_url`) joined onto the
 // file's absolute path where the two had a directory name in common, which

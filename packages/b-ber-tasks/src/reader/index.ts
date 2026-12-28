@@ -30,7 +30,7 @@ interface ReaderPaths {
   readerAppPath: string | null
 }
 
-// config.yml's `reader.url`, where the reader is published: `<url>/<dist>-reader`
+// config.yml's `reader.url`, where the reader is published: `<url>/reader`
 // unless the reader's section sets it (TASK-182). It is also where the reader
 // looks for `api/books.json`, so it has to be absolute in production.
 // `remote_url` was that URL until TASK-181, and had to equal `reader_url` for
