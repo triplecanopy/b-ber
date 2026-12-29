@@ -4,8 +4,8 @@ import zipper from 'epub-zipper'
 import { bookMetadata, distDir, packageDir } from '../context'
 
 // Zips the build's directory into `<identifier>.epub` in the build's package
-// directory (the working directory, once in place), unless `--no-compile` is
-// given
+// directory (`<dist>/epub/`, once in place, without the tree), unless
+// `--no-compile` is given
 const epub = (ctx: BuildContext): Promise<void> =>
   process.argv.includes('--no-compile')
     ? Promise.resolve()

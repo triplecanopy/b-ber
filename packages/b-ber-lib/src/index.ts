@@ -68,6 +68,7 @@ export type {
 } from './Project'
 export {
   loadProject,
+  outputDirectory,
   parseConfig,
   randomHash,
   readConfig,

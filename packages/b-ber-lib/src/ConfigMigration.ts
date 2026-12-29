@@ -6,9 +6,11 @@
 // Every project `bber new` scaffolded pins every default, so most projects
 // set most of these keys. A key whose value is the old default changes
 // nothing, and is dropped without a warning; the new key's default is the
-// same value. `base_url` and `reader_url` are the exception: their new keys'
-// default follows `url`, so the old default is dropped with a warning when
-// the two differ.
+// same value. The URL keys are the exception. `remote_url`'s old default,
+// `http://localhost:4000/`, is dropped, and `url` is `/` (TASK-169).
+// `base_url` and `reader_url` follow `url` now, so their old default, and a
+// URL naming the pre-5.0 `<dist>-<target>` directory, are dropped with a
+// warning.
 
 import { targetURL } from './ConfigSchema'
 
@@ -165,25 +167,47 @@ const OLD_TARGET_URLS = {
 const sameURL = (a: unknown, b: string): boolean =>
   typeof a === 'string' && a.replace(/\/+$/, '') === b.replace(/\/+$/, '')
 
+// The `url` this file gives, as `resolveConfig` will read it. A
+// `remote_url` at its old default is dropped (`remoteURL`), so `url` is its
+// own default, `/`
+function projectURL(m: Migration): string {
+  const { url, remote_url: remote } = m.raw
+  if (typeof url === 'string') return url
+  return typeof remote === 'string' && !sameURL(remote, OLD_URL) ? remote : '/'
+}
+
 // The URL `resolveConfig` gives a target whose section sets none, from what
-// this file says (TASK-182)
-function derivedURL(m: Migration, target: 'web' | 'reader'): string {
-  const { url, remote_url: remote, dist } = m.raw
+// this file says (TASK-182, TASK-169)
+const derivedURL = (m: Migration, target: 'web' | 'reader'): string =>
+  targetURL(projectURL(m), target)
+
+// The directory a target's output was published in, under `url`, before
+// 5.0: `bber deploy` uploaded `<dist>-<target>/` from the project's root. A
+// `dist` outside the project could only be its last name
+function oldPublishedDir(dist: string, target: string): string {
+  const p = dist.replace(/\\/g, '/')
+  const relative =
+    p.startsWith('/') || /^[A-Za-z]:/.test(p) || /(^|\/)\.\.(\/|$)/.test(p)
+      ? (p.replace(/\/+$/, '').split('/').pop() ?? p)
+      : p.replace(/^(\.\/)+/, '').replace(/\/+$/, '')
+  return `${relative}-${target}`
+}
+
+// What `resolveConfig` derived for a target before 5.0 (TASK-182), from the
+// target's own `dist`, which a `<target>:` section may change. `<remote_url>
+// /project-reader` in all but 5 of the 266 GitLab projects that set
+// `reader_url`
+function oldLayoutURL(m: Migration, target: 'web' | 'reader'): string {
+  const { dist } = m.raw
   const section = m.raw[target]
   const ownDist = isPlainObject(section) ? section.dist : undefined
-  return targetURL(
-    typeof url === 'string'
-      ? url
-      : typeof remote === 'string'
-        ? remote
-        : OLD_URL,
+  const stem =
     typeof ownDist === 'string'
       ? ownDist
       : typeof dist === 'string'
         ? dist
-        : 'project',
-    target
-  )
+        : 'project'
+  return `${projectURL(m).replace(/\/+$/, '')}/${oldPublishedDir(stem, target)}`
 }
 
 // `remote_url` was the URL the project's output directories are published
@@ -216,6 +240,15 @@ const targetURLKey =
           `\`${old}\` is the URL \`url\` gives \`${target}.url\` (${show(derived)}). Remove it`
         )
       }
+      return
+    }
+    // The output moved from `<dist>-<target>/` to `<dist>/<target>/`, and
+    // `bber deploy` uploads it there, so a URL that named the old directory
+    // names nothing after the next deploy (TASK-169)
+    if (sameURL(value, oldLayoutURL(m, target))) {
+      m.warnings.push(
+        `\`${old}\` is where the ${target} build was published before 5.0, and is ignored: its output is now in \`<dist>/${target}/\`, published at ${show(derived)}. Remove it`
+      )
       return
     }
     if (sameURL(value, oldDefault)) {

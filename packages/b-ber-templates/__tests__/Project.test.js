@@ -68,8 +68,8 @@ describe('templates.Project', () => {
       [
         'src: _project',
         'theme: b-ber-theme-serif',
-        "url: 'http://localhost:4000/'",
-        'dist: project',
+        'url: /',
+        'dist: dist',
         'noindex: false',
         'navigation: toc.yml',
         'footnotes:',
@@ -156,6 +156,16 @@ describe('templates.Project', () => {
     expect(file.relativePath).toContain('.gitignore')
     expect(file.absolutePath).toContain('.gitignore')
     expect(typeof file.content).toBe('string')
+  })
+
+  // TASK-169: every build goes in `dist`. The packaged files were in the
+  // project's root, and the builds in `project-<target>/`, until 5.0
+  test("gitignore() ignores the project's dist directory, and nothing it no longer writes", () => {
+    const projectPath = path.join(process.cwd(), '_project')
+    expect(Project.gitignore(projectPath).content).toMatch(/^\/dist\/$/m)
+    const { content } = Project.gitignore(projectPath, './out/')
+    expect(content).toMatch(/^\/out\/$/m)
+    expect(content).not.toMatch(/project\*|\*\.epub|\*\.xml/)
   })
 
   test('stylesheets() returns an empty array', () => {

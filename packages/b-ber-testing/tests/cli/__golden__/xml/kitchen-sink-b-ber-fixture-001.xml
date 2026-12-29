@@ -41,7 +41,7 @@ alongside directive markup.</p>
 .</p>
 <pullquote class=" pullquote"><p><em>The quick brown fox jumps over the lazy dog.</em></p>
 </pullquote>
-<div class="figure__small figure__small--landscape"><figure><a href="figurech-01-figure-01.xhtml#ch-01-figure-01"><img href="file://{fixture}/_builds-xml/OPS/images/placeholder-landscape.png"></img>
+<div class="figure__small figure__small--landscape"><figure><a href="figurech-01-figure-01.xhtml#ch-01-figure-01"><img href="file://{fixture}/_builds/xml/OPS/images/placeholder-landscape.png"></img>
 </a>
 </figure>
 </div>
@@ -61,22 +61,22 @@ alongside directive markup.</p>
 </dialogue>
 </subchapter>
 <subchapter class="subchapter bodymatter chapter"><h2>Gallery</h2>
-<gallery class=" gallery"><div class="figure__small figure__small--square"><figure><a href="figurech-02-gallery-figure-01.xhtml#ch-02-gallery-figure-01"><img href="file://{fixture}/_builds-xml/OPS/images/placeholder-square-01.png"></img>
+<gallery class=" gallery"><div class="figure__small figure__small--square"><figure><a href="figurech-02-gallery-figure-01.xhtml#ch-02-gallery-figure-01"><img href="file://{fixture}/_builds/xml/OPS/images/placeholder-square-01.png"></img>
 </a>
 </figure>
 </div>
-<div class="figure__small figure__small--square"><figure><a href="figurech-02-gallery-figure-02.xhtml#ch-02-gallery-figure-02"><img href="file://{fixture}/_builds-xml/OPS/images/placeholder-square-02.png"></img>
+<div class="figure__small figure__small--square"><figure><a href="figurech-02-gallery-figure-02.xhtml#ch-02-gallery-figure-02"><img href="file://{fixture}/_builds/xml/OPS/images/placeholder-square-02.png"></img>
 </a>
 </figure>
 </div>
-<div class="figure__small figure__small--square"><figure><a href="figurech-02-gallery-figure-03.xhtml#ch-02-gallery-figure-03"><img href="file://{fixture}/_builds-xml/OPS/images/placeholder-square-03.png"></img>
+<div class="figure__small figure__small--square"><figure><a href="figurech-02-gallery-figure-03.xhtml#ch-02-gallery-figure-03"><img href="file://{fixture}/_builds/xml/OPS/images/placeholder-square-03.png"></img>
 </a>
 </figure>
 </div>
 </gallery>
 </subchapter>
 <subchapter class="subchapter bodymatter chapter"><h2>Spread</h2>
-<spread class=" spread"><div class="figure__small figure__small--landscape"><figure><a href="figurech-02-spread-figure-01.xhtml#ch-02-spread-figure-01"><img href="file://{fixture}/_builds-xml/OPS/images/placeholder-spread.png"></img>
+<spread class=" spread"><div class="figure__small figure__small--landscape"><figure><a href="figurech-02-spread-figure-01.xhtml#ch-02-spread-figure-01"><img href="file://{fixture}/_builds/xml/OPS/images/placeholder-spread.png"></img>
 </a>
 </figure>
 </div>
@@ -95,21 +95,21 @@ alongside directive markup.</p>
 them from another target's count would number them higher.<a class="footnote-ref" href="notes.xhtml#fn-b-{id:13}">5</a>
 </p>
 <subchapter class="subchapter bodymatter chapter"><h2>Audio</h2>
-<div class="figure__small figure__small--landscape"><figure><a href="figure-ch-03-audio-01.xhtml#ch-03-audio-01"><img href="file://{fixture}/_builds-xml/OPS/images/placeholder-landscape.png"></img>
+<div class="figure__small figure__small--landscape"><figure><a href="figure-ch-03-audio-01.xhtml#ch-03-audio-01"><img href="file://{fixture}/_builds/xml/OPS/images/placeholder-landscape.png"></img>
 </a>
 </figure>
 </div>
 <p>Sample audio track.</p>
 </subchapter>
 <subchapter class="subchapter bodymatter chapter"><h2>Video</h2>
-<div class="figure__small figure__small--landscape"><figure><a href="figure-ch-03-video-01.xhtml#ch-03-video-01"><img href="file://{fixture}/_builds-xml/OPS/images/placeholder-landscape.png"></img>
+<div class="figure__small figure__small--landscape"><figure><a href="figure-ch-03-video-01.xhtml#ch-03-video-01"><img href="file://{fixture}/_builds/xml/OPS/images/placeholder-landscape.png"></img>
 </a>
 </figure>
 </div>
 <p>Sample video clip.</p>
 </subchapter>
 <subchapter class="subchapter bodymatter chapter"><h2>Vimeo</h2>
-<div class="figure__small figure__small--landscape"><figure><a href="figure-ch-03-vimeo-01.xhtml#ch-03-vimeo-01"><img href="file://{fixture}/_builds-xml/OPS/images/placeholder-landscape.png"></img>
+<div class="figure__small figure__small--landscape"><figure><a href="figure-ch-03-vimeo-01.xhtml#ch-03-vimeo-01"><img href="file://{fixture}/_builds/xml/OPS/images/placeholder-landscape.png"></img>
 </a>
 </figure>
 </div>
@@ -117,31 +117,31 @@ them from another target's count would number them higher.<a class="footnote-ref
 </subchapter>
 </section>
 <pagebreak></pagebreak><section class="bodymatter chapter"><h1>Single-Spread Chapter</h1>
-<spread class=" spread"><div class="figure__small figure__small--landscape"><figure><a href="figurespread-single-f1.xhtml#spread-single-f1"><img href="file://{fixture}/_builds-xml/OPS/images/placeholder-spread.png"></img>
+<spread class=" spread"><div class="figure__small figure__small--landscape"><figure><a href="figurespread-single-f1.xhtml#spread-single-f1"><img href="file://{fixture}/_builds/xml/OPS/images/placeholder-spread.png"></img>
 </a>
 </figure>
 </div>
 </spread>
 </section>
 <pagebreak></pagebreak><section class="bodymatter chapter"><h1>Consecutive Spreads Chapter</h1>
-<spread class=" spread"><div class="figure__small figure__small--landscape"><figure><a href="figurespread-consec-f1.xhtml#spread-consec-f1"><img href="file://{fixture}/_builds-xml/OPS/images/placeholder-spread.png"></img>
+<spread class=" spread"><div class="figure__small figure__small--landscape"><figure><a href="figurespread-consec-f1.xhtml#spread-consec-f1"><img href="file://{fixture}/_builds/xml/OPS/images/placeholder-spread.png"></img>
 </a>
 </figure>
 </div>
 </spread>
-<spread class=" spread"><div class="figure__small figure__small--landscape"><figure><a href="figurespread-consec-f2.xhtml#spread-consec-f2"><img href="file://{fixture}/_builds-xml/OPS/images/placeholder-spread.png"></img>
+<spread class=" spread"><div class="figure__small figure__small--landscape"><figure><a href="figurespread-consec-f2.xhtml#spread-consec-f2"><img href="file://{fixture}/_builds/xml/OPS/images/placeholder-spread.png"></img>
 </a>
 </figure>
 </div>
 </spread>
-<spread class=" spread"><div class="figure__small figure__small--landscape"><figure><a href="figurespread-consec-f3.xhtml#spread-consec-f3"><img href="file://{fixture}/_builds-xml/OPS/images/placeholder-spread.png"></img>
+<spread class=" spread"><div class="figure__small figure__small--landscape"><figure><a href="figurespread-consec-f3.xhtml#spread-consec-f3"><img href="file://{fixture}/_builds/xml/OPS/images/placeholder-spread.png"></img>
 </a>
 </figure>
 </div>
 </spread>
 </section>
 <pagebreak></pagebreak><section class="bodymatter chapter"><h1>Spread at Chapter Edges</h1>
-<spread class=" spread"><div class="figure__small figure__small--landscape"><figure><a href="figurespread-edges-f1.xhtml#spread-edges-f1"><img href="file://{fixture}/_builds-xml/OPS/images/placeholder-spread.png"></img>
+<spread class=" spread"><div class="figure__small figure__small--landscape"><figure><a href="figurespread-edges-f1.xhtml#spread-edges-f1"><img href="file://{fixture}/_builds/xml/OPS/images/placeholder-spread.png"></img>
 </a>
 </figure>
 </div>
@@ -149,7 +149,7 @@ them from another target's count would number them higher.<a class="footnote-ref
 <subchapter class="subchapter bodymatter chapter"><h2>Body Between Spreads</h2>
 <p>Lorem ipsum dolor sit amet.</p>
 </subchapter>
-<spread class=" spread"><div class="figure__small figure__small--landscape"><figure><a href="figurespread-edges-f2.xhtml#spread-edges-f2"><img href="file://{fixture}/_builds-xml/OPS/images/placeholder-spread.png"></img>
+<spread class=" spread"><div class="figure__small figure__small--landscape"><figure><a href="figurespread-edges-f2.xhtml#spread-edges-f2"><img href="file://{fixture}/_builds/xml/OPS/images/placeholder-spread.png"></img>
 </a>
 </figure>
 </div>
@@ -159,14 +159,14 @@ them from another target's count would number them higher.<a class="footnote-ref
 <p>Published by Triple Canopy, 2026</p>
 <subchapter class="subchapter bodymatter chapter"><p>© 2026 <em>Kitchen Sink</em>, by Triple Canopy.</p>
 </subchapter>
-<figure class="logo"><img href="file://{fixture}/_builds-xml/OPS/images/placeholder-logo.png"></img>
+<figure class="logo"><img href="file://{fixture}/_builds/xml/OPS/images/placeholder-logo.png"></img>
 </figure>
 <p>Triple Canopy</p>
 </colophon>
 <pagebreak></pagebreak><section class="chapter figures"><header><h1>Figures</h1>
 </header>
 </section>
-<pagebreak></pagebreak><section class="chapter figures"><div class="figure__large figure__large--landscape"><figure><div class="figure__items"><a href="kitchen-sink-chapter-01.xhtml#refch-01-figure-01"><img class="landscape" href="file://{fixture}/_builds-xml/OPS/images/placeholder-landscape.png"></img>
+<pagebreak></pagebreak><section class="chapter figures"><div class="figure__large figure__large--landscape"><figure><div class="figure__items"><a href="kitchen-sink-chapter-01.xhtml#refch-01-figure-01"><img class="landscape" href="file://{fixture}/_builds/xml/OPS/images/placeholder-landscape.png"></img>
 </a>
 <figcaption class="figcaption"><p class="small"></p>
 </figcaption>
@@ -174,7 +174,7 @@ them from another target's count would number them higher.<a class="footnote-ref
 </figure>
 </div>
 </section>
-<pagebreak></pagebreak><section class="chapter figures"><div class="figure__large figure__large--square"><figure><div class="figure__items"><a href="kitchen-sink-chapter-02.xhtml#refch-02-gallery-figure-01"><img class="square" href="file://{fixture}/_builds-xml/OPS/images/placeholder-square-01.png"></img>
+<pagebreak></pagebreak><section class="chapter figures"><div class="figure__large figure__large--square"><figure><div class="figure__items"><a href="kitchen-sink-chapter-02.xhtml#refch-02-gallery-figure-01"><img class="square" href="file://{fixture}/_builds/xml/OPS/images/placeholder-square-01.png"></img>
 </a>
 <figcaption class="figcaption"><p class="small"></p>
 </figcaption>
@@ -182,7 +182,7 @@ them from another target's count would number them higher.<a class="footnote-ref
 </figure>
 </div>
 </section>
-<pagebreak></pagebreak><section class="chapter figures"><div class="figure__large figure__large--square"><figure><div class="figure__items"><a href="kitchen-sink-chapter-02.xhtml#refch-02-gallery-figure-02"><img class="square" href="file://{fixture}/_builds-xml/OPS/images/placeholder-square-02.png"></img>
+<pagebreak></pagebreak><section class="chapter figures"><div class="figure__large figure__large--square"><figure><div class="figure__items"><a href="kitchen-sink-chapter-02.xhtml#refch-02-gallery-figure-02"><img class="square" href="file://{fixture}/_builds/xml/OPS/images/placeholder-square-02.png"></img>
 </a>
 <figcaption class="figcaption"><p class="small"></p>
 </figcaption>
@@ -190,7 +190,7 @@ them from another target's count would number them higher.<a class="footnote-ref
 </figure>
 </div>
 </section>
-<pagebreak></pagebreak><section class="chapter figures"><div class="figure__large figure__large--square"><figure><div class="figure__items"><a href="kitchen-sink-chapter-02.xhtml#refch-02-gallery-figure-03"><img class="square" href="file://{fixture}/_builds-xml/OPS/images/placeholder-square-03.png"></img>
+<pagebreak></pagebreak><section class="chapter figures"><div class="figure__large figure__large--square"><figure><div class="figure__items"><a href="kitchen-sink-chapter-02.xhtml#refch-02-gallery-figure-03"><img class="square" href="file://{fixture}/_builds/xml/OPS/images/placeholder-square-03.png"></img>
 </a>
 <figcaption class="figcaption"><p class="small"></p>
 </figcaption>
@@ -198,7 +198,7 @@ them from another target's count would number them higher.<a class="footnote-ref
 </figure>
 </div>
 </section>
-<pagebreak></pagebreak><section class="chapter figures"><div class="figure__large figure__large--landscape"><figure><div class="figure__items"><a href="kitchen-sink-chapter-02.xhtml#refch-02-spread-figure-01"><img class="landscape" href="file://{fixture}/_builds-xml/OPS/images/placeholder-spread.png"></img>
+<pagebreak></pagebreak><section class="chapter figures"><div class="figure__large figure__large--landscape"><figure><div class="figure__items"><a href="kitchen-sink-chapter-02.xhtml#refch-02-spread-figure-01"><img class="landscape" href="file://{fixture}/_builds/xml/OPS/images/placeholder-spread.png"></img>
 </a>
 <figcaption class="figcaption"><p class="small"></p>
 </figcaption>
@@ -215,8 +215,8 @@ them from another target's count would number them higher.<a class="footnote-ref
 </figure>
 </div>
 </section>
-<pagebreak></pagebreak><section class="chapter figures"><div class="figure__large figure__large--media figure__inline--square"><figure><div class="figure__items"><div class="audio"><source href="file://{fixture}/_builds-xml/OPS/media/sample.mp3"></source>
-<div class="media__fallback__audio media__fallback--image"><figure><img href="file://{fixture}/_builds-xml/OPS/images/placeholder-landscape.png"></img>
+<pagebreak></pagebreak><section class="chapter figures"><div class="figure__large figure__large--media figure__inline--square"><figure><div class="figure__items"><div class="audio"><source href="file://{fixture}/_builds/xml/OPS/media/sample.mp3"></source>
+<div class="media__fallback__audio media__fallback--image"><figure><img href="file://{fixture}/_builds/xml/OPS/images/placeholder-landscape.png"></img>
 </figure>
 </div>
 <p class="media__fallback__audio media__fallback--text">Your device does not support the HTML5 audio API.</p>
@@ -228,8 +228,8 @@ them from another target's count would number them higher.<a class="footnote-ref
 </figure>
 </div>
 </section>
-<pagebreak></pagebreak><section class="chapter figures"><div class="figure__large figure__large--media figure__inline--square"><figure><div class="figure__items"><div class="video"><source href="file://{fixture}/_builds-xml/OPS/media/sample.mp4"></source>
-<div class="media__fallback__video media__fallback--image"><figure><img href="file://{fixture}/_builds-xml/OPS/images/placeholder-landscape.png"></img>
+<pagebreak></pagebreak><section class="chapter figures"><div class="figure__large figure__large--media figure__inline--square"><figure><div class="figure__items"><div class="video"><source href="file://{fixture}/_builds/xml/OPS/media/sample.mp4"></source>
+<div class="media__fallback__video media__fallback--image"><figure><img href="file://{fixture}/_builds/xml/OPS/images/placeholder-landscape.png"></img>
 </figure>
 </div>
 <p class="media__fallback__video media__fallback--text">Your device does not support the HTML5 video API.</p>
@@ -241,7 +241,7 @@ them from another target's count would number them higher.<a class="footnote-ref
 </figure>
 </div>
 </section>
-<pagebreak></pagebreak><section class="chapter figures"><div class="figure__large figure__large--landscape"><figure><div class="figure__items"><a href="kitchen-sink-chapter-03.xhtml#refch-03-vimeo-01"><img class="landscape" href="file://{fixture}/_builds-xml/OPS/images/placeholder-landscape.png"></img>
+<pagebreak></pagebreak><section class="chapter figures"><div class="figure__large figure__large--landscape"><figure><div class="figure__items"><a href="kitchen-sink-chapter-03.xhtml#refch-03-vimeo-01"><img class="landscape" href="file://{fixture}/_builds/xml/OPS/images/placeholder-landscape.png"></img>
 </a>
 <figcaption class="figcaption"><p class="small">Your device does not support embedded media.</p>
 </figcaption>
@@ -249,7 +249,7 @@ them from another target's count would number them higher.<a class="footnote-ref
 </figure>
 </div>
 </section>
-<pagebreak></pagebreak><section class="chapter figures"><div class="figure__large figure__large--landscape"><figure><div class="figure__items"><a href="kitchen-sink-spread-single.xhtml#refspread-single-f1"><img class="landscape" href="file://{fixture}/_builds-xml/OPS/images/placeholder-spread.png"></img>
+<pagebreak></pagebreak><section class="chapter figures"><div class="figure__large figure__large--landscape"><figure><div class="figure__items"><a href="kitchen-sink-spread-single.xhtml#refspread-single-f1"><img class="landscape" href="file://{fixture}/_builds/xml/OPS/images/placeholder-spread.png"></img>
 </a>
 <figcaption class="figcaption"><p class="small"></p>
 </figcaption>
@@ -257,7 +257,7 @@ them from another target's count would number them higher.<a class="footnote-ref
 </figure>
 </div>
 </section>
-<pagebreak></pagebreak><section class="chapter figures"><div class="figure__large figure__large--landscape"><figure><div class="figure__items"><a href="kitchen-sink-spread-consecutive.xhtml#refspread-consec-f1"><img class="landscape" href="file://{fixture}/_builds-xml/OPS/images/placeholder-spread.png"></img>
+<pagebreak></pagebreak><section class="chapter figures"><div class="figure__large figure__large--landscape"><figure><div class="figure__items"><a href="kitchen-sink-spread-consecutive.xhtml#refspread-consec-f1"><img class="landscape" href="file://{fixture}/_builds/xml/OPS/images/placeholder-spread.png"></img>
 </a>
 <figcaption class="figcaption"><p class="small"></p>
 </figcaption>
@@ -265,7 +265,7 @@ them from another target's count would number them higher.<a class="footnote-ref
 </figure>
 </div>
 </section>
-<pagebreak></pagebreak><section class="chapter figures"><div class="figure__large figure__large--landscape"><figure><div class="figure__items"><a href="kitchen-sink-spread-consecutive.xhtml#refspread-consec-f2"><img class="landscape" href="file://{fixture}/_builds-xml/OPS/images/placeholder-spread.png"></img>
+<pagebreak></pagebreak><section class="chapter figures"><div class="figure__large figure__large--landscape"><figure><div class="figure__items"><a href="kitchen-sink-spread-consecutive.xhtml#refspread-consec-f2"><img class="landscape" href="file://{fixture}/_builds/xml/OPS/images/placeholder-spread.png"></img>
 </a>
 <figcaption class="figcaption"><p class="small"></p>
 </figcaption>
@@ -273,7 +273,7 @@ them from another target's count would number them higher.<a class="footnote-ref
 </figure>
 </div>
 </section>
-<pagebreak></pagebreak><section class="chapter figures"><div class="figure__large figure__large--landscape"><figure><div class="figure__items"><a href="kitchen-sink-spread-consecutive.xhtml#refspread-consec-f3"><img class="landscape" href="file://{fixture}/_builds-xml/OPS/images/placeholder-spread.png"></img>
+<pagebreak></pagebreak><section class="chapter figures"><div class="figure__large figure__large--landscape"><figure><div class="figure__items"><a href="kitchen-sink-spread-consecutive.xhtml#refspread-consec-f3"><img class="landscape" href="file://{fixture}/_builds/xml/OPS/images/placeholder-spread.png"></img>
 </a>
 <figcaption class="figcaption"><p class="small"></p>
 </figcaption>
@@ -281,7 +281,7 @@ them from another target's count would number them higher.<a class="footnote-ref
 </figure>
 </div>
 </section>
-<pagebreak></pagebreak><section class="chapter figures"><div class="figure__large figure__large--landscape"><figure><div class="figure__items"><a href="kitchen-sink-spread-edges.xhtml#refspread-edges-f1"><img class="landscape" href="file://{fixture}/_builds-xml/OPS/images/placeholder-spread.png"></img>
+<pagebreak></pagebreak><section class="chapter figures"><div class="figure__large figure__large--landscape"><figure><div class="figure__items"><a href="kitchen-sink-spread-edges.xhtml#refspread-edges-f1"><img class="landscape" href="file://{fixture}/_builds/xml/OPS/images/placeholder-spread.png"></img>
 </a>
 <figcaption class="figcaption"><p class="small"></p>
 </figcaption>
@@ -289,7 +289,7 @@ them from another target's count would number them higher.<a class="footnote-ref
 </figure>
 </div>
 </section>
-<pagebreak></pagebreak><section class="chapter figures"><div class="figure__large figure__large--landscape"><figure><div class="figure__items"><a href="kitchen-sink-spread-edges.xhtml#refspread-edges-f2"><img class="landscape" href="file://{fixture}/_builds-xml/OPS/images/placeholder-spread.png"></img>
+<pagebreak></pagebreak><section class="chapter figures"><div class="figure__large figure__large--landscape"><figure><div class="figure__items"><a href="kitchen-sink-spread-edges.xhtml#refspread-edges-f2"><img class="landscape" href="file://{fixture}/_builds/xml/OPS/images/placeholder-spread.png"></img>
 </a>
 <figcaption class="figcaption"><p class="small"></p>
 </figcaption>

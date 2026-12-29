@@ -134,8 +134,8 @@ describe('buildTargets', () => {
     expect(web.ctx.settings.staging.dir).toBe(
       path.join('project', '.work', `web-${run}`)
     )
-    expect(await fs.readFile('project-epub/index.html', 'utf8')).toBe('epub')
-    expect(await fs.readFile('project-web/index.html', 'utf8')).toBe('web')
+    expect(await fs.readFile('project/epub/index.html', 'utf8')).toBe('epub')
+    expect(await fs.readFile('project/web/index.html', 'utf8')).toBe('web')
   })
 
   test('builds the targets at once, up to `concurrency`', async () => {
@@ -159,19 +159,19 @@ describe('buildTargets', () => {
     expect(most).toBe(1)
   })
 
+  // TASK-169: everything a build writes is under `dist`
   test('leaves no trace of the run in the project when every target builds', async () => {
     await buildTargets(loadProject(root), ['epub', 'web'])
 
-    expect(fs.existsSync('project')).toBe(false)
     expect(fs.readdirSync(root).sort()).toEqual([
       '_project',
       'config.yml',
-      'project-epub',
-      'project-web',
+      'project',
     ])
+    expect(fs.readdirSync('project').sort()).toEqual(['epub', 'web'])
   })
 
-  test('removes the dist directory a failed run left, once nothing is kept in it', async () => {
+  test('removes the working directory a failed run left, once nothing is kept in it', async () => {
     failing.set('web', new Error('web failed'))
     await expect(buildTargets(loadProject(root), ['web'])).rejects.toThrow()
     expect(fs.readdirSync('project/.work')).toHaveLength(1)
@@ -179,13 +179,42 @@ describe('buildTargets', () => {
     failing.clear()
     await buildTargets(loadProject(root), ['web'])
 
+    expect(fs.readdirSync('project')).toEqual(['web'])
+  })
+
+  test('removes a dist directory that holds nothing once a run has failed', async () => {
+    const error = new Error('web failed')
+    build.mockImplementationOnce(async (ctx) => {
+      await settle(ctx)
+      throw error
+    })
+
+    await expect(buildTargets(loadProject(root), ['web'])).rejects.toBe(error)
+
     expect(fs.existsSync('project')).toBe(false)
+  })
+
+  // Until 5.0 each target's output was `<dist>-<target>/`, beside `dist`
+  test('warns about a target’s output from before 5.0, and leaves it', async () => {
+    await fs.outputFile('project-web/index.html', 'from 4.x')
+
+    await buildTargets(loadProject(root), ['web', 'epub'])
+
+    expect(log.warn.mock.calls).toEqual([
+      [
+        '[%s] is the %s build from before b-ber 5.0, which builds into [%s] instead. Delete it',
+        'project-web',
+        'web',
+        path.join('project', 'web'),
+      ],
+    ])
+    expect(await fs.readFile('project-web/index.html', 'utf8')).toBe('from 4.x')
   })
 
   // TASK-160: a failing target does not stop the others, and leaves its
   // previous output in place
   test('builds every target when one fails, keeps its previous output, and rejects with its failure', async () => {
-    await fs.outputFile('project-web/index.html', 'the last good web build')
+    await fs.outputFile('project/web/index.html', 'the last good web build')
     const error = new Error('web failed')
     failing.set('web', error)
 
@@ -196,11 +225,11 @@ describe('buildTargets', () => {
     ).rejects.toBe(error)
 
     expect(targetBuilds().map((b) => b.name)).toEqual(['web', 'epub', 'reader'])
-    expect(await fs.readFile('project-web/index.html', 'utf8')).toBe(
+    expect(await fs.readFile('project/web/index.html', 'utf8')).toBe(
       'the last good web build'
     )
-    expect(await fs.readFile('project-epub/index.html', 'utf8')).toBe('epub')
-    expect(await fs.readFile('project-reader/index.html', 'utf8')).toBe(
+    expect(await fs.readFile('project/epub/index.html', 'utf8')).toBe('epub')
+    expect(await fs.readFile('project/reader/index.html', 'utf8')).toBe(
       'reader'
     )
     // The failed build is kept for a look; what the run prepared is not

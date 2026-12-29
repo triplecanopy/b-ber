@@ -1,6 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import { expect, runBber, test } from './helpers'
+import { expect, outputDir, runBber, test } from './helpers'
 
 test.describe('bber build reader', () => {
   test('exits with code 0', ({ fixtureCopy }) => {
@@ -8,12 +8,10 @@ test.describe('bber build reader', () => {
     expect(result.status, result.stderr).toBe(0)
   })
 
-  test('creates _builds-reader directory with manifest.json', ({
-    fixtureCopy,
-  }) => {
+  test('creates _builds/reader with manifest.json', ({ fixtureCopy }) => {
     runBber(['build', 'reader'], fixtureCopy)
 
-    const readerDir = path.join(fixtureCopy, '_builds-reader')
+    const readerDir = outputDir(fixtureCopy, 'reader')
     expect(fs.existsSync(readerDir)).toBe(true)
     expect(fs.existsSync(path.join(readerDir, 'manifest.json'))).toBe(true)
   })
@@ -22,8 +20,7 @@ test.describe('bber build reader', () => {
     runBber(['build', 'reader'], fixtureCopy)
 
     const manifestPath = path.join(
-      fixtureCopy,
-      '_builds-reader',
+      outputDir(fixtureCopy, 'reader'),
       'manifest.json'
     )
     const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'))
@@ -35,8 +32,7 @@ test.describe('bber build reader', () => {
     runBber(['build', 'reader'], fixtureCopy)
 
     const epubTextDir = path.join(
-      fixtureCopy,
-      '_builds-reader',
+      outputDir(fixtureCopy, 'reader'),
       'epub',
       'kitchen-sink-b-ber-fixture-001',
       'OPS',
@@ -53,8 +49,7 @@ test.describe('bber build reader', () => {
     runBber(['build', 'reader'], fixtureCopy)
 
     const stylesheetsDir = path.join(
-      fixtureCopy,
-      '_builds-reader',
+      outputDir(fixtureCopy, 'reader'),
       'epub',
       'kitchen-sink-b-ber-fixture-001',
       'OPS',

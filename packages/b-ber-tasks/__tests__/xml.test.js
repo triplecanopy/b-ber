@@ -11,9 +11,9 @@ import { createProject } from './helpers/project'
 jest.mock('@canopycanopycanopy/b-ber-logger')
 
 // The xml task finds each page through its spine entry's `absolutePath`,
-// which is resolved against the working directory, and writes into the
-// working directory. So these tests run from inside the project, as the CLI
-// does.
+// which is resolved against the working directory. So these tests run from
+// inside the project, as the CLI does. It writes its document into the
+// build's package directory, beside the tree (TASK-169).
 let project
 let settle
 
@@ -63,10 +63,13 @@ const runLoi = async (figures) => {
 }
 
 const readXml = () =>
-  fs.readFile(path.join(project.root, 'book-id.xml'), 'utf8')
+  fs.readFile(
+    path.join(project.root, project.ctx.settings.packages, 'book-id.xml'),
+    'utf8'
+  )
 
 describe('task: xml', () => {
-  test('writes <identifier>.xml to the working directory', async () => {
+  test("writes <identifier>.xml to the build's package directory", async () => {
     await build({ toc: ['one'], markdown: { one: '# One' } })
 
     await xml(project.ctx, {
@@ -162,7 +165,7 @@ describe('task: xml', () => {
   // `project-xml/`, so `bber build xml` failed
   test('reads the pages from the build directory `dist` names (#766)', async () => {
     await build({ dist: '_builds', toc: ['one'], markdown: { one: 'One' } })
-    expect(fs.existsSync(path.join('_builds-xml', 'OPS', 'text'))).toBe(true)
+    expect(fs.existsSync(path.join('_builds', 'xml', 'OPS', 'text'))).toBe(true)
 
     await xml(project.ctx, {
       spine: project.ctx.settings.spine,

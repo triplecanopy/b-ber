@@ -3,7 +3,7 @@ import path from 'node:path'
 import { assertBberBuilt, runBber } from '../cli/helpers'
 
 const FIXTURE_DIR = path.join(__dirname, '../../fixtures/kitchen-sink')
-const READER_BUILD = path.join(FIXTURE_DIR, '_builds-reader')
+const READER_BUILD = path.join(FIXTURE_DIR, '_builds', 'reader')
 
 // Rebuild the reader fixture on every run. A leftover build from an earlier
 // checkout would have the browser tests exercising old output: after a

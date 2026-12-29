@@ -40,5 +40,5 @@ OPS/text/kitchen-sink-title-page.xhtml  text
 OPS/text/notes.xhtml  text
 OPS/toc.ncx  text
 OPS/toc.xhtml  text
-_root/kitchen-sink-b-ber-fixture-001.xml  text
+kitchen-sink-b-ber-fixture-001.xml  text
 mimetype  text

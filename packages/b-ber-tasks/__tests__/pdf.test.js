@@ -49,12 +49,12 @@ const setup = async (calibre) => {
 const flags = () => command().split('.pdf" ')[1]
 
 describe('task: pdf', () => {
-  test('converts content.opf to <identifier>.pdf in the working directory', async () => {
+  test("converts content.opf to <identifier>.pdf in the build's package directory", async () => {
     await setup()
 
     await pdf(project.ctx)
 
-    const book = path.resolve(process.cwd(), 'book-id.pdf')
+    const book = path.resolve(project.ctx.settings.packages, 'book-id.pdf')
     expect(command()).toBe(`ebook-convert "${ops('content.opf')}" "${book}" `)
   })
 

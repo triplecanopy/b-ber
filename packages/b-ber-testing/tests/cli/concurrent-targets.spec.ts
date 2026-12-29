@@ -2,7 +2,7 @@
 // of the others, every result is reported, the exit status is 1 when any
 // failed, and a failed format leaves its previous output where it was. Each
 // format builds in its own staging directory under `<dist>/.work/` and is
-// moved into place only when it succeeds.
+// moved into place, `<dist>/<format>/`, only when it succeeds (TASK-169).
 //
 // pdf is the format made to fail: without Calibre it fails at its last step,
 // after writing everything but the PDF. golden.spec.ts checks that the
@@ -10,7 +10,15 @@
 
 import fs from 'node:fs'
 import path from 'node:path'
-import { expect, FIXTURE_SLUG, isInPath, runBber, test } from './helpers'
+import {
+  DIST,
+  expect,
+  FIXTURE_SLUG,
+  isInPath,
+  outputDir,
+  runBber,
+  test,
+} from './helpers'
 
 const write = (file: string, text: string) => {
   fs.mkdirSync(path.dirname(file), { recursive: true })
@@ -27,11 +35,10 @@ test.describe('bber build of several formats at once', () => {
   }) => {
     // What an earlier build left: pdf's, which the failed build must keep,
     // and web's, which the new build replaces
-    const pdfDir = path.join(fixtureCopy, '_builds-pdf')
-    const pdfFile = path.join(fixtureCopy, `${FIXTURE_SLUG}.pdf`)
-    write(path.join(pdfDir, 'earlier.txt'), 'the last good pdf build')
+    const pdfDir = outputDir(fixtureCopy, 'pdf')
+    const pdfFile = path.join(pdfDir, `${FIXTURE_SLUG}.pdf`)
     write(pdfFile, 'the last good pdf')
-    write(path.join(fixtureCopy, '_builds-web', 'earlier.txt'), 'old web')
+    write(path.join(outputDir(fixtureCopy, 'web'), 'earlier.txt'), 'old web')
 
     const result = runBber(
       ['build', 'pdf', 'web', 'sample', '--no-color'],
@@ -48,44 +55,47 @@ test.describe('bber build of several formats at once', () => {
 
     // The formats after the failing one were built, and replaced their
     // earlier output
-    const web = path.join(fixtureCopy, '_builds-web')
+    const web = outputDir(fixtureCopy, 'web')
     expect(fs.existsSync(path.join(web, 'index.html'))).toBe(true)
     expect(fs.existsSync(path.join(web, 'earlier.txt'))).toBe(false)
     expect(
       fs.existsSync(
-        path.join(fixtureCopy, '_builds-sample', 'OPS', 'content.opf')
+        path.join(outputDir(fixtureCopy, 'sample'), 'OPS', 'content.opf')
       )
     ).toBe(true)
 
     // pdf's earlier output is as it was
-    expect(fs.readdirSync(pdfDir)).toEqual(['earlier.txt'])
+    expect(fs.readdirSync(pdfDir)).toEqual([`${FIXTURE_SLUG}.pdf`])
     expect(fs.readFileSync(pdfFile, 'utf8')).toBe('the last good pdf')
 
     // What the failed build made is kept, for a look, and named in the log
-    const work = path.join(fixtureCopy, '_builds', '.work')
+    const work = path.join(fixtureCopy, DIST, '.work')
     const [kept, ...others] = fs.readdirSync(work)
     expect(others).toEqual([])
     expect(kept).toMatch(/^pdf-\w+$/)
     expect(
-      fs.existsSync(path.join(work, kept, '_builds-pdf', 'OPS', 'content.opf'))
+      fs.existsSync(path.join(work, kept, 'pdf', 'OPS', 'content.opf'))
     ).toBe(true)
-    expect(output).toContain(`_builds/.work/${kept}`)
+    expect(output).toContain(`${DIST}/.work/${kept}`)
   })
 
   test('the next good build of the format replaces what a failed one kept', ({
     fixtureCopy,
   }) => {
     runBber(['build', 'pdf'], fixtureCopy)
-    const work = path.join(fixtureCopy, '_builds', '.work')
+    const work = path.join(fixtureCopy, DIST, '.work')
     expect(fs.readdirSync(work)).toHaveLength(1)
 
-    // `--no-compile` stops before Calibre, so pdf builds
+    // `--no-compile` stops before Calibre, so pdf builds, and its tree is
+    // its output
     const result = runBber(['build', 'pdf', '--no-compile'], fixtureCopy)
 
     expect(result.status, result.stdout + result.stderr).toBe(0)
-    expect(fs.existsSync(path.join(fixtureCopy, '_builds'))).toBe(false)
+    expect(fs.existsSync(work)).toBe(false)
     expect(
-      fs.existsSync(path.join(fixtureCopy, '_builds-pdf', 'OPS', 'content.opf'))
+      fs.existsSync(
+        path.join(outputDir(fixtureCopy, 'pdf'), 'OPS', 'content.opf')
+      )
     ).toBe(true)
   })
 

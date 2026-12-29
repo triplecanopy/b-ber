@@ -49,15 +49,16 @@ Additional standards for this package:
   `env` for a render (TASK-177). Nothing here reads the project, or the
   working directory, when it is imported; `build-context.test.js` checks
   that. Do not add module-level state a build writes to.
+- **Every target owns `<dist>/<target>/`** (TASK-169, `outputDirectory`), its
+  packaged file included. Until 5.0 the output was `<dist>-<target>/`, beside
+  `dist`, and the packaged file was in the working directory.
 - **A build in a run is staged** (TASK-166). `createBuildContext(project,
   target, { run })` points the build's `settings.dist` at
-  `<dist>/.work/<target>-<run>/<dist>-<target>`, and `settings.packages`,
-  where the packaged file is written, at the staging directory beside it;
-  `settings.staging` says where both go once the build succeeds (the paths of
-  today's layout). Without `run`, `dist` is `<dist>-<target>` and `packages`
-  the working directory, as before. b-ber-tasks' `publish` does the moving.
-  TASK-169 changes where the output goes (`<dist>/<target>/`), not the
-  staging: `stagingDirectory` and `workDirectory` stay as they are.
+  `<dist>/.work/<target>-<run>/<target>`, and `settings.packages`, where the
+  packaged file is written, at the staging directory beside it;
+  `settings.staging.dist` (and `.packages`) is `<dist>/<target>`, where they
+  go once the build succeeds. Without `run`, `dist` and `packages` are both
+  `<dist>/<target>`. b-ber-tasks' `publish` does the moving.
 - **`runBuild` runs targets at once** (TASK-166). By default every target,
   up to `os.availableParallelism()`; `concurrency: 1` one after another. A
   target named twice is built once. Every target that starts runs to the end,
@@ -96,10 +97,12 @@ Additional standards for this package:
   where the project's output is published, the public URL of what `bber
   deploy` uploads (`remote_url` before). A target URL field marked `derived`
   (`web.url`, `reader.url`) has no default of its own: `resolveConfig` fills
-  it with `targetURL(url, dist, target)`, `<url>/<dist>-<target>`, using that
-  target's own `dist`, unless a layer sets it. Code reads the resolved
-  `ctx.config.reader.url`, never `url` joined by hand. TASK-169's
-  `<dist>/<target>/` layout changes `targetURL`, and nothing else.
+  it with `targetURL(url, target)`, `<url>/<target>`, unless a layer sets it:
+  `bber deploy` uploads `<dist>/<target>/` to `<bucket>/<target>/` (TASK-169).
+  `url` defaults to `/`. Code reads the resolved `ctx.config.reader.url`, never
+  `url` joined by hand. Until 5.0 it was `<url>/<dist>-<target>`; the
+  migration drops a `base_url` or `reader_url` that names that directory,
+  with a warning.
 - **Each target's navigation file is its `navigation` key** (TASK-172), a
   shared key defaulting to `toc.yml`: `reader: { navigation: reader.yml }`.
   Code reads the resolved `ctx.config.navigation`, relative to `src`, never a

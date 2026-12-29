@@ -278,7 +278,9 @@ function App() {
 | `spreads-testing-nov-2024`                       | Full-bleed spreads, verso/recto classification    |
 | `what-could-i-have-said-with-a-mouthful-of-salt` | Additional general content                        |
 
-Full URL pattern: `https://s3.amazonaws.com/b-ber-projects-production/<slug>/project-reader/manifest.json`
+Full URL pattern: `https://s3.amazonaws.com/b-ber-projects-production/<slug>/project-reader/manifest.json`.
+That is where books deployed before b-ber 5.0 are. A 5.0 deploy uploads to
+`<slug>/reader/` instead (TASK-169).
 
 To switch projects: change `manifestURL` in `dev/index.js` and save — hot reload
 picks it up without a server restart. See TASK-016 for expanding this list.

@@ -12,7 +12,8 @@
 //    the others.
 // 3. **Finish**: what the run prepared is removed, and so are `.work` and
 //    `<dist>` if they are empty. A failed target's staging directory is
-//    kept, so `.work` stays when one failed.
+//    kept, so `.work` stays when one failed. Each target that built is in
+//    `<dist>/<target>/` (TASK-169).
 
 import path from 'node:path'
 import {
@@ -24,6 +25,7 @@ import {
   runBuild,
   workDirectory,
 } from '@canopycanopycanopy/b-ber-lib'
+import log from '@canopycanopycanopy/b-ber-logger'
 import fs from 'fs-extra'
 import { coverImage, metadataWithCover } from './cover'
 import { build, type SharedArtifacts } from './targets'
@@ -80,6 +82,23 @@ const distDirectories = (project: Project, targets: string[]) => [
   ),
 ]
 
+// Each target's output was `<dist>-<target>/`, beside `dist`, until 5.0. A
+// build no longer writes or removes it, so a project that has one is told
+// where its output went (TASK-169)
+function warnAboutOldOutput(project: Project, targets: string[]): void {
+  for (const target of new Set(targets)) {
+    const { dist } = resolveConfig(project.config, target, project.overrides)
+    const old = `${dist.replace(/[\\/]+$/, '')}-${target}`
+    if (!fs.existsSync(old)) continue
+    log.warn(
+      '[%s] is the %s build from before b-ber 5.0, which builds into [%s] instead. Delete it',
+      old,
+      target,
+      path.join(dist, target)
+    )
+  }
+}
+
 const removeIfEmpty = async (dir: string) => {
   if (!(await fs.pathExists(dir))) return
   if ((await fs.readdir(dir)).length === 0) await fs.remove(dir)
@@ -101,6 +120,7 @@ export async function buildTargets(
 ): Promise<void> {
   const run = runId()
   const dists = distDirectories(project, targets)
+  warnAboutOldOutput(project, targets)
 
   try {
     const prepared = await prepare(project, run)
@@ -116,8 +136,8 @@ export async function buildTargets(
     )
   } finally {
     await fs.remove(prepareDirectory(project, run))
-    // Until TASK-169 puts the outputs under `<dist>`, it holds nothing but
-    // the run's working directory, so an empty one goes too
+    // A run in which every target failed before writing anything made
+    // `<dist>` only for its working directory
     await Promise.all(
       dists.map(async (dir) => {
         await removeIfEmpty(workDirectory(dir))

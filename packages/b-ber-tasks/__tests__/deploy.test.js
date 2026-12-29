@@ -95,6 +95,8 @@ afterEach(async () => {
 })
 
 const upload = () => commands[0]
+// Each build is one upload, then three set the cache policy
+const uploads = () => commands.slice(0, -3)
 
 describe('task: deploy', () => {
   test('uploads the builds to the bucket, then sets their cache policy', async () => {
@@ -103,8 +105,10 @@ describe('task: deploy', () => {
     await deploy({ builds: ['epub'], yes: true })
 
     expect(commands).toHaveLength(4)
+    // `<dist>/<target>/` to `<bucket>/<target>/`, where `<url>/<target>`
+    // finds it (TASK-169)
     expect(upload()).toBe(
-      `aws s3 cp ${root} s3://bucket/book --recursive --exclude "*" --region us-east-1 --include "*.epub"`
+      `aws s3 cp ${path.join(root, 'dist', 'epub')} s3://bucket/book/epub --recursive --exclude "*" --include "*.epub" --region us-east-1`
     )
     // Everything cached for a year, then the documents and downloads, and
     // the HTML, fetched fresh
@@ -123,9 +127,11 @@ describe('task: deploy', () => {
 
     await deploy({ yes: true })
 
-    expect(upload()).toEndWith(
-      '--include "*.epub" --include "*.mobi" --include "project-reader/*"'
-    )
+    expect(uploads()).toEqual([
+      `aws s3 cp ${path.join(root, 'dist', 'epub')} s3://bucket/book/epub --recursive --exclude "*" --include "*.epub" --region us-east-1`,
+      `aws s3 cp ${path.join(root, 'dist', 'mobi')} s3://bucket/book/mobi --recursive --exclude "*" --include "*.mobi" --region us-east-1`,
+      `aws s3 cp ${path.join(root, 'dist', 'reader')} s3://bucket/book/reader --recursive --region us-east-1`,
+    ])
   })
 
   test('ignores the case of build names, and unknown builds', async () => {
@@ -133,7 +139,30 @@ describe('task: deploy', () => {
 
     await deploy({ builds: ['PDF', 'Web', 'nope'], yes: true })
 
-    expect(upload()).toEndWith('--include "*.pdf" --include "project-web/*"')
+    expect(uploads()).toEqual([
+      `aws s3 cp ${path.join(root, 'dist', 'pdf')} s3://bucket/book/pdf --recursive --exclude "*" --include "*.pdf" --region us-east-1`,
+      `aws s3 cp ${path.join(root, 'dist', 'web')} s3://bucket/book/web --recursive --region us-east-1`,
+    ])
+  })
+
+  // It uploaded from the project's root whatever `dist` said until 5.0
+  test('uploads each build from its own dist, which its section may set', async () => {
+    await fs.writeFile(
+      'config.yml',
+      YamlAdaptor.dump({
+        dist: 'out',
+        reader: { dist: 'r' },
+        deploy: { bucket: 's3://bucket/book/' },
+      })
+    )
+    const { deploy } = load()
+
+    await deploy({ builds: ['web', 'reader'], yes: true })
+
+    expect(uploads()).toEqual([
+      `aws s3 cp ${path.join(root, 'out', 'web')} s3://bucket/book/web --recursive --region us-east-1`,
+      `aws s3 cp ${path.join(root, 'r', 'reader')} s3://bucket/book/reader --recursive --region us-east-1`,
+    ])
   })
 
   test('asks before deploying, and deploys on "y"', async () => {
@@ -228,6 +257,7 @@ describe('task: deploy', () => {
 
     await expect(deploy({ yes: true })).resolves.toBeUndefined()
     expect(console.log).toHaveBeenCalledWith('ERROR: aws exited with code 1')
-    expect(commands).toHaveLength(4)
+    // The other two builds' uploads, and the cache policy
+    expect(commands).toHaveLength(6)
   })
 })

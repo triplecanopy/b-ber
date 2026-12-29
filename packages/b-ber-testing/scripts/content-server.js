@@ -34,7 +34,7 @@ const MIME = {
 const READER_URL_PATH = '/kitchen-sink-reader/'
 const READER_BUILD = path.join(
   __dirname,
-  '../fixtures/kitchen-sink/_builds-reader'
+  '../fixtures/kitchen-sink/_builds/reader'
 )
 
 const resolvePath = (urlPath) =>

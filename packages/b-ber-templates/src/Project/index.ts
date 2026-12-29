@@ -182,7 +182,11 @@ class Project {
     }
   }
 
-  static gitignore(src: string): {
+  // `dist` is the new project's, which its config.yml sets
+  static gitignore(
+    src: string,
+    dist = configDefaults().dist
+  ): {
     relativePath: string
     absolutePath: string
     content: string
@@ -190,7 +194,7 @@ class Project {
     return {
       relativePath: Project.relativePath(src, '..', '.gitignore'),
       absolutePath: Project.absolutePath(src, '..', '.gitignore'),
-      content: gitignoreTxt,
+      content: gitignoreTxt(dist),
     }
   }
 }

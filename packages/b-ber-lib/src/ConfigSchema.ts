@@ -154,21 +154,22 @@ const download = (value: unknown): string | undefined => {
 export const projectFields = {
   src: string('_project', 'The source directory'),
   theme: string('b-ber-theme-serif', 'The theme'),
-  // Where the project's output is published: what `bber deploy` uploads to
-  // `deploy.bucket` is served from here. It was `remote_url` (TASK-182).
-  // TASK-162 decided `/` as the default; it stays the old `remote_url`
-  // default in 4.x, which keeps the target URLs' old defaults
+  // Where the project's output is published: `bber deploy` uploads `dist` to
+  // `deploy.bucket`, which is served from here. It was `remote_url`
+  // (TASK-182); its default is TASK-162's `/` since 5.0 (TASK-169)
   url: string(
-    'http://localhost:4000/',
-    'The URL the project is published at. Each target with a URL defaults to <url>/<dist>-<target>'
+    '/',
+    'The URL the project is published at. Each target with a URL defaults to <url>/<target>'
   ),
 }
 
 // The keys valid at the top level and in any target's section
 export const sharedFields = {
+  // `project` until 5.0, when the output moved from `<dist>-<target>/` to
+  // `<dist>/<target>/` (TASK-162, TASK-169)
   dist: string(
-    'project',
-    "The stem of each target's output directory, <dist>-<target>"
+    'dist',
+    "The output directory: each target's is <dist>/<target>"
   ),
   noindex: boolean(
     false,
@@ -195,7 +196,7 @@ export const sharedFields = {
 export const targetFields = {
   reader: {
     url: derived(
-      'The URL the reader build is published at, if not <url>/<dist>-reader'
+      'The URL the reader build is published at, if not <url>/reader'
     ),
     layout: oneOf(
       ['columns', 'scroll'] as const,
@@ -219,9 +220,7 @@ export const targetFields = {
     }),
   },
   web: {
-    url: derived(
-      'The URL the web build is published at, if not <url>/<dist>-web'
-    ),
+    url: derived('The URL the web build is published at, if not <url>/web'),
   },
   pdf: {
     // Calibre's ebook-convert options, in camelCase (`paperSize`)
@@ -351,23 +350,12 @@ function layerShared(
   return result
 }
 
-// The directory a target's output is published in, under `url`. `bber
-// deploy` uploads `<dist>-<target>/` from the project's root, so it is that
-// path; a `dist` outside the project can only be its last name
-const publishedDir = (dist: string, target: string): string => {
-  const p = dist.replace(/\\/g, '/')
-  const relative =
-    p.startsWith('/') || /^[A-Za-z]:/.test(p) || /(^|\/)\.\.(\/|$)/.test(p)
-      ? (p.replace(/\/+$/, '').split('/').pop() ?? p)
-      : p.replace(/^(\.\/)+/, '').replace(/\/+$/, '')
-  return `${relative}-${target}`
-}
-
-// A target's public URL when its section does not set one: `url`, and the
-// directory the target is published in (TASK-182). TASK-169 moves the
-// output to `<dist>/<target>/`, and this to `<url>/<target>`
-export const targetURL = (url: string, dist: string, target: string): string =>
-  `${url.replace(/\/+$/, '')}/${publishedDir(dist, target)}`
+// A target's public URL when its section does not set one (TASK-182).
+// `bber deploy` uploads `dist`'s contents to the bucket `url` is served from,
+// so the target's directory, `<dist>/<target>/`, is at `<url>/<target>`
+// (TASK-169)
+export const targetURL = (url: string, target: string): string =>
+  `${url.replace(/\/+$/, '')}/${target}`
 
 // The targets whose URL `resolveConfig` derives
 const URL_TARGETS = Object.entries(targetFields)
@@ -377,22 +365,12 @@ const URL_TARGETS = Object.entries(targetFields)
   })
   .map(([name]) => name)
 
-// Fills each target URL that no layer set. Each target's from its own `dist`,
-// which a `<target>:` section may change
-function deriveURLs(
-  config: Record<string, unknown>,
-  file: ConfigFile,
-  target: string | undefined,
-  overrides: ConfigFile
-): Record<string, unknown> {
+// Fills each target URL that no layer set
+function deriveURLs(config: Record<string, unknown>): Record<string, unknown> {
   for (const name of URL_TARGETS) {
     const section = config[name] as Record<string, unknown>
     if (section.url !== undefined) continue
-    const shared = name === target ? config : layerShared(file, name, overrides)
-    config[name] = {
-      ...section,
-      url: targetURL(config.url as string, shared.dist as string, name),
-    }
+    config[name] = { ...section, url: targetURL(config.url as string, name) }
   }
   return config
 }
@@ -424,7 +402,7 @@ export function resolveConfig(
       })
     }
   }
-  return deriveURLs(config, file, target, overrides) as unknown as Config
+  return deriveURLs(config) as unknown as Config
 }
 
 export interface ConfigIssue {

@@ -8,18 +8,17 @@
 //
 // Each build runs in a fresh copy of the kitchen-sink fixture, which is
 // hashed before and after: every directory and every file's bytes. The only
-// paths a build may add are its output, `_builds-<target>/`, and its packaged
-// file in the project root (`<identifier>.epub`, `<uuid>.xml`, …), which
-// TASK-169 moves under the output directory, and, for a build that fails,
-// what it built, kept in its staging directory under `_builds/.work/`
-// (TASK-166). mobi and pdf fail here, mobi at kitchen-sink's figures and pdf
+// paths a build may add are its output, `_builds/<target>/` with its packaged
+// file in it (TASK-169), and, for a build that fails, what it built, kept in
+// its staging directory under `_builds/.work/` (TASK-166). The packaged file
+// was in the project root until 5.0. mobi and pdf fail here, mobi at kitchen-sink's figures and pdf
 // without Calibre, so the check covers failed builds too: a failed build
 // must not touch the project either.
 
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
-import { expect, runBber, test } from './helpers'
+import { DIST, expect, outputDir, runBber, test } from './helpers'
 
 const TARGETS = ['epub', 'mobi', 'pdf', 'web', 'reader', 'sample', 'xml']
 
@@ -38,19 +37,17 @@ const snapshot = (root: string, prefix = ''): string[] =>
     })
     .sort()
 
-// What a build of `target` writes: its output directory, and its packaged
-// file in the project root. The fixture may hold an earlier build's, which
-// the build replaces (globalSetup builds the reader in the fixture itself)
+// What a build of `target` writes: its output directory, and a failed one's
+// staging directory
 const isOutput = (target: string, line: string) =>
-  line.startsWith(`_builds-${target}/`) ||
-  /^[^/]+\.(epub|mobi|pdf|xml) {2}/.test(line) ||
-  line === '_builds/' ||
-  line === '_builds/.work/' ||
-  line.startsWith(`_builds/.work/${target}-`)
+  line === `${DIST}/` ||
+  line.startsWith(`${DIST}/${target}/`) ||
+  line === `${DIST}/.work/` ||
+  line.startsWith(`${DIST}/.work/${target}-`)
 
 // Where a failed build of `target` kept what it built (TASK-166)
 const kept = (root: string, target: string) => {
-  const work = path.join(root, '_builds', '.work')
+  const work = path.join(root, DIST, '.work')
   return fs.existsSync(work)
     ? fs.readdirSync(work).filter((name) => name.startsWith(`${target}-`))
     : []
@@ -112,7 +109,7 @@ for (const variant of ['as it is', 'bare'] as const) {
         // built in its staging directory (mobi, pdf)
         const output = result.stdout + result.stderr
         expect(
-          fs.existsSync(path.join(fixtureCopy, `_builds-${target}`)) ||
+          fs.existsSync(outputDir(fixtureCopy, target)) ||
             kept(fixtureCopy, target).length === 1,
           output
         ).toBe(true)

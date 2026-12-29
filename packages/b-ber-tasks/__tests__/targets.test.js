@@ -211,9 +211,26 @@ describe('target builds', () => {
 
       await build(ctx)
 
-      expect(publish).toHaveBeenCalledWith(ctx)
+      expect(publish).toHaveBeenCalledWith(ctx, { intermediateTree: false })
       expect(settle).not.toHaveBeenCalled()
       expect(order).toEqual(['publish', 'done'])
+    })
+
+    // TASK-169: what epub, mobi and pdf are made from is not their output
+    test.each([
+      ['epub', true],
+      ['mobi', true],
+      ['pdf', true],
+      ['xml', false],
+      ['sample', false],
+      ['reader', false],
+    ])('of %s is published with intermediateTree %s', async (name, value) => {
+      const ctx = context(name)
+      await build(ctx).catch(() => {})
+      const [call] = publish.mock.calls.length
+        ? publish.mock.calls
+        : settle.mock.calls
+      expect(call).toEqual([ctx, { intermediateTree: value }])
     })
 
     test('that fails is reported, then settled, and rejects', async () => {
@@ -227,7 +244,7 @@ describe('target builds', () => {
       await expect(build(ctx)).rejects.toBe(error)
 
       expect(publish).not.toHaveBeenCalled()
-      expect(settle).toHaveBeenCalledWith(ctx)
+      expect(settle).toHaveBeenCalledWith(ctx, { intermediateTree: false })
       expect(log.error.mock.invocationCallOrder[0]).toBeLessThan(
         settle.mock.invocationCallOrder[0]
       )

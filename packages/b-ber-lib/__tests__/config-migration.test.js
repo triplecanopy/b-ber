@@ -41,9 +41,21 @@ describe('migrateConfig', () => {
   })
 
   it('drops a key at its old default without a word', () => {
-    const { config, warnings } = migrate({ src: '_project', ...SCAFFOLDED })
+    const { base_url, reader_url, ...rest } = SCAFFOLDED
+    const { config, warnings } = migrate({ src: '_project', ...rest })
     expect(config).toEqual({ src: '_project' })
     expect(warnings).toEqual([])
+  })
+
+  // `url` gave them until 5.0. Its default is `/` now, so the target URLs
+  // move, and the old ones are worth a word (TASK-169)
+  it('drops the old target URL defaults with a warning each', () => {
+    const { config, warnings } = migrate({ src: '_project', ...SCAFFOLDED })
+    expect(config).toEqual({ src: '_project' })
+    expect(warnings).toEqual([
+      '`base_url` is b-ber\'s old default, and is ignored: `web.url` follows `url` ("/web"). Remove it',
+      '`reader_url` is b-ber\'s old default, and is ignored: `reader.url` follows `url` ("/reader"). Remove it',
+    ])
   })
 
   it('builds a scaffolded project exactly as before', () => {
@@ -230,8 +242,10 @@ describe('migrateConfig', () => {
     })
 
     // What 261 of the 266 GitLab projects that set remote_url have: the
-    // reader under it, and the web build's URL left at its default
-    it('builds an S3 project with the URLs it was deployed at', () => {
+    // reader under it, and the web build's URL left at its default. `bber
+    // deploy` uploads `<dist>/<target>/` to `<url>/<target>` since 5.0, so
+    // both move there (TASK-169)
+    it('moves an S3 project to the URLs of the new layout', () => {
       const raw = {
         dist: 'project',
         remote_url: S3,
@@ -241,13 +255,13 @@ describe('migrateConfig', () => {
       const { config, warnings } = migrate(raw)
       expect(config).toEqual({ dist: 'project', url: S3 })
       expect(warnings).toEqual([
-        `\`base_url\` is b-ber's old default, and is ignored: \`web.url\` follows \`url\` ("${S3}/project-web"). Remove it`,
-        `\`reader_url\` is the URL \`url\` gives \`reader.url\` ("${S3}/project-reader"). Remove it`,
+        `\`base_url\` is b-ber's old default, and is ignored: \`web.url\` follows \`url\` ("${S3}/web"). Remove it`,
+        `\`reader_url\` is where the reader build was published before 5.0, and is ignored: its output is now in \`<dist>/reader/\`, published at "${S3}/reader". Remove it`,
         expect.stringMatching(/^`remote_url` is now `url`/),
       ])
       const reader = resolved(raw, 'reader')
-      expect(reader.reader.url).toBe(`${S3}/project-reader`)
-      expect(reader.web.url).toBe(`${S3}/project-web`)
+      expect(reader.reader.url).toBe(`${S3}/reader`)
+      expect(reader.web.url).toBe(`${S3}/web`)
     })
   })
 
@@ -255,17 +269,33 @@ describe('migrateConfig', () => {
     it('are dropped when url gives the same, whatever the trailing slash', () => {
       const raw = {
         url: 'https://x.org/',
-        dist: '_builds',
+        base_url: 'https://x.org/web/',
+        reader_url: 'https://x.org/reader',
+      }
+      const { config, warnings } = migrate(raw)
+      expect(config).toEqual({ url: 'https://x.org/' })
+      expect(warnings).toEqual([
+        '`base_url` is the URL `url` gives `web.url` ("https://x.org/web"). Remove it',
+        '`reader_url` is the URL `url` gives `reader.url` ("https://x.org/reader"). Remove it',
+      ])
+    })
+
+    it('are dropped when they name the pre-5.0 <dist>-<target> directory', () => {
+      const raw = {
+        url: 'https://x.org/',
+        dist: './_builds/',
         base_url: 'https://x.org/_builds-web/',
         reader_url: 'https://x.org/_builds-reader',
       }
-      expect(migrate(raw).config).toEqual({
-        url: 'https://x.org/',
-        dist: '_builds',
-      })
+      const { config, warnings } = migrate(raw)
+      expect(config).toEqual({ url: 'https://x.org/', dist: './_builds/' })
+      expect(warnings).toEqual([
+        '`base_url` is where the web build was published before 5.0, and is ignored: its output is now in `<dist>/web/`, published at "https://x.org/web". Remove it',
+        '`reader_url` is where the reader build was published before 5.0, and is ignored: its output is now in `<dist>/reader/`, published at "https://x.org/reader". Remove it',
+      ])
     })
 
-    it("use the target's own dist", () => {
+    it("read the pre-5.0 directory from the target's own dist", () => {
       const raw = {
         remote_url: 'https://x.org',
         reader: { dist: 'out' },
@@ -277,6 +307,13 @@ describe('migrateConfig', () => {
       })
     })
 
+    it("read the pre-5.0 directory as dist's last name outside the project", () => {
+      for (const dist of ['/tmp/out', '../out']) {
+        const raw = { url: 'https://x', dist, base_url: 'https://x/out-web' }
+        expect(migrate(raw).config).toEqual({ url: 'https://x', dist })
+      }
+    })
+
     it('stay when they differ from what url gives', () => {
       const raw = { remote_url: 'https://x.org', reader_url: 'https://r.org/' }
       expect(migrate(raw).config).toEqual({
@@ -284,16 +321,7 @@ describe('migrateConfig', () => {
         reader: { url: 'https://r.org/' },
       })
       expect(resolved(raw, 'reader').reader.url).toBe('https://r.org/')
-      expect(resolved(raw, 'reader').web.url).toBe('https://x.org/project-web')
-    })
-
-    it("say nothing at b-ber's old defaults with the old url and dist", () => {
-      expect(
-        migrate({
-          base_url: 'http://localhost:4000/project-web',
-          reader_url: 'http://localhost:4000/project-reader',
-        })
-      ).toEqual({ config: {}, warnings: [] })
+      expect(resolved(raw, 'reader').web.url).toBe('https://x.org/web')
     })
   })
 

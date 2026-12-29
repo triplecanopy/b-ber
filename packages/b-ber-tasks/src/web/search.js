@@ -1,7 +1,7 @@
 /* eslint-disable */
 
 //
-// This file is written as-is to `project-web` on `bber build --web`.
+// This file is written as-is to `<dist>/web` on `bber build web`.
 // It initializes the WebWorker and manages search results.
 //
 
