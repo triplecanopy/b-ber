@@ -3,14 +3,7 @@ import chalk from 'chalk'
 import { type DoneEvent, LEVEL, type ReporterSource } from './types'
 
 export type Style =
-  | 'blueBright'
-  | 'bold'
-  | 'cyan'
-  | 'dim'
-  | 'gray'
-  | 'green'
-  | 'red'
-  | 'yellow'
+  'blueBright' | 'bold' | 'cyan' | 'dim' | 'gray' | 'green' | 'red' | 'yellow'
 
 // One lowercase label per kind of line, as npm (from 10.6), bun and cargo
 // print them. Padded to one width so the messages line up, and told apart by

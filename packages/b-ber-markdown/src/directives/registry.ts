@@ -60,17 +60,9 @@ export const isBlockName = (name: string): boolean =>
 // its grammar's own `validate`, which the renderer passes in (`InlineClaim`):
 // `figure` (b-ber-grammar-image), `audio-video`, `vimeo`, `iframe`, `logo`
 export type BlockFamily =
-  | 'section'
-  | 'pullquote'
-  | 'dialogue'
-  | 'gallery'
-  | 'spread'
+  'section' | 'pullquote' | 'dialogue' | 'gallery' | 'spread'
 export type InlineFamily =
-  | 'figure'
-  | 'audio-video'
-  | 'vimeo'
-  | 'iframe'
-  | 'logo'
+  'figure' | 'audio-video' | 'vimeo' | 'iframe' | 'logo'
 export type Family = BlockFamily | InlineFamily
 
 export const CLAIM_RE = new RegExp(

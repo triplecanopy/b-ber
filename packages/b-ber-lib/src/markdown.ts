@@ -117,11 +117,7 @@ export interface RendererInstance {
 // declared here, with the rest of what the grammars and the renderer share,
 // because the two were separate packages until TASK-179 made them one
 export type XhtmlNode =
-  | XhtmlElement
-  | XhtmlText
-  | XhtmlRaw
-  | XhtmlComment
-  | XhtmlFragment
+  XhtmlElement | XhtmlText | XhtmlRaw | XhtmlComment | XhtmlFragment
 
 export interface XhtmlElement {
   type: 'element'
