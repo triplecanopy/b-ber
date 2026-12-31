@@ -284,6 +284,37 @@ docs(monorepo): add root AGENTS.md
 - One logical change per commit
 - `npm test` passes before committing
 
+### Breaking changes
+
+A commit that changes what a book project or a caller of the packages has to
+do marks it twice: `!` after the type or scope, and a `BREAKING CHANGE:`
+footer saying what to change.
+
+```
+feat(lib)!: derives every target's URL from one url key
+
+BREAKING CHANGE: `remote_url` is now `url`, and `base_url` and `reader_url`
+follow it. An old key is still read, with a warning naming its replacement.
+```
+
+The footer is the changelog's text for the change, so write it for the person
+upgrading a book, not for the reviewer: what moved, what to rename, what to
+run. It ends at the first blank line or trailer.
+
+### PR titles
+
+**A PR's title is a conventional commit header too**, with the task ID at the
+end: `feat(lib): builds every target at once (TASK-166)`. Every PR is
+squash-merged, so the title becomes the commit on `main`, and `CHANGELOG.md`
+is generated from those commits (see Releases). The
+[`pr-title.yml`](.github/workflows/pr-title.yml) check fails a title the
+changelog cannot read, or one with `!` whose commits have no
+`BREAKING CHANGE:` footer, or a breaking commit under a title without `!`.
+
+Issue titles are unchanged: `TASK-NNN: <title>`, as `check:tasks:remote`
+expects. Before 2026-12-31, PRs were titled the same way, and the changelog
+script reads those old commits by the commits listed in their squash bodies.
+
 ---
 
 ## Branch Strategy
@@ -325,7 +356,8 @@ The workflow:
 4. Run the Quality Gates below, then open the issue (`/sync-task-issues`).
 5. `git push -u origin TASK-NNN-<slug>` and open a PR against `main`:
    ```bash
-   gh pr create --base main --title "TASK-NNN: <title>" --body "Closes #NNN …"
+   gh pr create --base main --title "<type>(<scope>): <subject> (TASK-NNN)" \
+     --body "Closes #NNN …"
    ```
 6. Once CI is green, click **Merge when ready** to add the PR to the merge queue
    (see "The merge queue" below). There is no need to bring the branch up to
@@ -467,10 +499,34 @@ without upgrading is cut from the `v4.0.3` tag on a branch of its own.
 
 ### To cut a release
 
-1. Actions → **Release · prepare version PR** → Run workflow → choose the bump.
-   **Leave the branch selector on `main`.**
-2. Review the PR it opens. Merging it **is** the release.
-3. `release-publish.yml` publishes and tags. Nothing else to do.
+1. Actions → **Release · prepare version PR** → Run workflow. Leave the bump on
+   `auto`: major if any commit since the last tag breaks something, minor if
+   any adds a feature, patch otherwise. **Leave the branch selector on
+   `main`.**
+2. Review the PR it opens, `CHANGELOG.md` included. Edit the changelog on the
+   release branch if it needs it. Merging the PR **is** the release.
+3. `release-publish.yml` publishes, tags, and creates the GitHub Release from
+   the version's changelog section. Nothing else to do.
+
+### The changelog
+
+[`scripts/changelog.js`](./scripts/changelog.js) (`npm run changelog`) writes
+`CHANGELOG.md` from the commits since the last tag (TASK-045). It has no
+dependencies; it replaced conventional-changelog-cli, which could not read the
+`TASK-NNN:` squash titles of most of `main`'s history.
+
+- A release lists features, fixes, performance work and reverts, by package
+  scope, and every breaking change whatever its type. chore, docs, test,
+  refactor, ci, build and style commits are left out.
+- **Write upgrade notes ahead of the release under `## Unreleased`** at the top
+  of `CHANGELOG.md`, in the PR that makes the change. The next release takes
+  that text as the start of its section. 5.0's migration guide is there.
+- `node scripts/changelog.js --stdout` previews the next release's section.
+  `--bump` prints the bump `auto` would choose. `--all` rewrites every released
+  section from the tags, keeping the `## Unreleased` text; it was run once, to
+  backfill 3.0.7 to 4.0.3.
+- The input is the commits on `main`, so the changelog is only as good as the
+  PR titles and `BREAKING CHANGE:` footers (see Commits).
 
 > ⚠️ **Run it from `main`, not a feature branch.** `release-prepare.yml` cuts the
 > release branch from whatever ref it runs on, so running it against a feature
@@ -548,6 +604,13 @@ button should be blocked, not just red.
 `required_status_checks` is what the ruleset calls this rule; confirm it with
 `gh api repos/triplecanopy/b-ber/rulesets/<id> --jq '[.rules[].type]'`.
 
+**`pr-title`** ([`pr-title.yml`](.github/workflows/pr-title.yml), TASK-045)
+is required the same way, once it has reported. It reports in the merge queue
+too, skipped there, so requiring it cannot strand a queued PR. With it, the
+repository's squash-merge setting takes the commit title from the PR title
+always (`squash_merge_commit_title: PR_TITLE`), not from a single-commit PR's
+commit, so the title the check passed is the one that lands.
+
 **Which jobs a PR runs depends on what it changes** (TASK-137). A `changes` job
 sorts the PR's files with [`scripts/ci-changes.js`](./scripts/ci-changes.js):
 
@@ -610,13 +673,15 @@ If the workflows are unavailable, the same two steps by hand — note that the
 version PR still has to go through `main`'s protection:
 
 ```bash
-npm run release:version          # bump only; leaves the change uncommitted
-git checkout -b release/x.y.z && git commit -am "x.y.z" && git push -u origin release/x.y.z
-gh pr create --base main --title "x.y.z"      # then merge
+npm run release:version          # bump and changelog; leaves them uncommitted
+git checkout -b release/x.y.z && git commit -am "chore(release): x.y.z" && git push -u origin release/x.y.z
+gh pr create --base main --title "chore(release): x.y.z"      # then merge
 
 git checkout main && git pull
 npm run release:publish          # build + test + lerna publish from-package
 git tag vx.y.z && git push origin vx.y.z
+node scripts/changelog.js --notes x.y.z > notes.md
+gh release create vx.y.z --verify-tag --title vx.y.z --notes-file notes.md
 ```
 
 Both `release:*` scripts exist so a hand publish cannot skip the build.
@@ -640,8 +705,8 @@ that did not make it.
 - CircleCI still owns build/test on PRs, and builds in staged `--concurrency=1`
   steps rather than the plain `npm run build` these workflows use. Consolidating
   the two definitions is follow-up work.
-
-Refining all of this further is TASK-045's remit.
+- The changelog is one file for the whole workspace, since every package moves
+  in lockstep. A per-package changelog would mostly say "version bump only".
 
 ---
 
