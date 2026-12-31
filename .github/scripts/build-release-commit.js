@@ -29,11 +29,13 @@ const git = (...args) =>
 const changed = git('diff', '--name-only', '--diff-filter=d')
 const deleted = git('diff', '--name-only', '--diff-filter=D')
 
-// A version bump only ever rewrites these three filenames. Anything else in the
-// working tree is not part of the release, and silently folding it into a commit
-// titled "4.0.3" is how unreviewed changes ride out in a release. Fail instead.
+// A version bump only ever rewrites these three filenames, plus the root
+// CHANGELOG.md that `npm run changelog` writes. Anything else in the working
+// tree is not part of the release, and silently folding it into a commit titled
+// "4.0.3" is how unreviewed changes ride out in a release. Fail instead.
 const BUMP_FILES = new Set(['package.json', 'package-lock.json', 'lerna.json'])
-const isBumpFile = (path) => BUMP_FILES.has(path.split('/').pop())
+const isBumpFile = (path) =>
+  path === 'CHANGELOG.md' || BUMP_FILES.has(path.split('/').pop())
 
 if (deleted.length > 0) {
   console.error(`refusing to commit deletions: ${deleted.join(', ')}`)
@@ -76,8 +78,9 @@ const payload = {
     input: {
       branch: { repositoryNameWithOwner: repo, branchName: branch },
       expectedHeadOid: baseSha,
-      // Matches the subject lerna used for past version commits.
-      message: { headline: version },
+      // A conventional header, like every other commit on main, so the
+      // changelog and the PR-title check read it like any other.
+      message: { headline: `chore(release): ${version}` },
       fileChanges: { additions },
     },
   },

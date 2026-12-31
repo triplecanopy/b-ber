@@ -91,3 +91,16 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git tag "v$VERSION"
           git push origin "v$VERSION"
+
+      # The notes are the release's CHANGELOG.md section as the release PR
+      # merged it, edits included. A GitHub Release is what Renovate and other
+      # tools read to show what changed in a version.
+      - name: Create the GitHub Release
+        if: steps.check.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.check.outputs.version }}
+        run: |
+          node scripts/changelog.js --notes "$VERSION" > release-notes.md
+          gh release create "v$VERSION" --verify-tag \
+            --title "v$VERSION" --notes-file release-notes.md

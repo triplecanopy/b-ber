@@ -10,11 +10,15 @@ on:
   workflow_dispatch:
     inputs:
       bump:
+        # `auto` reads the commits since the last tag: major if any breaks
+        # something, minor if any adds a feature, patch otherwise
+        # (scripts/changelog.js --bump).
         description: Version bump
         required: true
-        default: patch
+        default: auto
         type: choice
         options:
+          - auto
           - patch
           - minor
           - major
@@ -58,7 +62,15 @@ jobs:
 
       - name: Bump versions
         id: bump
+        env:
+          BUMP: ${{ inputs.bump }}
         run: |
+          if [ "$BUMP" = auto ]; then
+            BUMP="$(node scripts/changelog.js --bump)"
+            echo "auto: $BUMP, from the commits since the last tag"
+          fi
+          echo "bump=$BUMP" >> "$GITHUB_OUTPUT"
+
           # --no-git-tag-version leaves the bump UNCOMMITTED (lerna's flag means
           #   "do not commit or tag"), which is what we want: we commit it
           #   ourselves below, and the tag is created on `main` by
@@ -77,7 +89,7 @@ jobs:
           #   alternative, `--ci-behind-behavior=skip`, exits 0 without doing the
           #   work, so a release would look successful and publish nothing.
           #   A failure here means re-run the workflow against current main.
-          npx lerna version "${{ inputs.bump }}" \
+          npx lerna version "$BUMP" \
             --no-git-tag-version \
             --force-publish \
             --yes
@@ -109,6 +121,13 @@ jobs:
           # not — so the unquoted form works in CI and silently passes one giant
           # argument when the same line is tested locally.
           printf '%s\n' "$MANIFESTS" | xargs npx biome check --write
+
+      # The release's section, from the commits since the last tag, with any
+      # `## Unreleased` text at its top. It lands in the release PR, which is
+      # where to edit it before it ships: release-publish.yml takes the GitHub
+      # Release's notes from the merged file, not from the commits.
+      - name: Write the changelog
+        run: npm run changelog
 
       - name: Create the release branch with a GitHub-signed commit
         env:
@@ -150,8 +169,11 @@ jobs:
           # inside an indented YAML block scalar.
           {
             printf 'Release **%s**, prepared by `release-prepare.yml`.\n\n' "$VERSION"
-            printf 'Version bump (`%s`) across the workspace plus the refreshed\n' '${{ inputs.bump }}'
-            printf 'lockfile. `npm run build` and `npm test` passed before this PR was opened.\n\n'
+            printf 'Version bump (`%s`) across the workspace, the refreshed lockfile and\n' '${{ steps.bump.outputs.bump }}'
+            printf 'the `CHANGELOG.md` section for this version. `npm run build` and `npm test`\n'
+            printf 'passed before this PR was opened.\n\n'
+            printf '**Read the changelog section before merging.** Edit it on this branch\n'
+            printf 'if it needs it: as merged, it becomes the notes of the GitHub Release.\n\n'
             printf '**Merging this PR publishes %s to npm.** `release-publish.yml` runs on\n' "$VERSION"
             printf 'push to `main`, rebuilds, publishes every package whose version is not\n'
             printf 'yet on the registry, then tags `v%s`.\n\n' "$VERSION"
@@ -160,4 +182,4 @@ jobs:
           } > release-pr-body.md
 
           gh pr create --base main --head "$BRANCH" \
-            --title "$VERSION" --body-file release-pr-body.md
+            --title "chore(release): $VERSION" --body-file release-pr-body.md
