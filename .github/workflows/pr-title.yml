@@ -1,0 +1,52 @@
+# Checks that a PR's title is a conventional commit header (TASK-045).
+#
+# Every PR is squash-merged, and the squash commit's subject is the PR title.
+# CHANGELOG.md is generated from those subjects (scripts/changelog.js), so a
+# title it cannot parse is a change the changelog leaves out. The local
+# commitlint hook never sees the title.
+#
+# It also checks the title against the PR's commits: a title with `!` needs a
+# `BREAKING CHANGE:` footer in some commit, which is the text the changelog
+# shows, and a commit that declares a break needs the `!` in the title, which
+# is what makes the release a major one.
+#
+# A workflow of its own, not a job in ci.yml, because it has to rerun when the
+# title is edited, and ci.yml should not rebuild on every edit of a PR's
+# description.
+name: PR title
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+  # Reports in the merge queue too, so the check can be required. A group has
+  # no title to check; the job is skipped there, which counts as success.
+  merge_group:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  pr-title:
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          check-latest: true
+
+      # The title goes through the environment, never into the script's text:
+      # a PR title is input anyone opening a PR controls.
+      - name: Check the title
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          gh api --paginate "repos/${{ github.repository }}/pulls/$PR/commits" \
+            --jq '.[].commit.message | @json' \
+            | node scripts/changelog.js --check-pr
+        shell: bash

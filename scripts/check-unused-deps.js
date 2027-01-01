@@ -41,7 +41,6 @@ const KNOWN_NON_IMPORTED = new Map([
   ['identity-obj-proxy', 'jest moduleNameMapper, named in config'],
   ['tsdown', 'build tool, invoked by npm scripts'],
   ['typescript', 'compiler, invoked by typecheck'],
-  ['conventional-changelog-cli', 'invoked by the changelog script'],
   ['browserslist', 'read from package.json config by the toolchain'],
   ['update-browserslist-db', 'invoked by browserslist:update'],
   ['sass', 'Vite compiles .scss only when sass is installed; never imported'],
