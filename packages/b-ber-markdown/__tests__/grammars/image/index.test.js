@@ -72,13 +72,12 @@ describe('b-ber-grammar-image', () => {
     ).toBeTruthy()
   })
 
-  it('validate throws for a directive whose name ends in figure, without a source', () => {
-    // MARKER_OPEN_RE is not anchored at the start, so this matches as
-    // `figure:foo`, with no source
+  it('validate leaves a directive whose name only ends in figure', () => {
     const config = image.renderer({ instance, context })
-    expect(() => config.validate('notafigure:foo', 1, env)).toThrow(
-      'Missing [id] or [source]'
-    )
+    expect(config.validate('notafigure:foo', 1, env)).toBe(false)
+    expect(
+      config.validate('notafigure:foo source="my-image.jpg"', 1, env)
+    ).toBe(false)
   })
 
   it('validate throws when id or source are missing', () => {

@@ -7,7 +7,7 @@ import type { DocumentEnv } from '@canopycanopycanopy/b-ber-lib'
 import log from '@canopycanopycanopy/b-ber-logger'
 import isUndefined from 'lodash/isUndefined'
 
-export const MARKER_OPEN_RE = /(figure(?:-inline)?)(?::([^\s]+)(\s?.*)?)?$/
+export const MARKER_OPEN_RE = /^(figure(?:-inline)?)(?::([^\s]+)(\s?.*)?)?$/
 
 export const validate = (params: string, line: number, env: DocumentEnv) => {
   const match = params.trim().match(MARKER_OPEN_RE)
